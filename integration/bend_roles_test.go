@@ -206,6 +206,7 @@ func TestLegacyBendArrival(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	source := s
 	for i := 0; i < 2; i++ {
 		bend := s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Bend
 		want := []gp.BendPoint{{}, {Position: 3, Value: 4}, {Position: 12, Value: 4}}
@@ -218,10 +219,16 @@ func TestLegacyBendArrival(t *testing.T) {
 		if len(middle) != 2 || !strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(middle[1], ">")), "<Float>25</Float>") {
 			t.Fatalf("pass %d: bend no longer arrives at the first quarter", i)
 		}
+		for name, expect := range map[string]string{"BendMiddleOffset2": "100", "BendDestinationOffset": "25"} {
+			field := strings.SplitN(xml, `name="`+name+`"`, 2)
+			if len(field) != 2 || !strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(field[1], ">")), "<Float>"+expect+"</Float>") {
+				t.Fatalf("pass %d: %s lost native hold", i, name)
+			}
+		}
 		s = boundaryParse(t, raw)
 	}
 
-	bend := s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Bend
+	bend := source.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Bend
 	bend.Points[1].Position = 9
 	if got := bend.PlaybackPoints(); len(got) != 2 || got[1].Position != 9 {
 		t.Fatalf("stale hold after edit: %+v", got)
@@ -275,7 +282,8 @@ func TestLegacyRepeatedBendConversion(t *testing.T) {
 		{0, 90, []float64{0, 3, 60, 3}, []int8{0, 4, 4, 4}},
 		{0, 117, []float64{0, 17, 49, 8}, []int8{0, 4, 4, 0}},
 		{3, 117, []float64{0, 10, 60, 10}, []int8{0, 2, 2, 2}},
-		{5, 189, []float64{0, 60}, []int8{0, 6}},
+		{5, 189, []float64{0, 60}, []int8{0, 7}},
+		{5, 190, []float64{0, 60}, []int8{7, 6}},
 	} {
 		location := gp.ScoreLocation{Track: tc.track, Measure: tc.bar}
 		normalized := false
@@ -313,6 +321,48 @@ func TestLegacyBendWithEarlyPeak(t *testing.T) {
 			want := []gp.BendPoint{{}, {Position: 1, Value: 12}, {Position: 1, Value: 12}, {Position: 9, Value: 6}}
 			if bend == nil || !reflect.DeepEqual(bend.Points, want) {
 				t.Errorf("lost early peak: %+v", bend)
+			}
+		})
+	}
+}
+
+func TestLegacyTiedPrebend(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/motherload-percussion-grace.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []*gp.Song{song, boundaryParse(t, boundaryExport(t, song))} {
+		beats := s.Tracks[2].Measures[151].Voices[0].Beats
+		if beats[1].Notes[0].Effect.Bend == nil || beats[2].Notes[0].Effect.Bend != nil {
+			t.Fatal("prebend release must end on the authored beat")
+		}
+	}
+}
+
+func TestLegacyTiedBendSpans(t *testing.T) {
+	for _, tc := range []struct {
+		file                                string
+		track, bar, beat, nextBar, nextBeat int
+		peak, end                           int8
+	}{
+		{"gp4/fade-to-black.gp4", 2, 78, 1, 78, 2, 4, 0},
+		{"gp4/fade-to-black.gp4", 2, 79, 3, 80, 0, 4, 0},
+		{"gp4/fade-to-black.gp4", 6, 162, 1, 162, 2, 4, 4},
+		{"gp4/fade-to-black.gp4", 6, 169, 4, 169, 5, 0, 1},
+		{"gp5/canon.gp5", 5, 189, 0, 190, 0, 7, 6},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			song, err := gp.ParseFile("../testdata/" + tc.file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range []*gp.Song{song, boundaryParse(t, boundaryExport(t, song))} {
+				bars := s.Tracks[tc.track].Measures
+				origin := bars[tc.bar].Voices[0].Beats[tc.beat].Notes[0].Effect.Bend.PlaybackPoints()
+				dest := bars[tc.nextBar].Voices[0].Beats[tc.nextBeat].Notes[0].Effect.Bend.PlaybackPoints()
+				if len(origin) < 2 || len(dest) < 2 || origin[len(origin)-1].Value != tc.peak || dest[0].Value != tc.peak || dest[len(dest)-1].Value != tc.end {
+					t.Fatalf("bar %d beat %d: tied bend does not connect at %d and end at %d", tc.bar, tc.beat, tc.peak, tc.end)
+				}
 			}
 		})
 	}

@@ -476,6 +476,9 @@ func (s *Song) readHarmonicV5ForNote(c *cursor, note *Note) (HarmonicEffect, err
 		if err != nil {
 			return he, err
 		}
+		if semitone > 11 || int(semitone)+int(accidental) > 127 {
+			return he, fmt.Errorf("invalid GP5 harmonic pitch %d with accidental %d", semitone, accidental)
+		}
 		pitch := pitchClassFrom(int8(semitone), &accidental, nil)
 		he.Pitch = &pitch
 		octByte, err := c.readByte()
@@ -484,28 +487,36 @@ func (s *Song) readHarmonicV5ForNote(c *cursor, note *Note) (HarmonicEffect, err
 		}
 		oct := Octave(octByte)
 		he.Octave = &oct
-		playedPitch := s.realNoteValue(note, s.currentTrackOrZero()) % 12
-		targetHarmonic := int(semitone) + int(accidental) + int(octByte)*12
-		if targetHarmonic < playedPitch {
-			targetHarmonic += 12
+		playedPitch := s.realNoteValue(note, s.currentTrackOrZero())
+		interval := (int(semitone) + int(accidental) - playedPitch) % 12
+		if interval < 0 {
+			interval += 12
 		}
-		setLegacyHarmonicFret(&he, targetHarmonic-playedPitch)
+		setHarmonicPosition(&he, artificialHarmonicPosition(interval, octByte))
 	case 3:
 		he.Kind = HarmonicTypeTapped
 		fretByte, err := c.readByte()
 		if err != nil {
 			return he, err
 		}
-		fret := int8(fretByte)
-		he.Fret = &fret
-		value := legacyHarmonicFret(int(fretByte))
-		he.FretFloat = &value
-	case 4:
+		// The tap is an absolute fret in GP5 and a distance from the
+		// stopped note in GPIF.
+		setLegacyHarmonicFret(&he, int(fretByte)-int(note.Value))
+	case 4, 5:
 		he.Kind = HarmonicTypePinch
-		setLegacyHarmonicFret(&he, 12)
-	case 5:
-		he.Kind = HarmonicTypeSemi
-		setLegacyHarmonicFret(&he, 12)
+		if kind == 5 {
+			he.Kind = HarmonicTypeSemi
+		}
+		// GP5 stores no touch point here. Guitar Pro selects the next
+		// harmonic node above the stopped fret.
+		switch {
+		case note.Value >= 19 && note.Value < 24:
+			setLegacyHarmonicFret(&he, 24)
+		case note.Value >= 12 && note.Value < 19:
+			setLegacyHarmonicFret(&he, 19)
+		default:
+			setLegacyHarmonicFret(&he, 12)
+		}
 	default:
 		c.report(diagnosticSource("Binary.Note.HarmonicV5.Kind.Unsupported", "harmonics", ParseDiagnosticUnsupportedFeature), "binary GP5 harmonic kind is not supported")
 	}
@@ -517,6 +528,29 @@ func (s *Song) currentTrackOrZero() int {
 		return 0
 	}
 	return *s.currentTrack
+}
+
+// GP5 identifies an artificial harmonic by overtone pitch and register.
+// Guitar Pro selects the corresponding touch point on the stopped string.
+func artificialHarmonicPosition(interval int, octave byte) float64 {
+	if octave < 2 {
+		if interval == 7 {
+			return 7
+		}
+		return 12
+	}
+	switch interval {
+	case 0:
+		return 5
+	case 4:
+		return 4
+	case 7:
+		return 3.2
+	case 10:
+		return 2.7
+	default:
+		return 12
+	}
 }
 
 func legacyHarmonicFret(delta int) float64 {
@@ -532,13 +566,15 @@ func mappedHarmonicFret(delta int) (float64, bool) {
 		return 2.4, true
 	case 3:
 		return 3.2, true
+	case 6:
+		return 5.8, true
 	case 8:
 		return 8.2, true
 	case 10:
 		return 9.6, true
-	case 14, 15:
+	case 15:
 		return 14.7, true
-	case 21, 22:
+	case 22:
 		return 21.7, true
 	case 4, 5, 7, 9, 12, 16, 17, 19, 24:
 		return float64(delta), true
@@ -548,7 +584,10 @@ func mappedHarmonicFret(delta int) (float64, bool) {
 }
 
 func setLegacyHarmonicFret(harmonic *HarmonicEffect, delta int) {
-	value := legacyHarmonicFret(delta)
+	setHarmonicPosition(harmonic, legacyHarmonicFret(delta))
+}
+
+func setHarmonicPosition(harmonic *HarmonicEffect, value float64) {
 	legacy := int8(value)
 	harmonic.Fret = &legacy
 	harmonic.FretFloat = &value

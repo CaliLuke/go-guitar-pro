@@ -415,10 +415,10 @@ func TestLegacyHarmonicFretDerivation(t *testing.T) {
 		measure int
 		want    []float64
 	}{
-		{path: "testdata/gp3/Effects.gp3", measure: 3, want: []float64{2.4, 2.4, 2.4, 2.4, 2.4}},
+		{path: "testdata/gp3/Effects.gp3", measure: 3, want: []float64{2.4, 12, 12, 12, 12}},
 		{path: "testdata/gp4/Effects.gp4", measure: 3, want: []float64{2.4, 12, 12, 12, 12}},
-		{path: "testdata/gp5/Effects.gp5", measure: 3, want: []float64{2.4, 3.2, 3.2, 12, 12}},
-		{path: "testdata/gp5/Harmonics.gp5", measure: 0, want: []float64{2.4, 12, 14.7, 12, 12}},
+		{path: "testdata/gp5/Effects.gp5", measure: 3, want: []float64{2.4, 12, 12, 12, 12}},
+		{path: "testdata/gp5/Harmonics.gp5", measure: 0, want: []float64{2.4, 12, 12, 12, 12}},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {

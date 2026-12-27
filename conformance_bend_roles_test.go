@@ -45,7 +45,7 @@ func runConformanceBendControlRoles(run *conformanceRun) {
 	}
 	run.Normalized("BendEffect.Points", simplifyNoteBendPoints(firstConformanceBend(t, reopened).Points), []BendPoint{{Value: 4}, {Position: 3, Value: 2}, {Position: 12, Value: 4}})
 	legacyWire := conformanceOwnedBendWire(t, mustStringNumberExport(t, legacy), 0, 0, 0, 0, 0)
-	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(legacyWire), []string{"0", "25", "25", "100"})
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(legacyWire), []string{"0", "25", "100", "25"})
 	release := conformanceCurveSong(t)
 	conformanceCurveSetCurve(release, "bend", &BendEffect{Points: []BendPoint{{Value: 7}, {Position: 12, Value: 6}}})
 	releaseWire := readCurveWire(t, mustStringNumberExport(t, release)).bend
@@ -239,6 +239,9 @@ func runLegacyRepeatedBends(run *conformanceRun) {
 	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(wire), []string{"0", "5", "100", "5"})
 	run.Wire("gpifProperty.Float", wire["BendMiddleValue"], "100.000000")
 	wire = conformanceOwnedBendWire(t, data, 5, 189, 0, 0, 0)
+	run.Wire("gpifProperty.Float", wire["BendDestinationValue"], "175.000000")
+	wire = conformanceOwnedBendWire(t, data, 5, 190, 0, 0, 0)
+	run.Wire("gpifProperty.Float", wire["BendOriginValue"], "175.000000")
 	run.Wire("gpifProperty.Float", wire["BendDestinationValue"], "150.000000")
 	run.Report("M12-BEND-CONTROL-ROLES", hasExportCode(report, "gp8.omit.bend-curve"), false)
 }
@@ -248,6 +251,9 @@ func TestAlphaTabLegacyRepeatedBends(t *testing.T) {
 	for _, path := range []string{"testdata/gp3/bends.gp3", "testdata/gp4/bends.gp4", "testdata/gp5/bends.gp5"} {
 		var peaks []curveGraceFact
 		readAlphaTabOracleFacts(t, "--curve-grace", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &peaks)
+		if len(peaks) == 0 || !slices.Equal(peaks[0].Bend, []retainedBendControl{{0, 0}, {15, 4}}) {
+			t.Errorf("%s lost native arrival", path)
+		}
 		idx := slices.IndexFunc(peaks, func(f curveGraceFact) bool { return f.Bar == 1 && f.Beat == 0 && f.Note == 0 })
 		if idx < 0 || !slices.Equal(peaks[idx].Bend, []retainedBendControl{{0, 0}, {5, 12}, {5, 12}, {45, 6}}) {
 			t.Errorf("%s lost overshoot", path)
@@ -263,7 +269,8 @@ func TestAlphaTabLegacyRepeatedBends(t *testing.T) {
 		{0, 90, []retainedBendControl{{0, 0}, {3, 4}}},
 		{0, 117, []retainedBendControl{{0, 0}, {17, 4}, {49, 4}, {8, 0}}},
 		{3, 117, []retainedBendControl{{0, 0}, {10, 2}}},
-		{5, 189, []retainedBendControl{{0, 0}, {60, 6}}},
+		{5, 189, []retainedBendControl{{0, 0}, {60, 7}}},
+		{5, 190, []retainedBendControl{{0, 7}, {60, 6}}},
 	} {
 		index := slices.IndexFunc(output, func(f curveGraceFact) bool {
 			return f.Track == tc.track && f.Bar == tc.bar && f.Voice == 0 && f.Beat == 0 && f.Note == 0

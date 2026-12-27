@@ -325,11 +325,19 @@ func gpifRhythmToDuration(r *gpifRhythm) (Duration, error) {
 }
 
 type gpifPercussionFallbacks struct {
+	gp6         bool
 	tableLength int
 	ids         map[int]int
 }
 
 func gpifNormalizePercussionArticulation(track *Track, note *Note, fallbacks *gpifPercussionFallbacks, builtin bool) {
+	// An empty GP6 drum property list means element 0, variation 0.
+	// Later formats can leave a kit assignment explicitly absent.
+	if fallbacks.gp6 && note.isUnassignedDrum() {
+		note.unassignedPercussion = false
+		note.Value = gp6PercussionInputs[0][0]
+		note.PercussionArticulation, note.HasPercussionArticulation = int(note.Value), true
+	}
 	if !note.HasPercussionArticulation || (!builtin && note.PercussionArticulation < fallbacks.tableLength) {
 		return
 	}
@@ -411,7 +419,11 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 			note.PercussionArticulation, note.HasPercussionArticulation = input, true
 		}
 	} else {
-		note.AccidentalMode, _ = gpifAuthoredAccidental(n.Properties.Properties)
+		mode, selected := gpifAuthoredAccidental(n.Properties.Properties)
+		if selected == nil && n.Accidental != nil {
+			mode, _ = gpifDirectAccidental(*n.Accidental)
+		}
+		note.AccidentalMode = mode
 	}
 	if percussion && n.InstrumentArticulation != nil && *n.InstrumentArticulation >= 0 {
 		if _, err := NewPercussionArticulationID(int64(*n.InstrumentArticulation)); err != nil {

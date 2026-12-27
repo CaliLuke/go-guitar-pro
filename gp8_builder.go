@@ -628,6 +628,28 @@ func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *
 	return ids
 }
 
+// Fret zero is always an open string. Only positive frets are relative
+// to the diagram base, so the first stopped fret must be above the base.
+func gp8ChordBaseFret(chord *Chord) int {
+	if chord.FirstFret == nil || *chord.FirstFret == 0 {
+		return 0
+	}
+	base := int(*chord.FirstFret) - 1
+	for _, f := range chord.Strings {
+		if f > 0 {
+			base = min(base, int(f)-1)
+		}
+	}
+	return base
+}
+
+func gp8DiagramFret(fret int8, base int) int {
+	if fret == 0 {
+		return 0
+	}
+	return int(fret) - base
+}
+
 func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 	// A name-only GPIF item has no diagram. Creating one would add muted
 	// strings and a first fret that the author never selected.
@@ -635,10 +657,7 @@ func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 		chord.ShowName != nil && *chord.ShowName && chord.ShowDiagram != nil && !*chord.ShowDiagram && chord.ShowFingering != nil && !*chord.ShowFingering {
 		return gpifItem{ID: id, Name: chord.Name, Chord: &struct{}{}}
 	}
-	baseFret := 0
-	if chord.FirstFret != nil && *chord.FirstFret > 0 {
-		baseFret = int(*chord.FirstFret) - 1
-	}
+	baseFret := gp8ChordBaseFret(chord)
 	diagram := &gpifDiagram{StringCount: stringCount, FretCount: 5, BaseFret: baseFret}
 	for _, property := range []struct {
 		name  string
@@ -651,9 +670,10 @@ func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 
 	for index, fret := range chord.Strings {
 		if fret >= 0 {
+			diagram.FretCount = max(diagram.FretCount, int(fret)-baseFret)
 			diagram.Frets = append(diagram.Frets, gpifDiagramFret{
 				String: stringCount - index - 1,
-				Fret:   int(fret) - baseFret,
+				Fret:   gp8DiagramFret(fret, baseFret),
 			})
 		}
 	}
@@ -701,7 +721,7 @@ func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
 				continue
 			}
 			wireString := len(chord.Strings) - index - 1
-			wireFret := int64(chord.Strings[index]) - int64(baseFret)
+			wireFret := int64(gp8DiagramFret(chord.Strings[index], baseFret))
 			if finger == FingeringOpen && chord.Strings[index] < 0 {
 				wireFret = math.MaxUint32
 			}
@@ -922,8 +942,8 @@ func (builder *gp8Builder) reportBeatConversion(beat *Beat, location ScoreLocati
 		if chord.Root != nil || chord.Bass != nil || chord.Kind != nil || chord.Extension != nil || chord.Fifth != nil || chord.Ninth != nil || chord.Eleventh != nil || chord.Tonality != nil || chord.Add != nil || chord.Sharp != nil || chord.NewFormat != nil || chord.Show != nil {
 			builder.addReport("gp8.omit.chord-legacy-details", "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer emits the diagram but not the authored legacy chord spelling, quality, alteration, format, or display fields")
 		}
-		if chord.FirstFret != nil && *chord.FirstFret == 0 {
-			builder.addReport("gp8.normalize.chord-first-fret", "note-and-beat-semantics", ExportDispositionNormalized, location, "GPIF represents an explicit chord first fret 0 as first fret 1")
+		if chord.FirstFret != nil && int(*chord.FirstFret) != gp8ChordBaseFret(chord)+1 {
+			builder.addReport("gp8.normalize.chord-first-fret", "note-and-beat-semantics", ExportDispositionNormalized, location, fmt.Sprintf("GPIF uses first fret %d to include every stopped string", gp8ChordBaseFret(chord)+1))
 		}
 		if chord.Length != 0 && len(chord.Strings) != 0 && int(chord.Length) != len(chord.Strings) {
 			builder.addReport("gp8.normalize.chord-length", "note-and-beat-semantics", ExportDispositionNormalized, location, "GPIF derives chord diagram length from the number of string states")

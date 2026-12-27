@@ -255,3 +255,18 @@ func TestGP5MixedDiagramLists(t *testing.T) {
 	song.Tracks[0].Settings.DiagramInScore = true
 	check(true)
 }
+
+func TestOpenStringsAboveNut(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp4/Chords.gp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := boundaryExport(t, song)
+	if strings.Contains(boundaryGPIF(t, out), `fret="-`) {
+		t.Fatal("negative diagram frets drop open strings when Guitar Pro reopens the file")
+	}
+	got := boundaryParse(t, out).Tracks[0].Measures[4].Voices[0].Beats[0].Effect.Chord
+	if got == nil || got.FirstFret == nil || *got.FirstFret != 5 || !reflect.DeepEqual(got.Strings, []int8{6, 5, 0, 0, 0, 8}) {
+		t.Fatalf("changed shifted diagram: %+v", got)
+	}
+}

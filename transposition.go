@@ -23,6 +23,87 @@ var transposedKeySignatures = [12][15]int8{
 	{0, 1, 2, 3, 4, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2},
 }
 
+// GP3–5 store the MIDI program but no written transposition. These are
+// Guitar Pro 8's import defaults for the 128 zero-based programs. Resolve
+// them once at import so a later instrument change cannot retune a score.
+func legacyDisplayTransposition(program int32) int32 {
+	switch program {
+	case 8, 12, 13, 47, 108, 112, 113, 115, 116, 117, 118, 119, 127:
+		return 12
+	case 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 43, 120:
+		return -12
+	case 56, 59, 64:
+		return -2
+	case 58, 65:
+		return -9
+	case 60, 69:
+		return -7
+	case 61, 62, 63:
+		return -3
+	case 66:
+		return -14
+	case 67:
+		return -21
+	case 121, 122, 123, 124, 125, 126:
+		return -5
+	default:
+		return 0
+	}
+}
+
+// In GP6 written-key mode the first transposed guitar or bass tuning
+// sets the score key. A dropped lowest string retains the upper shift.
+func gp6TuningShift(song *Song) int {
+	for i := range song.Tracks {
+		t := &song.Tracks[i]
+		if t.PercussionTrack {
+			continue
+		}
+		for _, staff := range t.Staves {
+			var standard []int
+			switch len(staff.Strings) {
+			case 6:
+				standard = []int{64, 59, 55, 50, 45, 40}
+			case 4:
+				standard = []int{43, 38, 33, 28}
+			default:
+				continue
+			}
+			shift := int(staff.Strings[0].Value) - standard[0]
+			for j, s := range staff.Strings {
+				offset := int(s.Value) - standard[j]
+				if offset != shift && (j != len(standard)-1 || offset != shift-2) {
+					shift = 0
+					break
+				}
+			}
+			if shift%12 != 0 {
+				return shift
+			}
+		}
+	}
+	return 0
+}
+
+// Count in fifths, choosing the flat spelling in a neutral or flat key.
+func gp6ConcertKey(key int8, shift int) int8 {
+	if shift == 0 || key < -7 || key > 7 {
+		return key
+	}
+	count := (int(key) + 7*(shift%12)) % 12
+	low := -7
+	if key > 0 {
+		low = -4
+	}
+	if count < low {
+		count += 12
+	}
+	if count >= low+12 {
+		count -= 12
+	}
+	return int8(count)
+}
+
 func transposeKeySignature(key KeySignature, pitch int32) KeySignature {
 	if key.Key < -7 || key.Key > 7 {
 		return key

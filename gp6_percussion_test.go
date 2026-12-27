@@ -87,6 +87,9 @@ func TestGP6PercussionNativeConversion(t *testing.T) {
 func TestConformanceGP6Percussion(t *testing.T) { runConformanceGP6Percussion(newConformanceRun(t)) }
 
 func runConformanceGP6Percussion(run *conformanceRun) {
+	full := parseTestFixture(run.t, "testdata/gp6/full-song.gpx")
+	hit := full.Tracks[10].Measures[45].Voices[1].Beats[1].Notes[0]
+	run.Field("Note.Value", hit.Value, int16(36))
 	t := run.t
 	source, err := os.ReadFile("testdata/gp6/percussion-elements.gpx")
 	if err != nil {

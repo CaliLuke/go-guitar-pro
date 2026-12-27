@@ -24,7 +24,52 @@
         "note-and-beat-semantics"
       ],
       "diagnostics": [],
-      "differences": null
+      "differences": [
+        {
+          "path": "/note-and-beat-semantics/172/value/harmonic/fret",
+          "feature": "note-and-beat-semantics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/3/voices/0/beats/1/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/note-and-beat-semantics/185/value/harmonic/fret",
+          "feature": "note-and-beat-semantics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/3/voices/0/beats/2/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/note-and-beat-semantics/198/value/harmonic/fret",
+          "feature": "note-and-beat-semantics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/3/voices/0/beats/3/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/note-and-beat-semantics/211/value/harmonic/fret",
+          "feature": "note-and-beat-semantics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/3/voices/0/beats/4/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        }
+      ]
     },
     {
       "path": "testdata/gp3/Harmonics.gp3",
@@ -32,7 +77,52 @@
         "harmonics"
       ],
       "diagnostics": [],
-      "differences": null
+      "differences": [
+        {
+          "path": "/harmonics/1/value/fret",
+          "feature": "harmonics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/0/voices/0/beats/1/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/harmonics/2/value/fret",
+          "feature": "harmonics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/0/voices/0/beats/2/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/harmonics/3/value/fret",
+          "feature": "harmonics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/0/voices/0/beats/3/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/harmonics/4/value/fret",
+          "feature": "harmonics",
+          "go": 12,
+          "alphaTab": 2.4,
+          "semanticPath": "/tracks/0/staves/0/bars/0/voices/0/beats/4/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 reads the GP3 artificial harmonic flag as an octave at fret 12.",
+          "issues": [
+            40
+          ]
+        }
+      ]
     },
     {
       "path": "testdata/gp3/Measure Header.gp3",
@@ -388,12 +478,6 @@
           "count": 1,
           "binaryOffset": 53308,
           "locationsSha256": "4b89bb41ae93ebf935e7a3701f448cc4b954c1aea0fc28120da77e0440cfaa4a"
-        },
-        {
-          "code": "score.note.tie-destination",
-          "kind": "invalid-data",
-          "count": 3,
-          "locationsSha256": "8d98b23cefda6ad8dd7f936b2c83d40db67a0d5cd050ec2f8d0e123457a6e644"
         }
       ],
       "differences": null
@@ -641,7 +725,30 @@
           "locationsSha256": "e0fe03dbe4a8e4d1f9a5121d35173739b0f865bc1d839f4b9b114449fb4cf8fd"
         }
       ],
-      "differences": null
+      "differences": [
+        {
+          "path": "/note-and-beat-semantics/172/value/harmonic/fret",
+          "feature": "note-and-beat-semantics",
+          "go": 12,
+          "alphaTab": 3.2,
+          "semanticPath": "/tracks/0/staves/0/bars/3/voices/0/beats/1/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 uses fret 12 for this GP5 artificial harmonic pitch and register.",
+          "issues": [
+            40
+          ]
+        },
+        {
+          "path": "/note-and-beat-semantics/185/value/harmonic/fret",
+          "feature": "note-and-beat-semantics",
+          "go": 12,
+          "alphaTab": 3.2,
+          "semanticPath": "/tracks/0/staves/0/bars/3/voices/0/beats/2/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 resolves the GP5 tap relative to the stopped fret with an octave fallback.",
+          "issues": [
+            40
+          ]
+        }
+      ]
     },
     {
       "path": "testdata/gp5/Harmonics.gp5",
@@ -664,7 +771,19 @@
           "locationsSha256": "3ef56d5b17b79c932ee601b5d0559762134a97031c317e66e6ac1cb0ba4086ff"
         }
       ],
-      "differences": null
+      "differences": [
+        {
+          "path": "/harmonics/2/value/fret",
+          "feature": "harmonics",
+          "go": 12,
+          "alphaTab": 14.7,
+          "semanticPath": "/tracks/0/staves/0/bars/0/voices/0/beats/2/notes/0/effects/harmonic/fret",
+          "reason": "Guitar Pro 8.1.5 resolves the GP5 tap relative to the stopped fret with an octave fallback.",
+          "issues": [
+            40
+          ]
+        }
+      ]
     },
     {
       "path": "testdata/gp5/Key.gp5",
@@ -1113,12 +1232,6 @@
           "count": 9,
           "binaryOffset": 2284,
           "locationsSha256": "e916e6faa15714bd361c98425f8f8385aeff9919ebfb5df76403bce163f5cbc4"
-        },
-        {
-          "code": "score.note.tie-destination",
-          "kind": "invalid-data",
-          "count": 1,
-          "locationsSha256": "50de2078c9c0e52795e7f3c1beb81219b45b9ea7e4961c84e66fc70a05d31008"
         }
       ],
       "differences": null
@@ -2199,10 +2312,10 @@
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
           "kind": "unknown-syntax",
-          "count": 85,
+          "count": 81,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/Properties/Property[@name=\"DiagramCollection\"]/Items/Item[@id=\"5\"]/Chord/KeyNote",
           "objectId": "5",
-          "locationsSha256": "c279196dd0bc9fc501f24e724881e13618d779176b2f193ea82aa2f317105ffc"
+          "locationsSha256": "32a8fcfa06a9f8c161e9de3270174998d6ff7262f7542be45f0ba60f541483a2"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2479,10 +2592,10 @@
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
           "kind": "unknown-syntax",
-          "count": 884,
+          "count": 134,
           "sourcePath": "/GPIF/Beats/Beat[@id=\"0\"]/Bank",
           "objectId": "0",
-          "locationsSha256": "d2b85fb89ee2c310ae0dd9d3f3040fff33dffaf0c325a241108e14e503ce2ca9"
+          "locationsSha256": "96bd64c7ec3f814d45e8cadf047e3575cc4c20b484b6a494b1ed89f6855aec30"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",

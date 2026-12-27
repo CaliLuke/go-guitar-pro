@@ -31,7 +31,8 @@ type Note struct {
 	SwapAccidentals  bool
 
 	// AccidentalMode is the authored spelling preference. GPIF TransposedPitch
-	// takes precedence over ConcertPitch. Default requests automatic spelling.
+	// takes precedence over ConcertPitch, then the GP6 note Accidental.
+	// Default requests automatic spelling.
 	// GP8 keeps in-key naturals automatic and spells altered pitches explicitly.
 	// Set Default after a pitch-context edit to request automatic respelling.
 	// This field does not rewrite Value or reinterpret SwapAccidentals.
@@ -120,7 +121,12 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, no
 				continue
 			}
 			if note.Effect.Harmonic != nil && note.Effect.Harmonic.FretFloat == nil {
-				setLegacyHarmonicFret(note.Effect.Harmonic, int(note.Value))
+				fret := int(note.Value)
+				// GP3 artificial harmonics have only a beat flag.
+				if note.Effect.Harmonic.Kind == HarmonicTypeArtificial {
+					fret = 12
+				}
+				setLegacyHarmonicFret(note.Effect.Harmonic, fret)
 			}
 			if beat.Status != BeatStatusEmpty && note.Kind != NoteTypeRest {
 				if c.frets == nil {
@@ -476,11 +482,11 @@ type tiePitch struct {
 	measure int
 }
 
-// The pinned reader looks back up to three bars. Retain the recorded
-// destination fret for an excerpt or a tie beyond that window.
+// Resolve the fret before interpreting pitch-dependent effects. An
+// excerpt without an origin keeps its recorded destination fret.
 func (s *Song) binaryFret(c *cursor, trackIndex int, note *Note, fret int8) int16 {
 	if note.Kind == NoteTypeTie {
-		if prev, ok := c.frets[[3]int{trackIndex, c.voice, int(note.String)}]; ok && len(s.Tracks[trackIndex].Measures)-prev.measure <= tieLookbackBars {
+		if prev, ok := c.frets[[3]int{trackIndex, c.voice, int(note.String)}]; ok && (!s.Tracks[trackIndex].PercussionTrack || len(s.Tracks[trackIndex].Measures)-prev.measure <= tieLookbackBars) {
 			return prev.value
 		}
 	}

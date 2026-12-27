@@ -36,8 +36,10 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Volume automation events | 9 | 376 | 9 | 3 | 1 |
 | Chord diagrams, barres and fingering | 35 | 350 | 7 | 3 | 1 |
 | Authored note duration percentage | 6 | 379 | 6 | 3 | 1 |
+| Concert and display transposition | 350 | 35 | 2 | 3 | 1 |
 | Pan and balance automation events | 2 | 383 | 2 | 3 | 1 |
 | Chord name, diagram and fingering visibility | 4 | 380 | 1 | 3 | 1 |
+| Key signatures and key mode spelling | 44 | 340 | 1 | 3 | 1 |
 | Alternate endings | 16 | 369 | 0 | 3 | 1 |
 | Authored timer marks | 5 | 380 | 0 | 3 | 1 |
 | Beam grouping, direction and stem overrides | 211 | 174 | 0 | 3 | 1 |
@@ -46,7 +48,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Brush and arpeggio timing | 21 | 364 | 0 | 3 | 1 |
 | Common and per-staff capo | 3 | 382 | 0 | 3 | 1 |
 | Common-time and cut-time notation | 0 | 385 | 0 | 3 | 1 |
-| Concert and display transposition | 350 | 35 | 0 | 3 | 1 |
 | Dead-slapped beats | 2 | 383 | 0 | 3 | 1 |
 | Explicit note string-number display | 2 | 383 | 0 | 3 | 1 |
 | Fade in | 18 | 367 | 0 | 3 | 1 |
@@ -54,7 +55,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Fermata placement, kind and length | 4 | 381 | 0 | 3 | 1 |
 | Free-time bars | 1 | 384 | 0 | 3 | 1 |
 | Golpe thumb and finger marks | 2 | 383 | 0 | 3 | 1 |
-| Key signatures and key mode spelling | 44 | 341 | 0 | 3 | 1 |
 | Left and right hand fingering | 13 | 372 | 0 | 3 | 1 |
 | Left-hand tapping identity | 1 | 384 | 0 | 3 | 1 |
 | Legato and authored slurs | 2 | 383 | 0 | 3 | 1 |

@@ -317,6 +317,9 @@ func gpifReadChordProperties(properties []gpifStaffProperty, chords map[string]C
 						return fmt.Errorf("diagram %q fret %d plus base fret %d overflows int", item.ID, fret.Fret, item.Diagram.BaseFret)
 					}
 					absoluteFret := item.Diagram.BaseFret + fret.Fret
+					if fret.Fret == 0 {
+						absoluteFret = 0
+					}
 					if absoluteFret < 0 || absoluteFret > math.MaxInt8 {
 						return fmt.Errorf("diagram %q fret %d plus base fret %d is outside 0..%d", item.ID, fret.Fret, item.Diagram.BaseFret, math.MaxInt8)
 					}
@@ -365,6 +368,9 @@ func gpifChordFingerings(id string, diagram *gpifDiagram, strings []int8) ([]Fin
 			return nil, nil, fmt.Errorf("diagram %q fingering fret %d plus base fret %d overflows int64", id, position.Fret, diagram.BaseFret)
 		}
 		absoluteFret := int64(diagram.BaseFret) + position.Fret
+		if position.Fret == 0 {
+			absoluteFret = 0
+		}
 		if position.Finger == "None" && position.Fret == math.MaxUint32 {
 			absoluteFret = -1
 		}

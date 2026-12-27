@@ -298,11 +298,11 @@ func (s *Song) readBinary(c *cursor) error {
 		s.Tracks[trackIndex].populateSingleStaff()
 		s.Tracks[trackIndex].markCapoFretCompatibility()
 		track := &s.Tracks[trackIndex]
-		// GP3–5 imply octave-down notation for guitar, bass, contrabass
-		// and banjo. Resolve it once so edits never change sounding pitch.
-		program := s.Channels[track.ChannelIndex].Instrument
-		if !track.PercussionTrack && ((program >= 24 && program <= 39) || program == 43 || program == 105) {
-			track.Staves[0].DisplayTranspositionPitch = -12
+		if !track.PercussionTrack {
+			resolveLegacyTies(track, s.MeasureHeaders)
+			resolveLegacyTiedBends(track)
+			program := s.Channels[track.ChannelIndex].Instrument
+			track.Staves[0].DisplayTranspositionPitch = legacyDisplayTransposition(program)
 		}
 		settings := StaffNotationSettings{Standard: track.Settings.Notation, Tablature: track.Settings.Tablature && (major >= 5 || !track.PercussionTrack)}
 		track.Staves[0].NotationSettings = &settings

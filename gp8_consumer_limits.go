@@ -5,6 +5,7 @@ package goguitarpro
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -63,10 +64,7 @@ func (builder *gp8Builder) reportLegatoConsumerLimit(staff *Staff, location Scor
 }
 
 func (builder *gp8Builder) reportChordConsumerLimit(chord *Chord, location ScoreLocation) {
-	baseFret := 0
-	if chord.FirstFret != nil && *chord.FirstFret > 0 {
-		baseFret = int(*chord.FirstFret) - 1
-	}
+	baseFret := gp8ChordBaseFret(chord)
 	ringPositions := make(map[int64]int)
 	for _, position := range gp8ChordPositions(chord, baseFret) {
 		if position.Finger != "Ring" {
@@ -77,6 +75,9 @@ func (builder *gp8Builder) reportChordConsumerLimit(chord *Chord, location Score
 			builder.addReport("gp8.omit.chord-annular-consumer-barre", "chord-diagram", ExportDispositionOmitted, location,
 				fmt.Sprintf("pinned AlphaTab ignores the Ring finger token and loses the annular barre at fret %d; GPIF retains the authored finger meaning", int64(baseFret)+position.Fret))
 		}
+	}
+	if baseFret > 0 && slices.Contains(chord.Strings, 0) {
+		builder.addReport("gp8.omit.chord-open-string-consumer", "chord-diagram", ExportDispositionOmitted, location, fmt.Sprintf("pinned AlphaTab adds the diagram base to open strings and reads fret %d", baseFret))
 	}
 }
 

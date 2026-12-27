@@ -32,11 +32,39 @@ func gpifAuditPitchPayload(context *parseContext, noteID, path string, property 
 	}
 }
 
+// GP6 can supply a spelling directly on the note without a Pitch record.
+func gpifDirectAccidental(token string) (NoteAccidentalMode, bool) {
+	switch token {
+	case "Natural":
+		return NoteAccidentalNatural, true
+	case "Sharp":
+		return NoteAccidentalSharp, true
+	case "Flat":
+		return NoteAccidentalFlat, true
+	case "DoubleSharp":
+		return NoteAccidentalDoubleSharp, true
+	case "DoubleFlat":
+		return NoteAccidentalDoubleFlat, true
+	default:
+		return NoteAccidentalDefault, false
+	}
+}
+
 func gpifAuditNoteSpelling(context *parseContext, source *gpifNote, note *Note, staff *Staff, measure *Measure, beat *Beat) {
 	if staff.PercussionTrack {
 		return
 	} // GPIF percussion pitch records are placeholders.
 	path := gpifObjectPath("Notes/Note", source.ID) + "/Properties"
+	if source.Accidental != nil {
+		d := ParseDiagnostic{SourcePath: gpifObjectPath("Notes/Note", source.ID) + "/Accidental", ObjectID: source.ID, Location: ParseLocation{NoteID: source.ID}}
+		if direct, ok := gpifDirectAccidental(*source.Accidental); !ok {
+			d.Reason = fmt.Sprintf("unknown note accidental %q", *source.Accidental)
+			context.add(gpifPitchInvalidSource, d)
+		} else if direct != note.AccidentalMode {
+			d.Reason = "pitch record takes precedence over conflicting note accidental"
+			context.add(gpifPitchAuthoritySource, d)
+		}
+	}
 	if reason := accidentalContextLimit(staff, note); reason != "" && note.AccidentalMode != NoteAccidentalDefault {
 		context.add(gpifPitchContextSource, ParseDiagnostic{SourcePath: path, ObjectID: source.ID, Location: ParseLocation{NoteID: source.ID}, Reason: reason})
 		return

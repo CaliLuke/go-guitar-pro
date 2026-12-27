@@ -331,7 +331,7 @@ The schema inventory records every decoded GPIF field and each explicitly tagged
 
 | Wire role | Fields |
 | --- | --- |
-| `schema` | 284 |
+| `schema` | 285 |
 
 ## Source dispatch inventory
 

@@ -27,6 +27,10 @@ func TestConformanceTransposition(t *testing.T) {
 }
 
 func runConformanceTransposition(run *conformanceRun) {
+	legacy := parseTestFixture(run.t, "testdata/gp5/full-song.gp5")
+	for track, want := range map[int]int32{1: -2, 9: 12} {
+		run.Preserved("Staff.DisplayTranspositionPitch", legacy.Tracks[track].Staves[0].DisplayTranspositionPitch, want)
+	}
 	for key := int8(-7); key <= 7; key++ {
 		for display := int32(-12); display <= 12; display++ {
 			written := transposeKeySignature(KeySignature{Key: key}, display)
@@ -205,6 +209,12 @@ func runConformanceTransposition(run *conformanceRun) {
 
 func TestAlphaTabPreservesTransposition(t *testing.T) {
 	requireAlphaTabConformance(t)
+	legacySong := parseTestFixture(t, "testdata/gp5/full-song.gp5")
+	var written []conformanceAlphaTabTranspositionStaff
+	readAlphaTabOracleFacts(t, "--transposition", writeConformanceFixture(t, mustStringNumberExport(t, legacySong)), &written)
+	if len(written) < 10 || written[1].DisplayPitch != -2 || written[9].DisplayPitch != 12 {
+		t.Fatal("lost transposing instrument notation")
+	}
 	for _, path := range []string{"testdata/gp3/bends.gp3", "testdata/gp4/bends.gp4", "testdata/gp5/bends.gp5"} {
 		t.Run(path, func(t *testing.T) {
 			legacy, err := ParseFile(path)

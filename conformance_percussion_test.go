@@ -852,10 +852,13 @@ func TestAlphaTabGP6DrumOccurrences(t *testing.T) {
 	}
 	// Guitar Pro 8's GP6 conversion maps kick and ride bell differently from
 	// the source reader. Verify every occurrence against those native sounds.
-	kicks, bells := 0, 0
+	kicks, bells, implicit := 0, 0, 0
 	for i, h := range before {
 		got := after[i]
-		if h.PercussionMIDI != nil {
+		if h.PercussionMIDI == nil {
+			h.PercussionMIDI = ptrTo(36)
+			implicit++
+		} else {
 			switch *h.PercussionMIDI {
 			case 35:
 				h.PercussionMIDI = ptrTo(36)
@@ -869,8 +872,8 @@ func TestAlphaTabGP6DrumOccurrences(t *testing.T) {
 			t.Fatalf("drum occurrence %d changed between GP6 and GP8: %+v to %+v", i, h, got)
 		}
 	}
-	if kicks != 180 || bells != 43 {
-		t.Fatalf("GP6 kick and ride bell counts = %d, %d", kicks, bells)
+	if kicks != 180 || bells != 43 || implicit != 124 {
+		t.Fatalf("GP6 kick, ride bell, implicit kick counts = %d, %d, %d", kicks, bells, implicit)
 	}
 }
 

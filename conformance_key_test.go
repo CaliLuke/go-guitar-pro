@@ -26,6 +26,10 @@ func TestConformanceKeyModes(t *testing.T) {
 }
 
 func runConformanceKeyModes(run *conformanceRun) {
+	for path, key := range map[string]int8{"testdata/gp6/serenade.gpx": -2, "testdata/gp6/full-song.gpx": -1} {
+		s := parseTestFixture(run.t, path)
+		run.Preserved("KeySignature.Key", s.MeasureHeaders[0].KeySignature.Key, key)
+	}
 	t := run.t
 	known := []conformanceKeyModeCase{
 		{mode: "Major", count: -3},
@@ -122,6 +126,12 @@ func runConformanceKeyModes(run *conformanceRun) {
 
 func TestAlphaTabPreservesKeyModes(t *testing.T) {
 	requireAlphaTabConformance(t)
+	legacy := parseTestFixture(t, "testdata/gp6/serenade.gpx")
+	var tuning []conformanceAlphaTabTranspositionStaff
+	readAlphaTabOracleFacts(t, "--transposition", writeConformanceFixture(t, mustStringNumberExport(t, legacy)), &tuning)
+	if len(tuning) != 4 || len(tuning[0].Keys) != 78 || tuning[0].Keys[0] != -2 {
+		t.Fatal("wrong GP6 concert key")
+	}
 	supported := []conformanceKeyModeCase{
 		{mode: "Major", count: -3},
 		{mode: "major", count: 4},

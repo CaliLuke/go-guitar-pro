@@ -115,6 +115,11 @@ func (bend *BendEffect) PlaybackPoints() []BendPoint {
 	if bend == nil || len(bend.Points) == 0 {
 		return nil
 	}
+	// GPIF can repeat the arrival after the hold in control-role order.
+	// Keep the wire roles in Points but expose a chronological playback curve.
+	if p := bend.Points; nonmonotonicBendControlRoles(p) && sameBendPoint(p[1], p[3]) && p[0].Value != p[1].Value {
+		return []BendPoint{cloneBendPoint(p[0]), cloneBendPoint(p[1]), cloneBendPoint(p[2])}
+	}
 	arrival, held := bendArrival(bend.Points)
 	result := make([]BendPoint, 0, len(bend.Points)+1)
 	for i, p := range bend.Points {

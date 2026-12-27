@@ -18,7 +18,7 @@ func TestGP6DrumArticulations(t *testing.T) {
 		if len(track.Strings) != 0 || len(track.Staves[0].Strings) != 0 {
 			t.Error("GP6 drum kit acquired a guitar tuning")
 		}
-		count, missing := 0, 0
+		count, missing, kicks := 0, 0, 0
 		for _, bar := range track.Measures {
 			for _, voice := range bar.Voices {
 				for _, beat := range voice.Beats {
@@ -30,13 +30,16 @@ func TestGP6DrumArticulations(t *testing.T) {
 						if track.PercussionArticulations[note.PercussionArticulation].OutputMIDINumber == 0 {
 							t.Fatal("missing percussion mapping")
 						}
+						if track.PercussionArticulations[note.PercussionArticulation].OutputMIDINumber == 36 {
+							kicks++
+						}
 						count++
 					}
 				}
 			}
 		}
-		if count != 982 || missing != 124 {
-			t.Fatalf("mapped %d unassigned %d", count, missing)
+		if count != 1106 || missing != 0 || kicks != 304 {
+			t.Fatalf("mapped %d unassigned %d kicks %d", count, missing, kicks)
 		}
 	}
 	check(song)

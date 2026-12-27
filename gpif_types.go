@@ -566,6 +566,7 @@ type gpifNotes struct {
 }
 
 type gpifNote struct {
+	Accidental             *string        `xml:"Accidental,omitempty"`
 	Ornament               string         `xml:"Ornament,omitempty"`
 	LetRing                *string        `xml:"LetRing,omitempty"`
 	Trill                  *gpifTrill     `xml:"Trill,omitempty"`

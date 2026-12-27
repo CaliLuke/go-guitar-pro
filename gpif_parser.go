@@ -308,7 +308,12 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 	// Parse master bars → measure headers + measures
 	fallbackArticulations := make([]gpifPercussionFallbacks, len(song.Tracks))
 	for trackIndex := range song.Tracks {
+		fallbackArticulations[trackIndex].gp6 = context != nil && context.format == "GP6"
 		fallbackArticulations[trackIndex].tableLength = len(song.Tracks[trackIndex].PercussionArticulations)
+	}
+	tuningShift := 0
+	if context != nil && context.gp6WrittenKey {
+		tuningShift = gp6TuningShift(song)
 	}
 	for mbIdx, mb := range doc.MasterBars.MasterBars {
 		if mbIdx >= math.MaxUint16 {
@@ -339,7 +344,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 		if mb.Key.AccidentalCount < math.MinInt8 || mb.Key.AccidentalCount > math.MaxInt8 {
 			return nil, fmt.Errorf("master bar %d key accidental count %d is outside %d..%d", mbIdx, mb.Key.AccidentalCount, math.MinInt8, math.MaxInt8)
 		}
-		mh.KeySignature.Key = int8(mb.Key.AccidentalCount)
+		mh.KeySignature.Key = gp6ConcertKey(int8(mb.Key.AccidentalCount), tuningShift)
 		switch mb.Key.Mode {
 		case "Minor", "minor":
 			mh.KeySignature.IsMinor = true

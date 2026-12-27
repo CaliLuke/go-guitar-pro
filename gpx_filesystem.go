@@ -246,14 +246,33 @@ func parseGPXWithContext(data []byte, context *parseContext) (*Song, error) {
 	if !ok {
 		return nil, fmt.Errorf("no score.gpif found in GPX container")
 	}
+	// GP6's notation switch changes the coordinate system of master keys.
+	// Resolve it before parsing bars and their per-staff key signatures.
+	var styled Song
+	if stylesheet, exists := files["BinaryStylesheet"]; exists {
+		if applyErr := applyBinaryStylesheet(&styled, stylesheet); applyErr != nil {
+			return nil, applyErr
+		}
+		for _, r := range styled.Style.records {
+			if r.key != "StandardNotation/translatedTuningImpactNotation" {
+				continue
+			}
+			if r.kind != 0 {
+				return nil, fmt.Errorf("reading BinaryStylesheet: key %q requires boolean type 0", r.key)
+			}
+			if context == nil {
+				context = &parseContext{format: "GP6"}
+			}
+			context.gp6WrittenKey = r.value[0] == 0
+		}
+	}
 	song, err := parseGPIFWithContext(gpifData, context)
 	if err != nil {
 		return nil, err
 	}
-	if stylesheet, exists := files["BinaryStylesheet"]; exists {
-		if applyErr := applyBinaryStylesheet(song, stylesheet); applyErr != nil {
-			return nil, applyErr
-		}
+	if styled.Style != nil {
+		song.Style = styled.Style
+		song.projectHeaderFooterCompatibility()
 	}
 	if err = applyPartConfiguration(song, files["PartConfiguration"], files["LayoutConfiguration"]); err != nil {
 		return nil, err

@@ -147,7 +147,7 @@ func runConformanceChordDefinitions(run *conformanceRun) {
 			t.Errorf("report = %#v, want %s", report.Entries, code)
 		}
 	}
-	run.ClaimReport(claimSite("chord-name", "export", "M14-CHORD-DEFINITIONS", "C#13/Eb name")).Report("M14-CHORD-DEFINITIONS", reportCodes(report), []string{"gp8.normalize.track-view", "gp8.omit.chord-annular-consumer-barre", "gp8.omit.chord-omissions", "gp8.omit.chord-legacy-details"})
+	run.ClaimReport(claimSite("chord-name", "export", "M14-CHORD-DEFINITIONS", "C#13/Eb name")).Report("M14-CHORD-DEFINITIONS", reportCodes(report), []string{"gp8.normalize.track-view", "gp8.omit.chord-annular-consumer-barre", "gp8.omit.chord-open-string-consumer", "gp8.omit.chord-omissions", "gp8.omit.chord-legacy-details"})
 	strictData, _, strictErr := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true}})
 	var lossErr *ExportLossError
 	if len(strictData) != 0 || !errors.As(strictErr, &lossErr) {
@@ -168,12 +168,12 @@ func runConformanceChordDefinitions(run *conformanceRun) {
 	run.Wire("gpifDiagram.StringCount", wire.stringCount, 7)
 	run.Wire("gpifDiagram.FretCount", wire.fretCount, 5)
 	run.Wire("gpifDiagram.BaseFret", wire.baseFret, 2)
-	run.Wire("gpifDiagram.Frets", wire.frets, []conformanceChordWireFret{{String: 6, Fret: 1}, {String: 5, Fret: 1}, {String: 3, Fret: -2}, {String: 2, Fret: 3}, {String: 1, Fret: 3}, {String: 0, Fret: 5}})
+	run.Wire("gpifDiagram.Frets", wire.frets, []conformanceChordWireFret{{String: 6, Fret: 1}, {String: 5, Fret: 1}, {String: 3, Fret: 0}, {String: 2, Fret: 3}, {String: 1, Fret: 3}, {String: 0, Fret: 5}})
 	run.Wire("gpifDiagramFret.String", conformanceChordWireFretStrings(wire.frets), []int{6, 5, 3, 2, 1, 0})
-	run.Wire("gpifDiagramFret.Fret", conformanceChordWireFretValues(wire.frets), []int{1, 1, -2, 3, 3, 5})
+	run.Wire("gpifDiagramFret.Fret", conformanceChordWireFretValues(wire.frets), []int{1, 1, 0, 3, 3, 5})
 	run.Wire("gpifDiagram.Fingering", wire.hasFingering, true)
-	run.Wire("gpifDiagramFingering.Positions", wire.positions, []conformanceChordWirePosition{{Fret: 1, Finger: "Index", String: 6}, {Fret: 1, Finger: "Index", String: 5}, {Fret: 4294967295, Finger: "None", String: 4}, {Fret: -2, Finger: "None", String: 3}, {Fret: 3, Finger: "Ring", String: 2}, {Fret: 3, Finger: "Ring", String: 1}, {Fret: 5, Finger: "Thumb", String: 0}})
-	run.Wire("gpifDiagramPosition.Fret", []int64{wire.positions[0].Fret, wire.positions[2].Fret, wire.positions[3].Fret, wire.positions[6].Fret}, []int64{1, 4294967295, -2, 5})
+	run.Wire("gpifDiagramFingering.Positions", wire.positions, []conformanceChordWirePosition{{Fret: 1, Finger: "Index", String: 6}, {Fret: 1, Finger: "Index", String: 5}, {Fret: 4294967295, Finger: "None", String: 4}, {Fret: 0, Finger: "None", String: 3}, {Fret: 3, Finger: "Ring", String: 2}, {Fret: 3, Finger: "Ring", String: 1}, {Fret: 5, Finger: "Thumb", String: 0}})
+	run.Wire("gpifDiagramPosition.Fret", []int64{wire.positions[0].Fret, wire.positions[2].Fret, wire.positions[3].Fret, wire.positions[6].Fret}, []int64{1, 4294967295, 0, 5})
 	run.Wire("gpifDiagramPosition.Finger", []string{wire.positions[0].Finger, wire.positions[2].Finger, wire.positions[4].Finger, wire.positions[6].Finger}, []string{"Index", "None", "Ring", "Thumb"})
 	run.Wire("gpifDiagramPosition.String", []int{wire.positions[0].String, wire.positions[2].String, wire.positions[4].String, wire.positions[6].String}, []int{6, 4, 2, 0})
 	run.Wire("gpifDiagram.Properties", wire.propertyNames, []string(nil))
@@ -569,14 +569,14 @@ func TestAlphaTabPreservesChordDiagrams(t *testing.T) {
 		Strings: []int8{3, 3, -1, 0, 5, 5, 7},
 		Barres:  []Barre{{Fret: 3, Start: 1, End: 2}, {Fret: 5, Start: 5, End: 6}},
 	}
-	data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true, AllowedCodes: []string{"gp8.normalize.track-view"}}})
-	if err != nil || !reflect.DeepEqual(reportCodes(report), []string{"gp8.normalize.track-view"}) {
+	data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true, AllowedCodes: []string{"gp8.normalize.track-view", "gp8.omit.chord-open-string-consumer"}}})
+	if err != nil || !reflect.DeepEqual(reportCodes(report), []string{"gp8.normalize.track-view", "gp8.omit.chord-open-string-consumer"}) {
 		t.Fatalf("chord diagram export = %v, %#v", err, report.Entries)
 	}
 	var facts []conformanceAlphaTabChordDiagramFact
 	readAlphaTabOracleFacts(t, "--chord-diagrams", writeConformanceFixture(t, data), &facts)
 	facts = slices.DeleteFunc(facts, func(fact conformanceAlphaTabChordDiagramFact) bool { return fact.Name != "Two barres" })
-	want := []conformanceAlphaTabChordDiagramFact{{Track: 0, Staff: 0, Bar: 0, Voice: 0, Beat: 1, Name: "Two barres", FirstFret: 3, Strings: []int{3, 3, -1, 0, 5, 5, 7}, BarreFrets: []int{3, 5}}}
+	want := []conformanceAlphaTabChordDiagramFact{{Track: 0, Staff: 0, Bar: 0, Voice: 0, Beat: 1, Name: "Two barres", FirstFret: 3, Strings: []int{3, 3, -1, 2, 5, 5, 7}, BarreFrets: []int{3, 5}}}
 	if !reflect.DeepEqual(facts, want) {
 		t.Fatalf("AlphaTab chord diagram facts = %#v, want %#v", facts, want)
 	}
@@ -749,8 +749,12 @@ func runChordConsumerLimits(run *conformanceRun, oracle bool) {
 				}
 			}
 			song.Tracks[0].Measures[0].Voices[0].Beats[0].Effect.Chord = chord
-			data, report := assertConsumerLossPolicy(t, song, []string{"gp8.omit.chord-annular-consumer-barre"})
-			run.Report("M14-CHORD-CONSUMER", reportCodes(report), []string{"gp8.omit.chord-annular-consumer-barre"})
+			codes := []string{"gp8.omit.chord-annular-consumer-barre"}
+			if slices.Contains(chord.Strings, 0) {
+				codes = append(codes, "gp8.omit.chord-open-string-consumer")
+			}
+			data, report := assertConsumerLossPolicy(t, song, codes)
+			run.Report("M14-CHORD-CONSUMER", reportCodes(report), codes)
 			expectedFret := 5
 			if !authored {
 				expectedFret = 7

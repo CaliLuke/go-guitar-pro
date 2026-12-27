@@ -17,7 +17,38 @@ func TestConformanceHarmonicVariants(t *testing.T) {
 	runConformanceHarmonicVariants(newConformanceRun(t))
 }
 
+func TestAlphaTabLegacyHarmonicPositions(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp3/Effects.gp3", "testdata/gp5/Harmonics.gp5"} {
+		var facts []struct {
+			Kind string
+			Fret float64
+		}
+		readAlphaTabOracleFacts(t, "--harmonics", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &facts)
+		if len(facts) != 5 || facts[1].Fret != 12 || facts[2].Fret != 12 {
+			t.Fatalf("%s: %v", path, facts)
+		}
+	}
+}
+
 func runConformanceHarmonicVariants(run *conformanceRun) {
+	for _, kind := range []byte{4, 5} {
+		for fret, want := range map[int16]float64{11: 12, 12: 19, 18: 19, 19: 24, 23: 24} {
+			h, err := (&Song{}).readHarmonicV5ForNote(newCursor([]byte{kind}), &Note{Value: fret})
+			if err != nil {
+				run.t.Fatal(err)
+			}
+			run.Preserved("HarmonicEffect.FretFloat", *h.FretFloat, want)
+		}
+	}
+	for _, source := range []struct {
+		file          string
+		measure, beat int
+	}{{"testdata/gp3/Effects.gp3", 3, 1}, {"testdata/gp5/Harmonics.gp5", 0, 2}} {
+		song := parseTestFixture(run.t, source.file)
+		h := song.Tracks[0].Measures[source.measure].Voices[0].Beats[source.beat].Notes[0].Effect.Harmonic
+		run.Preserved("HarmonicEffect.FretFloat", *h.FretFloat, float64(12))
+	}
 	t := run.t
 	for _, source := range []struct {
 		value byte

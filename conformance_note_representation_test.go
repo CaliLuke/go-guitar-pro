@@ -248,6 +248,15 @@ func TestConformanceLegacyTiePitch(t *testing.T) {
 }
 
 func runConformanceLegacyTiePitch(run *conformanceRun) {
+	long := parseTestFixture(run.t, "testdata/gp5/canon.gp5")
+	for m := 211; m <= 220; m++ {
+		for _, beat := range long.Tracks[2].Measures[m].Voices[0].Beats {
+			held := beat.Notes[0]
+			run.Field("Note.Kind", held.Kind, NoteTypeTie)
+			run.Field("Note.TieOrigin", held.TieOrigin, true)
+			run.Field("Note.Value", held.Value, int16(10))
+		}
+	}
 	song := parseTestFixture(run.t, legacyTieFixture)
 	data, err := Export(song, ExportFormatGP8)
 	if err != nil {
@@ -271,6 +280,18 @@ func runConformanceLegacyTiePitch(run *conformanceRun) {
 
 func TestAlphaTabLegacyTiePitch(t *testing.T) {
 	requireAlphaTabConformance(t)
+	long := parseTestFixture(t, "testdata/gp5/canon.gp5")
+	var held []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, mustStringNumberExport(t, long)), &held)
+	countHeld := 0
+	for _, n := range held {
+		if n.Track == 2 && n.Bar >= 211 && n.Bar <= 220 && n.Fret == 10 && n.MIDI == 69 {
+			countHeld++
+		}
+	}
+	if countHeld != 20 {
+		t.Fatalf("long tie retained %d of 20 beats", countHeld)
+	}
 	song := parseTestFixture(t, legacyTieFixture)
 	data, err := Export(song, ExportFormatGP8)
 	if err != nil {

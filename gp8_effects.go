@@ -92,7 +92,15 @@ type gp8BendConversion struct {
 // These offsets describe roles, so the destination can precede a peak.
 func legacyBendControls(points []BendPoint) []BendPoint {
 	origin, end := points[0], points[len(points)-1]
-	if origin.Value != 0 || resolvedBendOffset(origin) != 0 || resolvedBendOffset(end) != 100 {
+	if resolvedBendOffset(origin) != 0 || resolvedBendOffset(end) != 100 {
+		return nil
+	}
+	// A complex release on a tied continuation must start at the pitch
+	// reached on the preceding beat. Report the discarded interior motion.
+	if origin.Value != 0 {
+		if origin.Value != end.Value {
+			return []BendPoint{origin, end}
+		}
 		return nil
 	}
 	firstPeak, lastPeak, arrival := -1, -1, len(points)-1
@@ -171,10 +179,12 @@ func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 		// a hold that reaches its destination halfway through the note.
 		height := int16(origin.Value) + (int16(destination.Value)-int16(origin.Value))/2
 		middle1 = bendPointWithOffset((resolvedBendOffset(origin)+resolvedBendOffset(destination))/2, int8(height))
-		if arrival, ok := bendArrival(bend.Points); ok {
-			middle1 = arrival
-		}
 		middle2 = cloneBendPoint(middle1)
+		if arrival, ok := bendArrival(bend.Points); ok {
+			// In a native held bend the destination records the arrival,
+			// and the second middle control records the end of the hold.
+			middle1, middle2, destination = arrival, destination, arrival
+		}
 	}
 	originOffset := gp8BendOffset(origin)
 	middleOffset1 := gp8BendOffset(middle1)
@@ -205,9 +215,14 @@ func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 		hasDestinationOffset: true,
 		destinationValue:     destination.Value,
 	}
+	restored := encoded.effect()
+	same := sameBendPoints(simplifyNoteBendPoints(restored.Points), simplifyNoteBendPoints(bend.Points))
+	if _, held := bendArrival(bend.Points); held {
+		same = sameBendPoints(restored.PlaybackPoints(), bend.PlaybackPoints())
+	}
 	return gp8BendConversion{
 		properties: properties,
-		normalized: encoded.interiorDip() || !sameBendPoints(simplifyNoteBendPoints(encoded.effect().Points), simplifyNoteBendPoints(bend.Points)),
+		normalized: encoded.interiorDip() || !same,
 	}
 }
 

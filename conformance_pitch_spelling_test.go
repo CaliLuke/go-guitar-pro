@@ -44,6 +44,7 @@ func accidentalSong(t *testing.T, mode NoteAccidentalMode, midi int16) *Song {
 func TestConformancePitchSpelling(t *testing.T) { runConformancePitchSpelling(newConformanceRun(t)) }
 func runConformancePitchSpelling(run *conformanceRun) {
 	assertPitchSpellingBounds(run)
+	assertGP6DirectSpellings(run)
 	t := run.t
 	graceSong := accidentalSong(t, NoteAccidentalFlat, 61)
 	graceSong.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces = []GraceEffect{{Duration: 32, Velocity: Forte, AccidentalMode: NoteAccidentalNatural}}
@@ -180,8 +181,49 @@ func pitchSpellingSource(t *testing.T, reverse bool) []byte {
 
 type accidentalFact struct{ Track, Staff, Bar, Voice, Beat, Note, Mode, MIDI, Display, Fret, String, Articulation, PercussionMIDI int }
 
+func assertGP6DirectSpellings(run *conformanceRun) {
+	t := run.t
+	raw, err := os.ReadFile("testdata/gp6/chords.gpx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := gpxReadFiles(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc gpifDocument
+	if err = xml.Unmarshal(files["score.gpif"], &doc); err != nil {
+		t.Fatal(err)
+	}
+	var tokens []string
+	for _, n := range doc.Notes.Notes {
+		if n.Accidental != nil {
+			tokens = append(tokens, *n.Accidental)
+		}
+	}
+	run.Wire("gpifNote.Accidental", tokens, []string{"Flat", "Flat", "Sharp", "Sharp"})
+	song, err := Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Field("Note.AccidentalMode", song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[1].AccidentalMode, NoteAccidentalFlat)
+	malformed := strings.Replace(string(files["score.gpif"]), "<Accidental>Flat", "<Accidental>Other", 1)
+	result, err := ParseWithOptions(conformanceGPIFArchive(t, malformed), ParseOptions{})
+	if err != nil || conformanceSourceAuditDiagnosticByCode(result.Diagnostics, "GPIF.Note.Pitch.Invalid") == nil {
+		t.Fatalf("unrecognized accidental: %v", err)
+	}
+}
+
 func TestAlphaTabPitchSpelling(t *testing.T) {
 	requireAlphaTabConformance(t)
+	legacy := parseTestFixture(t, "testdata/gp6/chords.gpx")
+	var direct []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, mustStringNumberExport(t, legacy)), &direct)
+	if !slices.ContainsFunc(direct, func(n accidentalFact) bool {
+		return n.Bar == 0 && n.Beat == 1 && n.Note == 1 && n.Mode == 5 && n.MIDI == 51
+	}) {
+		t.Fatal("missing GP6 flat in export")
+	}
 	for _, test := range accidentalCases() {
 		data, _ := assertConsumerLossPolicy(t, accidentalSong(t, test.mode, test.midi), []string{})
 		var facts []accidentalFact
