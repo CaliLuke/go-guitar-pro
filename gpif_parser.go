@@ -40,14 +40,14 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 	gpifAuditDiagnostics(doc, context)
 
 	song := &Song{
-		Tempo:     120,
-		TempoName: "Moderate",
+		Tempo: 120,
 	}
 	version := doc.GPVersion
 	if version == "" && context != nil && context.format == "GP6" {
 		version = "6"
 	}
 	song.Version = gpifVersion(version)
+	song.nativeMaster = doc.MasterTrack.RSE
 	song.Anacrusis = doc.MasterTrack.Anacrusis != nil
 
 	var layoutErr error
@@ -234,6 +234,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 						}
 					}
 					track.Staves[staffIndex] = Staff{
+						tuningInstrument:          readTuningInstrument(t, staffIndex),
 						PartialCapo:               partialCapo,
 						Strings:                   strings,
 						TuningName:                tuningName,
@@ -291,6 +292,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 				song.Channels = append(song.Channels, ch)
 				track.ChannelIndex = len(song.Channels) - 1
 				track.UseRse = t.AudioEngineState == "RSE"
+				track.readPlayback(t, ch)
 				track.Mute = t.PlaybackState == "Mute"
 				track.Solo = t.PlaybackState == "Solo"
 				break
@@ -344,6 +346,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 		if mb.Key.AccidentalCount < math.MinInt8 || mb.Key.AccidentalCount > math.MaxInt8 {
 			return nil, fmt.Errorf("master bar %d key accidental count %d is outside %d..%d", mbIdx, mb.Key.AccidentalCount, math.MinInt8, math.MaxInt8)
 		}
+		mh.transposeAs = mb.Key.TransposeAs
 		mh.KeySignature.Key = gp6ConcertKey(int8(mb.Key.AccidentalCount), tuningShift)
 		switch mb.Key.Mode {
 		case "Minor", "minor":
@@ -514,6 +517,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 										beat.Duration = duration
 									}
 
+									beat.gp6Variation = b.Variation
 									beat.Effect.setImportedFade(gpifBeatFade(b.Fadding))
 									beat.Effect.Hairpin = gpifHairpin(b.Hairpin)
 									gpifApplyBeatEffects(b, &beat)
@@ -593,6 +597,9 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 			if a.Bar >= 0 && a.Bar < len(song.MeasureHeaders) {
 				a.Position /= barQuarterNotes(song.MeasureHeaders[a.Bar].TimeSignature)
 			}
+		}
+		if song.Version.Number[0] == 6 {
+			song.Tracks[ti].resolveGP6Sounds(song.MeasureHeaders)
 		}
 	}
 	return song, nil

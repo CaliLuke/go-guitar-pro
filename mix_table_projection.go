@@ -148,7 +148,14 @@ func projectMixTableInstrument(source, result *Song, target int, event legacyMix
 		if track.ChannelIndex >= 0 && track.ChannelIndex < len(result.Channels) {
 			channel = result.Channels[track.ChannelIndex]
 		}
-		track.Sounds = append(track.Sounds, TrackSound{Name: track.Name, Program: channel.Instrument, Bank: channel.Bank})
+		initial := TrackSound{Name: track.Name, Program: channel.Instrument, Bank: channel.Bank}
+		if result.binaryImport() {
+			if profile := playbackProfile(int(channel.Instrument), track.PercussionTrack); profile != nil {
+				initial.Path = profile.path
+				initial.Role = "User"
+			}
+		}
+		track.Sounds = append(track.Sounds, initial)
 	}
 	bank := track.Sounds[0].Bank
 	// Program changes retain the last selected bank at or before the event.

@@ -128,6 +128,7 @@ type BeatEffects struct {
 
 // Beat contains multiple notes.
 type Beat struct {
+	gp6Variation int
 	// Timer owns this beat's timer request. Nil means no timer; a present record
 	// with nil Milliseconds requests a derived timer. Direct edits control export.
 	Timer *BeatTimer

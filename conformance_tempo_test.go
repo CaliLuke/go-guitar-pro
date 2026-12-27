@@ -118,6 +118,8 @@ func TestAlphaTabPreservesOpeningTempoVisibility(t *testing.T) {
 			conformanceIndependentClaim(t, "field:Song.HideTempo", claimSite("tempo", "export", "M06-TEMPO-AUTHORITY", "hidden fractional opening tempo"))
 		}
 	}
+	fast := parseTestFixture(t, "testdata/gp5/Repeat.gp5")
+	assertOpeningTempoConsumer(t, fast, 120, fast.TempoName, fast.HideTempo)
 	legacy, err := ParseFile("testdata/gp5/nightwish.gp5")
 	if err != nil {
 		t.Fatal(err)

@@ -111,7 +111,7 @@ func TestAlphaTabMixTableProjection(t *testing.T) {
 	// The raw consumer moves nonzero-position program changes to beat zero and
 	// ignores channel-strip events. These exact losses have separate policy codes.
 	want := mixConsumerFacts{
-		Tempo:    []mixTempoFact{{Value: 120, Visible: true, Text: "Moderate"}, {Position: .25, Value: 173, Linear: false, Visible: true}, {Bar: 4, Value: 120, Linear: false, Visible: true}},
+		Tempo:    []mixTempoFact{{Value: 120, Visible: true}, {Position: .25, Value: 173, Linear: false, Visible: true}, {Bar: 4, Value: 120, Linear: false, Visible: true}},
 		Beats:    []mixBeatFact{{Position: 1, Type: "Instrument", Value: 73, Linear: false}, {Bar: 4, Type: "Bank"}, {Bar: 4, Type: "Instrument", Value: 25, Linear: false}},
 		Programs: slices.Clone(wantSource.Programs),
 	}

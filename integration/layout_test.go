@@ -308,7 +308,7 @@ func TestBinaryInstrumentLayout(t *testing.T) {
 	if tr.ShortName == nil || *tr.ShortName != "timp." || tr.Measures[0].Clef != gp.MeasureClefBass {
 		t.Error("missing timpani abbreviation or bass clef")
 	}
-	if out.Style.HideDynamics == nil || *out.Style.HideDynamics || out.Style.FirstSystemHorizontalNames == nil || *out.Style.FirstSystemHorizontalNames {
+	if out.Style.HideDynamics == nil || !*out.Style.HideDynamics || out.Style.FirstSystemHorizontalNames == nil || *out.Style.FirstSystemHorizontalNames {
 		t.Error("legacy dynamics or first system labels changed")
 	}
 }
@@ -335,11 +335,11 @@ func TestLegacyRendererStyleRespectsEdits(t *testing.T) {
 		}
 		song = boundaryParse(t, data)
 		if i == 1 {
-			hide := true
+			hide := false
 			song.Style.HideDynamics = &hide
 		}
 	}
-	if !*song.Style.HideDynamics {
+	if *song.Style.HideDynamics {
 		t.Fatal("renderer defaults overrode an edit")
 	}
 }
@@ -367,5 +367,19 @@ func TestLegacyRendererHeaderEdit(t *testing.T) {
 			t.Fatal("lost renderer header or footer")
 		}
 		song = boundaryParse(t, data)
+	}
+}
+
+func TestGP5RestSystemLayout(t *testing.T) {
+	s, err := gp.ParseFile("../testdata/gp5/key-signatures.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"6 6 6 6 6 3", "2 4"} {
+		wire := publicLayoutWire(t, boundaryExport(t, s))
+		if wire.Tracks[0].Systems != want {
+			t.Errorf("track layout %q, want %q", wire.Tracks[0].Systems, want)
+		}
+		s.SystemLayout = &gp.SystemLayout{BarsPerSystem: []int{2, 4}}
 	}
 }

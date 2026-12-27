@@ -16,7 +16,7 @@ func gp8MasterBar(header *MeasureHeader, bars string) gpifMasterBar {
 		mode = "Minor"
 	}
 	result := gpifMasterBar{
-		Key:  gpifKey{Mode: mode, AccidentalCount: int(header.KeySignature.Key)},
+		Key:  gpifKey{Mode: mode, TransposeAs: header.transposeAs, AccidentalCount: int(header.KeySignature.Key)},
 		Time: fmt.Sprintf("%d/%d", header.TimeSignature.Numerator, header.TimeSignature.Denominator.Value),
 		Bars: bars,
 	}

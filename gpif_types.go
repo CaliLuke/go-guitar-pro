@@ -67,6 +67,7 @@ type gpifScore struct {
 }
 
 type gpifMasterTrack struct {
+	RSE         *nativeMaster   `xml:"RSE,omitempty"`
 	Tracks      string          `xml:"Tracks"`
 	Anacrusis   *struct{}       `xml:"Anacrusis,omitempty"`
 	Automations gpifAutomations `xml:"Automations"`
@@ -128,6 +129,8 @@ type gpifTracks struct {
 }
 
 type gpifTrack struct {
+	Icon             string              `xml:"IconId,omitempty"`
+	PerString        *struct{}           `xml:"UseOneChannelPerString,omitempty"`
 	SystemDefault    *string             `xml:"SystemsDefautLayout,omitempty"`
 	SystemLayout     *string             `xml:"SystemsLayout,omitempty"`
 	ID               string              `xml:"id,attr"`
@@ -162,7 +165,10 @@ type gpifLyricLine struct {
 }
 
 type gpifTrackRSE struct {
-	ChannelStrip gpifChannelStrip `xml:"ChannelStrip"`
+	Changes      []nativeBankChange `xml:"BankChanges>BankChange,omitempty"`
+	Bank         string             `xml:"Bank,omitempty"`
+	Chains       []nativeChain      `xml:"EffectChains>EffectChain,omitempty"`
+	ChannelStrip gpifChannelStrip   `xml:"ChannelStrip"`
 }
 
 type gpifChannelStrip struct {
@@ -197,13 +203,14 @@ type gpifStaff struct {
 }
 
 type gpifStaffProperty struct {
-	Flags   *string    `xml:"Flags,omitempty"`
-	Bitset  *string    `xml:"Bitset,omitempty"`
-	Name    string     `xml:"name,attr"`
-	Pitches string     `xml:"Pitches,omitempty"`
-	Label   *string    `xml:"Label,omitempty"`
-	Fret    *int       `xml:"Fret,omitempty"`
-	Items   *gpifItems `xml:"Items,omitempty"`
+	Instrument string     `xml:"Instrument,omitempty"`
+	Flags      *string    `xml:"Flags,omitempty"`
+	Bitset     *string    `xml:"Bitset,omitempty"`
+	Name       string     `xml:"name,attr"`
+	Pitches    string     `xml:"Pitches,omitempty"`
+	Label      *string    `xml:"Label,omitempty"`
+	Fret       *int       `xml:"Fret,omitempty"`
+	Items      *gpifItems `xml:"Items,omitempty"`
 }
 
 type gpifItems struct {
@@ -385,14 +392,15 @@ type gpifSounds struct {
 }
 
 type gpifSound struct {
-	Name    string `xml:"Name"`
-	Label   string `xml:"Label,omitempty"`
-	Path    string `xml:"Path,omitempty"`
-	Role    string `xml:"Role,omitempty"`
-	LSB     int    `xml:"MIDI>LSB"`
-	MSB     int    `xml:"MIDI>MSB"`
-	Program int    `xml:"MIDI>Program"`
-	Channel *int   `xml:"MIDI>PrimaryChannel"`
+	RSE     *nativePatch `xml:"RSE,omitempty"`
+	Name    string       `xml:"Name"`
+	Label   string       `xml:"Label,omitempty"`
+	Path    string       `xml:"Path,omitempty"`
+	Role    string       `xml:"Role,omitempty"`
+	LSB     int          `xml:"MIDI>LSB"`
+	MSB     int          `xml:"MIDI>MSB"`
+	Program int          `xml:"MIDI>Program"`
+	Channel *int         `xml:"MIDI>PrimaryChannel"`
 }
 
 type gpifMasterBars struct {
@@ -430,6 +438,7 @@ type gpifDirections struct {
 }
 
 type gpifKey struct {
+	TransposeAs     string `xml:"TransposeAs,omitempty"`
 	Mode            string `xml:"Mode"`
 	AccidentalCount int    `xml:"AccidentalCount"`
 }
@@ -472,6 +481,7 @@ type gpifBeats struct {
 }
 
 type gpifBeat struct {
+	Variation                          int              `xml:"Variation,omitempty"`
 	Timer                              *string          `xml:"Timer,omitempty"`
 	ID                                 string           `xml:"id,attr"`
 	Rhythm                             gpifRhythmRef    `xml:"Rhythm"`

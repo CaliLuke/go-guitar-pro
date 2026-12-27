@@ -30,20 +30,21 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Stylesheet, brackets and track-name policies | 377 | 9 | 150 | 3 | 1 |
 | Track short names | 386 | 0 | 114 | 3 | 1 |
 | Authored pitch spelling and accidentals | 168 | 136 | 81 | 3 | 1 |
+| Beam grouping, direction and stem overrides | 211 | 115 | 65 | 3 | 1 |
 | Double bar lines | 32 | 353 | 12 | 3 | 1 |
 | Extended barline and bar-number controls | 32 | 353 | 12 | 3 | 1 |
-| MIDI bank selection and bank changes | 8 | 366 | 11 | 3 | 1 |
+| MIDI bank selection and bank changes | 8 | 365 | 12 | 3 | 1 |
 | Bend curves and styles | 27 | 358 | 10 | 3 | 1 |
 | Volume automation events | 9 | 376 | 9 | 3 | 1 |
 | Chord diagrams, barres and fingering | 35 | 350 | 7 | 3 | 1 |
 | Authored note duration percentage | 6 | 379 | 6 | 3 | 1 |
+| System layout and forced line breaks | 262 | 119 | 4 | 3 | 1 |
 | Concert and display transposition | 350 | 35 | 2 | 3 | 1 |
 | Pan and balance automation events | 2 | 383 | 2 | 3 | 1 |
 | Chord name, diagram and fingering visibility | 4 | 380 | 1 | 3 | 1 |
 | Key signatures and key mode spelling | 44 | 340 | 1 | 3 | 1 |
 | Alternate endings | 16 | 369 | 0 | 3 | 1 |
 | Authored timer marks | 5 | 380 | 0 | 3 | 1 |
-| Beam grouping, direction and stem overrides | 211 | 174 | 0 | 3 | 1 |
 | Beat barre fret and shape | 2 | 383 | 0 | 3 | 1 |
 | Beat octave shifts | 10 | 375 | 0 | 3 | 1 |
 | Brush and arpeggio timing | 21 | 364 | 0 | 3 | 1 |
@@ -74,7 +75,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Slashed beats and slash staff notation | 10 | 375 | 0 | 3 | 1 |
 | String tuning and tuning labels | 374 | 11 | 0 | 3 | 1 |
 | Sustain pedal markers | 1 | 384 | 0 | 3 | 1 |
-| System layout and forced line breaks | 262 | 123 | 0 | 3 | 1 |
 | Tap, slap and pop distinctions | 14 | 371 | 0 | 3 | 1 |
 | Tenuto accent | 1 | 384 | 0 | 3 | 1 |
 | Track visibility and standard/tab flags | 74 | 311 | 0 | 3 | 1 |

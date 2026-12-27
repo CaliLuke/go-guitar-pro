@@ -35,6 +35,7 @@ type BeamingRules struct {
 
 // MeasureHeader contains metadata for measures over multiple tracks.
 type MeasureHeader struct {
+	transposeAs string
 	// DisplayScale is the authored positive layout scale. Nil uses the target default of one.
 	DisplayScale *float64
 	Marker       *Marker

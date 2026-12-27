@@ -11,7 +11,7 @@ import (
 const gp8RendererMember = "Content/Stylesheets/score.gpss"
 
 // Guitar Pro 8.1.5's binary-import engraving settings. These are the
-// score-independent renderer preferences saved for a GP5 rest-only score.
+// score-independent preferences saved after laying out a GP5 rest-only score.
 // The app uses different spacing and label alignment for a sparse GP8.
 //
 //go:embed styles/legacy.gpss

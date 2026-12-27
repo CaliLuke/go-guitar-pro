@@ -56,7 +56,7 @@ func runConformanceScoreDisplay(run *conformanceRun) {
 	}
 	run.Preserved("ScoreStyle.DisplayTuning", reopened.Style.DisplayTuning, ptrTo(true))
 	run.Preserved("ScoreStyle.ChordDiagramsInScore", reopened.Style.ChordDiagramsInScore, ptrTo(false))
-	run.Preserved("ScoreStyle.HideDynamics", reopened.Style.HideDynamics, ptrTo(false))
+	run.Preserved("ScoreStyle.HideDynamics", reopened.Style.HideDynamics, ptrTo(true))
 	gpx := parseTestFixture(t, "testdata/gp6/beaming-mode.gpx")
 	records := scoreStyleWire(t, mustStringNumberExport(t, gpx))
 	run.Wire("binaryStyleRecord.value", findStyleRecord(t, records, "Global/Font/Title/size").value, []byte{0x41, 0xb8, 0, 0})

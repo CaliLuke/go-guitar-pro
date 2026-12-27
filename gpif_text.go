@@ -131,8 +131,18 @@ func (beat gpifBeat) MarshalXML(encoder *xml.Encoder, start xml.StartElement) er
 	type plainBeat gpifBeat
 	return encoder.EncodeElement(struct {
 		*plainBeat
-		Chord gpifCDATA `xml:"Chord,omitempty"`
-	}{plainBeat: (*plainBeat)(&beat), Chord: gpifCDATA(beat.Chord)}, start)
+		Chord    gpifCDATA `xml:"Chord,omitempty"`
+		FreeText gpifCDATA `xml:"FreeText,omitempty"`
+	}{plainBeat: (*plainBeat)(&beat), Chord: gpifCDATA(beat.Chord), FreeText: gpifCDATA(beat.FreeText)}, start)
+}
+
+// Guitar Pro ignores ordinary XML character data for beat and automation labels.
+func (a gpifAutomation) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
+	type plainAutomation gpifAutomation
+	return encoder.EncodeElement(struct {
+		*plainAutomation
+		Text gpifCDATA `xml:"Text,omitempty"`
+	}{(*plainAutomation)(&a), gpifCDATA(a.Text)}, start)
 }
 
 func (sound gpifSound) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {

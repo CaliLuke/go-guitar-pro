@@ -391,3 +391,31 @@ func (builder *gp8Builder) reportLegacyBeatDisplay(display BeatDisplay, location
 		}
 	}
 }
+
+// GP5 stores up to four eighth-note groups, padded on the right with zeros.
+// Explicit BeamingRules take precedence over this legacy meter view.
+func gp5BeamGroups(meter TimeSignature) *BeamingRules {
+	rules := &BeamingRules{Duration: 8}
+	for i, n := range meter.Beams {
+		if n == 0 {
+			continue
+		}
+		if len(rules.Groups) != i {
+			return nil
+		}
+		rules.Groups = append(rules.Groups, int(n))
+	}
+	// With four zero bytes GP8 groups the whole eighth notes in the bar.
+	// A shorter remainder cannot form a positive eighth-note group.
+	if len(rules.Groups) == 0 {
+		if meter.Denominator.Value == 0 {
+			return nil
+		}
+		count := 8 * int(meter.Numerator) / int(meter.Denominator.Value)
+		if count < 1 {
+			return nil
+		}
+		rules.Groups = []int{count}
+	}
+	return rules
+}

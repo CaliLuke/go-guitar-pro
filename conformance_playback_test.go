@@ -16,6 +16,37 @@ func TestConformancePlaybackRouting(t *testing.T) {
 
 func runConformancePlaybackRouting(run *conformanceRun) {
 	t := run.t
+	multi := parseTestFixture(t, "testdata/gp6/full-song.gpx")
+	multiData, multiErr := Export(multi, ExportFormatGP8)
+	if multiErr != nil {
+		t.Fatal(multiErr)
+	}
+	tracks := conformanceWireDocument(t, multiData).Tracks.Tracks
+	run.Wire("gpifTrackRSE.Changes", tracks[5].Sounds.Sounds[1].RSE.Bank, "Vibraphone-Tuned")
+	run.Wire("gpifBeat.Variation", multi.Tracks[7].SoundAutomations[0].Bar, 29)
+	for i, icon := range map[int]string{3: "1", 4: "4", 8: "15"} {
+		run.Dispatch("applyPlayback:track.playback.instrument", tracks[i].Icon, icon)
+	}
+	native := parseTestFixture(t, "testdata/gp6/beaming-mode.gpx")
+	nativeData, nativeErr := Export(native, ExportFormatGP8)
+	if nativeErr != nil {
+		t.Fatal(nativeErr)
+	}
+	nativeDoc := conformanceWireDocument(t, nativeData)
+	nativeTrack := nativeDoc.Tracks.Tracks[0]
+	run.Wire("gpifMasterTrack.RSE", nativeDoc.MasterTrack.RSE.Effects[0].ID, "M06_DynamicAnalogDynamic")
+	run.Wire("gpifTrackRSE.Bank", nativeTrack.Sounds.Sounds[0].RSE.Bank, "D-Steel")
+	run.Wire("gpifTrackRSE.Chains", nativeTrack.Sounds.Sounds[0].RSE.Effects[1].ID, "M01_StudioReverbHallConcertHall")
+	run.Wire("gpifSound.RSE", nativeTrack.Sounds.Sounds[0].RSE.Effects[1].Parameters, "1 0.26 0.35 0.5 0.6 0")
+	run.Wire("gpifTrack.Icon", nativeTrack.Icon, "1")
+	run.Wire("gpifTrack.PerString", nativeTrack.PerString != nil, true)
+	run.Wire("gpifStaffProperty.Instrument", conformanceTuningProperty(t, nativeTrack.Staves.Staff[0]).Instrument, "Guitar")
+	run.Dispatch("readTuningInstrument:prop.Name", readTuningInstrument(nativeTrack, 0), "Guitar")
+	binaryData, binaryErr := Export(parseTestFixture(t, "testdata/gp3/bends.gp3"), ExportFormatGP8)
+	if binaryErr != nil {
+		t.Fatal(binaryErr)
+	}
+	run.Wire("gpifKey.TransposeAs", conformanceWireDocument(t, binaryData).MasterBars.MasterBars[0].Key.TransposeAs, "Sharps")
 	for _, path := range []string{"testdata/gp4/colors.gp4", "testdata/gp5/colors.gp5"} {
 		legacy := parseTestFixture(t, path)
 		for index, primary := range []uint8{0, 2, 4, 6} {
@@ -66,7 +97,7 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 	run.Normalized("Track.ChannelIndex", track.ChannelIndex, 0)
 	run.Normalized("Track.Mute", track.Mute, true)
 	run.Normalized("Track.Solo", track.Solo, false)
-	run.Omitted("Track.UseRse", track.UseRse, true)
+
 	run.Preserved("Track.Sounds", track.Sounds, wantSounds)
 	run.Preserved("Track.SoundAutomations", track.SoundAutomations, wantSoundAutomations)
 	for index := range track.Sounds {
@@ -104,7 +135,7 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 		})
 	}
 
-	wantCodes := []string{"gp8.normalize.sound-automation-consumer-position", "gp8.omit.master-rse", "gp8.omit.track-rse", "gp8.omit.track-use-rse", "gp8.omit.midi-effects"}
+	wantCodes := []string{"gp8.normalize.sound-automation-consumer-position", "gp8.omit.master-rse", "gp8.omit.track-rse", "gp8.omit.midi-effects"}
 	report := PreflightExport(song, ExportFormatGP8, ExportOptions{})
 	for _, code := range wantCodes {
 		if !slices.ContainsFunc(report.Entries, func(entry ExportReportEntry) bool { return entry.Code == code }) {
@@ -125,6 +156,7 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 		t.Fatal(err)
 	}
 	gotTrack := roundTrip.Tracks[0]
+	run.Preserved("Track.UseRse", gotTrack.UseRse, true)
 	gotChannel := roundTrip.Channels[gotTrack.ChannelIndex]
 	for path, pair := range map[string][2]any{
 		"MidiChannel.Channel":       {gotChannel.Channel, uint8(18)},
@@ -145,7 +177,7 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 	run.Wire("gpifMidiConnection.PrimaryChannel", values["GPIF/Tracks/Track/MidiConnection/PrimaryChannel"], "2")
 	run.Wire("gpifMidiConnection.SecondaryChannel", values["GPIF/Tracks/Track/MidiConnection/SecondaryChannel"], "3")
 	run.Wire("gpifTrack.PlaybackState", values["GPIF/Tracks/Track/PlaybackState"], "Mute")
-	run.Wire("gpifTrack.AudioEngineState", values["GPIF/Tracks/Track/AudioEngineState"], "MIDI")
+	run.Wire("gpifTrack.AudioEngineState", values["GPIF/Tracks/Track/AudioEngineState"], "RSE")
 	run.Wire("gpifTrack.Sounds", len(gotTrack.Sounds), 2)
 	run.Wire("gpifTrack.Automations", len(gotTrack.SoundAutomations), 1)
 	run.Wire("gpifSound.Name", gotTrack.Sounds[1].Name, "Lead")

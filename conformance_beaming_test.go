@@ -375,6 +375,13 @@ func TestBeamingRuleBoundaries(t *testing.T) {
 
 func TestAlphaTabPreservesBeaming(t *testing.T) {
 	requireAlphaTabConformance(t)
+	legacy := parseTestFixture(t, "testdata/gp5/beaming-mode.gp5")
+	legacy.MeasureHeaders[0].TimeSignature.Beams = [4]uint8{3, 3, 2}
+	var groups conformanceBeamingFacts
+	readAlphaTabOracleFacts(t, "--beaming", writeConformanceFixture(t, mustStringNumberExport(t, legacy)), &groups)
+	if len(groups.MasterBars) == 0 || !reflect.DeepEqual(groups.MasterBars[0], conformanceBeamingMasterBarFact{Bar: 0, Rules: []conformanceBeamingRuleFact{{Duration: 8, Groups: []int{3, 3, 2}}}}) {
+		t.Fatalf("GP5 beaming: %#v", groups.MasterBars)
+	}
 	fixture := "testdata/gp7/tap.gp"
 	var source conformanceBeamingFacts
 	readAlphaTabOracleFacts(t, "--beaming", fixture, &source)

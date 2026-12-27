@@ -55,7 +55,8 @@ func buildGP8DocumentWithReport(song *Song, options GP8ExportOptions, report *Ex
 	if song.Anacrusis {
 		builder.doc.MasterTrack.Anacrusis = &struct{}{}
 	}
-	builder.doc.MasterTrack.Automations = buildGP8TempoAutomations(song)
+	builder.doc.MasterTrack.RSE = song.nativeMaster
+	builder.doc.MasterTrack.Automations = builder.buildTempoAutomations()
 	builder.doc.MasterTrack.Automations.Automations = append(builder.doc.MasterTrack.Automations.Automations, buildGP8SyncPoints(song)...)
 	buildGP8BackingTrack(song.BackingTrack, &builder.doc)
 
@@ -158,7 +159,8 @@ func (builder *gp8Builder) buildScore() gpifScore {
 	return score
 }
 
-func buildGP8TempoAutomations(song *Song) gpifAutomations {
+func (builder *gp8Builder) buildTempoAutomations() gpifAutomations {
+	song := builder.song
 	tempos := slices.Clone(song.TempoAutomations)
 	openingTempo, conflict, _ := gp8ResolvedFieldTempo(song)
 	hasInitial := false
@@ -171,10 +173,16 @@ func buildGP8TempoAutomations(song *Song) gpifAutomations {
 			break
 		}
 	}
-	if !hasInitial {
-		if openingTempo > 0 {
-			tempos = append([]TempoAutomation{{Tempo: openingTempo, Hidden: song.HideTempo}}, tempos...)
+	if !hasInitial && openingTempo > 0 {
+		// GP8 accepts BPM above 360 in GPIF, but its GP5 reader plays such
+		// an opening at 120. Preserve both caller edits and explicit events.
+		if song.binaryImport() && song.Version.Number[0] == 5 && song.importedOpeningTempo > 360 &&
+			song.InitialTempo.State == SourceValueKnown && song.InitialTempo.Value == song.importedOpeningTempo &&
+			BPM(song.Tempo) == song.importedOpeningTempo {
+			openingTempo = 120
+			builder.addReport("gp8.normalize.gp5-opening-tempo", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "Guitar Pro uses 120 BPM for an unedited GP5 opening above 360 BPM")
 		}
+		tempos = append([]TempoAutomation{{Tempo: openingTempo, Hidden: song.HideTempo}}, tempos...)
 	}
 
 	automations := gpifAutomations{Automations: make([]gpifAutomation, 0, len(tempos))}
@@ -275,9 +283,6 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 	if track.BanjoTrack {
 		builder.addReport("gp8.omit.track-banjo", "staff-ownership", ExportDispositionOmitted, location, "GP8 writer does not emit the legacy banjo track flag")
 	}
-	if track.UseRse {
-		builder.addReport("gp8.omit.track-use-rse", "score-core", ExportDispositionOmitted, location, "GP8 writer does not emit the legacy UseRse flag")
-	}
 	if track.Mute && track.Solo {
 		builder.addReport("gp8.normalize.playback-state", "score-core", ExportDispositionNormalized, location, "GP8 stores mute and solo as one exclusive playback state, so mute takes precedence")
 	}
@@ -334,6 +339,9 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 		layout = builder.song.SystemLayout
 		builder.addReport("gp8.normalize.track-layout-inheritance", "score-core", ExportDispositionNormalized, location, "an unspecified track layout uses the score layout; GPIF stores the inherited counts explicitly because the pinned consumer does not inherit them")
 	}
+	if layout == nil && builder.song.binaryImport() && builder.song.Version.Number[0] == 5 && len(builder.song.Tracks) == 1 {
+		layout = gp5RestLayout(track, builder.song.MeasureHeaders)
+	}
 	builder.reportEmptySystemLayout(layout, location)
 	defaultLayout, systemsLayout := gp8SystemLayout(layout)
 	result := gpifTrack{
@@ -370,6 +378,7 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 			})
 		}
 	}
+	track.applyPlayback(&result, channel, builder.song.binaryImport(), builder.song.Version.Number[0] == 6)
 	for _, automation := range track.SoundAutomations {
 		sound := track.Sounds[automation.Sound]
 		result.Automations.Automations = append(result.Automations.Automations, gpifAutomation{
@@ -461,13 +470,19 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 			gpifStaffProperty{Name: "CapoFret", Fret: &capo},
 		)
 		if len(staff.Strings) != 0 {
+			instrument := staff.tuningInstrument
+			if instrument == "" && (builder.song.binaryImport() || builder.song.Version.Number[0] == 6) {
+				if p := playbackProfile(result.Sounds.Sounds[0].Program, track.PercussionTrack); p != nil {
+					instrument = p.tuning
+				}
+			}
 			pitches := make([]string, 0, len(staff.Strings))
 			for index := len(staff.Strings) - 1; index >= 0; index-- {
 				pitches = append(pitches, strconv.Itoa(int(staff.Strings[index].Value)))
 			}
 			result.Staves.Staff[staffIndex].Properties = append(
 				result.Staves.Staff[staffIndex].Properties,
-				gpifStaffProperty{Name: "Tuning", Pitches: strings.Join(pitches, " "), Label: &staff.TuningName},
+				gpifStaffProperty{Name: "Tuning", Instrument: instrument, Pitches: strings.Join(pitches, " "), Label: &staff.TuningName},
 			)
 		}
 		builder.chordIDs[trackIndex][staffIndex] = builder.buildStaffChords(track, staff, &result.Staves.Staff[staffIndex])
@@ -481,7 +496,11 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 			Elements:  gpifElements{Elements: builder.percussionElements[trackIndex]},
 		}
 	} else {
-		name, instrumentType := gp8PitchedInstrumentSet(channel.Instrument)
+		program := channel.Instrument
+		if builder.song.Version.Number[0] == 6 && track.playback.instrument == "s-gtr6" && program == track.playback.channel.Instrument {
+			program = 25
+		}
+		name, instrumentType := gp8PitchedInstrumentSet(program)
 		result.InstrumentSet = &gpifInstrumentSet{
 			Name:      name,
 			Type:      instrumentType,
@@ -813,7 +832,11 @@ func (builder *gp8Builder) buildScoreGraph() error {
 		if header.Tempo != 0 {
 			builder.addReport("gp8.omit.measure-tempo", "tempo-automations", ExportDispositionOmitted, headerLocation, "GP8 writer does not emit the legacy measure-header tempo field")
 		}
-		if header.TimeSignature.Beams != defaultTimeSignature().Beams {
+		var binaryRules *BeamingRules
+		if builder.song.binaryImport() && builder.song.Version.Number[0] == 5 && header.BeamingRules == nil {
+			binaryRules = gp5BeamGroups(header.TimeSignature)
+		}
+		if binaryRules == nil && header.TimeSignature.Beams != defaultTimeSignature().Beams {
 			builder.addReport("gp8.omit.time-signature-beams", "rhythm", ExportDispositionOmitted, headerLocation, "GP8 writer preserves custom BeamingRules but not the binary TimeSignature.Beams compatibility array")
 		}
 		barIDs := make([]string, 0, len(builder.song.Tracks))
@@ -893,7 +916,17 @@ func (builder *gp8Builder) buildScoreGraph() error {
 				})
 			}
 		}
-		builder.doc.MasterBars.MasterBars = append(builder.doc.MasterBars.MasterBars, gp8MasterBar(header, strings.Join(barIDs, " ")))
+		master := gp8MasterBar(header, strings.Join(barIDs, " "))
+		if binaryRules != nil {
+			master.XProperties = gp8DisplayScale(gp8BeamingRules(binaryRules), gpifMasterScaleID, header.DisplayScale)
+		}
+		if builder.song.binaryImport() {
+			master.Key.TransposeAs = "Sharps"
+			if master.Key.AccidentalCount < 0 {
+				master.Key.TransposeAs = "Flats"
+			}
+		}
+		builder.doc.MasterBars.MasterBars = append(builder.doc.MasterBars.MasterBars, master)
 	}
 	return nil
 }

@@ -312,9 +312,9 @@ Every field also has one target conversion disposition. The gate compares this p
 
 | Target disposition | Fields |
 | --- | --- |
-| `preserved` | 295 |
+| `preserved` | 296 |
 | `normalized` | 70 |
-| `omitted` | 92 |
+| `omitted` | 91 |
 | `rejected` | 0 |
 | `derived` | 14 |
 | `out-of-scope` | 0 |
@@ -331,7 +331,7 @@ The schema inventory records every decoded GPIF field and each explicitly tagged
 
 | Wire role | Fields |
 | --- | --- |
-| `schema` | 285 |
+| `schema` | 295 |
 
 ## Source dispatch inventory
 
@@ -366,6 +366,8 @@ The gate compares these cases with the source switches. Each default has an expl
 | `readHarmonic:kind` | `harmonics` | 7 | `harmonic-conversion` | `unsupported-feature` | The GP3/4 reader maps every supported harmonic discriminator. |
 | `readHarmonicV5ForNote:kind` | `harmonics` | 5 | `harmonic-conversion` | `unsupported-feature` | The GP5 reader maps every supported harmonic discriminator. |
 | `gpifReadStaffStrings:property.Name` | `staff-ownership` | 1 | `staff-ownership` | `delegated-to-audit` | The importer maps the classified tuning property. |
+| `applyPlayback:track.playback.instrument` | `staff-ownership` | 3 | `tuning-label-preservation` | `delegated-to-audit` | GP6 instrument family controls the icon and per-string routing independently of the program. |
+| `readTuningInstrument:prop.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The instrument identifies the native tuning family independently of the label. |
 | `gpifReadTuningName:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The importer maps the classified tuning label independently from pitch values. |
 | `gpifAuditChordIDs:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The audit checks IDs in both supported chord collection spellings. |
 | `gpifReadChordProperties:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The importer maps both supported chord collection spellings. |

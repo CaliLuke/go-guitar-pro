@@ -37,21 +37,28 @@ func legacyStyleDefaults(song *Song, records []binaryStyleRecord) []binaryStyleR
 		}
 	}
 	for _, r := range []binaryStyleRecord{
-		{"StandardNotation/hideDynamics", 0, []byte{0}},
+		// Legacy velocity values play back but are not printed as dynamic marks.
+		{"StandardNotation/hideDynamics", 0, []byte{1}},
 		{"System/horizontalTrackNameOnFirstSystem", 0, []byte{0}},
-		{"Header/drawTabber", 0, []byte{1}},
-		{"TablatureNotation/circleAroundHalfAndWhole", 0, []byte{0}},
-		{"Odd/drawOddCopyright2", 0, []byte{0}},
+		{"Header/drawTabber", 0, []byte{0}},
+		{"TablatureNotation/circleAroundHalfAndWhole", 0, []byte{1}},
+		{"Odd/drawOddCopyright2", 0, []byte{1}},
+		{"Global/Font/Tempo/bold", 0, []byte{1}},
+		{"Global/Font/HorizontalTrackName/bold", 0, []byte{1}},
+		{"Global/Font/Artist/bold", 0, []byte{1}},
+		{"Global/Font/Barre/bold", 0, []byte{1}},
+		{"Global/Font/Chord/bold", 0, []byte{1}},
+		styleFloat("Global/Font/Tempo/size", 10),
 		{"Global/Font/SoundAutomation/italic", 0, []byte{0}},
-		scoreDisplayInteger("TablatureNotation/leftFingeringPositionTAB", 2),
-		scoreDisplayInteger("TablatureNotation/tabRhythmPlacementVoice2", 0),
-		styleFloat("System/inScoreChordSize", 8),
-		styleFloat("Global/Font/FreeText/size", 10),
-		styleFloat("Global/Font/Timer/size", 7),
-		styleFloat("Global/Font/SoundAutomation/size", 12),
-		styleText("Global/Font/SoundAutomation/name", "Arial"),
-		styleText("Odd/OddCopyright", "Copyright %COPYRIGHT%"),
-		styleText("Even/EvenCopyright", "Copyright %COPYRIGHT%"),
+		scoreDisplayInteger("TablatureNotation/leftFingeringPositionTAB", 1),
+		scoreDisplayInteger("TablatureNotation/tabRhythmPlacementVoice2", 1),
+		styleFloat("System/inScoreChordSize", 9.7),
+		styleFloat("Global/Font/FreeText/size", 7),
+		styleFloat("Global/Font/Timer/size", 10),
+		styleFloat("Global/Font/SoundAutomation/size", 6),
+		styleText("Global/Font/SoundAutomation/name", "@musicalFontText()"),
+		styleText("Odd/OddCopyright", "%COPYRIGHT%"),
+		styleText("Even/EvenCopyright", "%COPYRIGHT%"),
 	} {
 		if !seen[r.key] {
 			records = append(records, r)

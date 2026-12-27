@@ -44,7 +44,6 @@ func legacyRSEOmissions() []legacyOmissionCase {
 		{"track zero knob", "RseEqualizer.Knobs", "gp8.omit.track-rse", []float32{0}, func(s *Song) { s.Tracks[0].Rse.Equalizer.Knobs = []float32{0} }},
 		{"track gain", "RseEqualizer.Gain", "gp8.omit.track-rse", float32(0.5), func(s *Song) { s.Tracks[0].Rse.Equalizer.Gain = float32(0.5) }},
 		{"humanize", "TrackRse.Humanize", "gp8.omit.track-rse", uint8(3), func(s *Song) { s.Tracks[0].Rse.Humanize = uint8(3) }},
-		{"use rse", "Track.UseRse", "gp8.omit.track-use-rse", true, func(s *Song) { s.Tracks[0].UseRse = true }},
 		{"accent VerySoft", "TrackRse.AutoAccentuation", "gp8.omit.track-rse", AccentuationVerySoft, func(s *Song) { s.Tracks[0].Rse.AutoAccentuation = AccentuationVerySoft }},
 		{"accent Soft", "TrackRse.AutoAccentuation", "gp8.omit.track-rse", AccentuationSoft, func(s *Song) { s.Tracks[0].Rse.AutoAccentuation = AccentuationSoft }},
 		{"accent Medium", "TrackRse.AutoAccentuation", "gp8.omit.track-rse", AccentuationMedium, func(s *Song) { s.Tracks[0].Rse.AutoAccentuation = AccentuationMedium }},
@@ -154,8 +153,6 @@ func legacyOmissionValue(song *Song, test legacyOmissionCase) any {
 		return song.Tracks[0].TwelveStringedGuitarTrack
 	case "Track.BanjoTrack":
 		return song.Tracks[0].BanjoTrack
-	case "Track.UseRse":
-		return song.Tracks[0].UseRse
 	case "RseMasterEffect.Volume":
 		return song.MasterEffect.Volume
 	case "RseMasterEffect.Reverb":

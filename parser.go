@@ -214,8 +214,7 @@ func parseWithContext(data []byte, context *parseContext) (*Song, error) {
 func parseBinaryGPWithContext(data []byte, context *parseContext) (*Song, error) {
 	c := newCursorWithContext(data, context)
 	song := &Song{
-		Tempo:     120,
-		TempoName: "Moderate",
+		Tempo: 120,
 	}
 	if err := song.readBinary(c); err != nil {
 		return nil, fmt.Errorf("parsing binary GP: %w", err)

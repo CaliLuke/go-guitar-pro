@@ -3,6 +3,7 @@
 package integration_test
 
 import (
+	"encoding/binary"
 	"encoding/xml"
 	"fmt"
 	"os"
@@ -385,6 +386,144 @@ func TestAutomaticWrittenNatural(t *testing.T) {
 		got := parsed.Tracks[0].Staves[0].Measures[0].Voices[0].Beats[1].Notes[0]
 		if got.Value != tc.fret || got.AccidentalMode != tc.want {
 			t.Errorf("key %d: fret %d, mode %d, want %d", tc.key, got.Value, got.AccidentalMode, tc.want)
+		}
+	}
+}
+
+func TestNativePlaybackAndTuning(t *testing.T) {
+	for _, tc := range []struct{ path, level, eq string }{
+		{"gp3/bends.gp3", "0.58", "0.121212 "},
+		{"gp4/bends.gp4", "0.58", "0.121212 "},
+		{"gp5/bends.gp5", "0.58", "0.121212 "},
+		{"gp6/beaming-mode.gpx", "0.795", "0.777778 "},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			s, err := gp.ParseFile("../testdata/" + tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				data := boundaryExport(t, s)
+				raw := string(textContractGPIF(t, data))
+				for _, part := range []string{"<AudioEngineState>RSE</AudioEngineState>", "<Instrument>Guitar</Instrument>", "<SoundbankPatch>D-Steel</SoundbankPatch>", "<Parameters>" + tc.eq, " 0.5 " + tc.level + " 0.5 0.5 0.5</Parameters>"} {
+					if !strings.Contains(raw, part) {
+						t.Errorf("missing %s", part)
+					}
+				}
+				s = boundaryParse(t, data)
+			}
+			s.Tracks[0].UseRse = false
+			s.Channels[s.Tracks[0].ChannelIndex].Volume = 100
+			raw := string(textContractGPIF(t, boundaryExport(t, s)))
+			if !strings.Contains(raw, "<AudioEngineState>MIDI</AudioEngineState>") || !strings.Contains(raw, " 0.787402 ") {
+				t.Fatal("lost playback edit")
+			}
+		})
+	}
+}
+
+func TestNativeTempoAndBeatLabels(t *testing.T) {
+	for _, v := range []string{"3", "4", "5"} {
+		t.Run("gp"+v, func(t *testing.T) {
+			s, err := gp.ParseFile("../testdata/gp" + v + "/bends.gp" + v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.Tracks[0].Measures[0].Voices[0].Beats[0].Text = "bend <&> release"
+			raw := string(textContractGPIF(t, boundaryExport(t, s)))
+			if strings.Contains(raw, "<Text><![CDATA[Moderate]]></Text>") != (v == "5") || !strings.Contains(raw, "<FreeText><![CDATA[bend <&> release]]></FreeText>") {
+				t.Fatal("incorrect native tempo or beat text")
+			}
+		})
+	}
+}
+
+func TestGP6PatchChanges(t *testing.T) {
+	s, err := gp.ParseFile("../testdata/gp6/full-song.gpx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		for _, tc := range []struct {
+			track, bar int
+			name       string
+		}{{5, 37, "Vibraphone"}, {5, 45, "Acoustic Grand Piano"}, {7, 29, "String Ensemble 1"}, {7, 85, "String Ensemble 2"}, {9, 67, "French Horn"}} {
+			tr := s.Tracks[tc.track]
+			found := false
+			for _, a := range tr.SoundAutomations {
+				if a.Bar == tc.bar && a.Position == 0 && tr.Sounds[a.Sound].Name == tc.name {
+					found = true
+				}
+			}
+			if !found {
+				t.Errorf("track %d missing %q in bar %d", tc.track, tc.name, tc.bar)
+			}
+		}
+		s = boundaryParse(t, boundaryExport(t, s))
+	}
+}
+
+func TestGP5NativeBeamGroups(t *testing.T) {
+	s, err := gp.ParseFile("../testdata/gp5/beaming-mode.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.MeasureHeaders[0].TimeSignature.Beams = [4]uint8{3, 3, 2, 0}
+	s.MeasureHeaders[1].BeamingRules = &gp.BeamingRules{Duration: 16, Groups: []int{4, 4, 8}}
+	out := boundaryParse(t, boundaryExport(t, s))
+	for i, want := range []string{"8 [3 3 2]", "16 [4 4 8]"} {
+		rule := out.MeasureHeaders[i].BeamingRules
+		if rule == nil || fmt.Sprint(int(rule.Duration), " ", rule.Groups) != want {
+			t.Fatalf("bar %d grouping = %+v", i, rule)
+		}
+	}
+}
+
+func TestGP5NativeOpeningTempo(t *testing.T) {
+	src, err := os.ReadFile("../testdata/gp5/Repeat.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The tempo follows the page setup and tempo label in this GP5 fixture.
+	const offset = 415
+	if binary.LittleEndian.Uint32(src[offset:]) != 400 {
+		t.Fatal("expected the original 400 BPM field")
+	}
+	for _, tc := range []struct{ raw, want uint32 }{{360, 360}, {361, 120}, {400, 120}} {
+		binary.LittleEndian.PutUint32(src[offset:], tc.raw)
+		s := boundaryParse(t, src)
+		if s.InitialTempo.Value != gp.BPM(tc.raw) {
+			t.Fatal("lost authored BPM")
+		}
+		report := gp.PreflightExport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+		reported := false
+		for _, e := range report.Entries {
+			if e.Code == "gp8.normalize.gp5-opening-tempo" {
+				reported = true
+			}
+		}
+		out := boundaryParse(t, boundaryExport(t, s))
+		if out.InitialTempo.Value != gp.BPM(tc.want) || reported != (tc.raw != tc.want) || s.InitialTempo.Value != gp.BPM(tc.raw) {
+			t.Errorf("raw %d reopened at %v, normalization reported %v", tc.raw, out.InitialTempo, reported)
+		}
+		s.Tempo = 401
+		s.InitialTempo = gp.KnownSourceValue(gp.BPM(401))
+		if edited := boundaryParse(t, boundaryExport(t, s)); edited.InitialTempo.Value != 401 {
+			t.Fatal("replaced an explicit tempo edit")
+		}
+	}
+}
+
+func TestGP5EmptyBeamGroups(t *testing.T) {
+	s, err := gp.ParseFile("../testdata/gp5/time-signatures.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := boundaryParse(t, boundaryExport(t, s))
+	for _, i := range []int{4, 5} {
+		group := out.MeasureHeaders[i].BeamingRules
+		if group == nil || group.Duration != 8 || len(group.Groups) != 1 || group.Groups[0] != 5 {
+			t.Fatalf("20/32 meter with no GP5 groups on bar %d: %+v", i, group)
 		}
 	}
 }

@@ -79,6 +79,16 @@ type layoutConsumerFacts struct {
 
 func TestAlphaTabSystemLayout(t *testing.T) {
 	requireAlphaTabConformance(t)
+	rests := parseTestFixture(t, "testdata/gp5/key-signatures.gp5")
+	restData, err := Export(rests, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restFacts layoutConsumerFacts
+	readAlphaTabOracleFacts(t, "--system-layout", writeConformanceFixture(t, restData), &restFacts)
+	if !reflect.DeepEqual(restFacts.Tracks[0].Systems, []int{6, 6, 6, 6, 6, 3}) {
+		t.Fatal(restFacts.Tracks[0].Systems)
+	}
 	for _, path := range []string{"testdata/gp7/multi-track-different.gp", "testdata/gp7/resized.gp", "testdata/gp6/file-system-compressed.gpx"} {
 		var source, out layoutConsumerFacts
 		readAlphaTabOracleFacts(t, "--system-layout", path, &source)

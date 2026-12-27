@@ -9,6 +9,7 @@ const GPIFBackingTrackSampleRate = 44100
 
 // Song is the root data structure for a parsed Guitar Pro file.
 type Song struct {
+	nativeMaster *nativeMaster
 	// SystemLayout preserves authored system counts. Nil leaves this scope unspecified.
 	SystemLayout *SystemLayout
 
@@ -212,6 +213,9 @@ func (s *Song) readBinary(c *cursor) error {
 	}
 	s.Tempo = int16(tempo)
 	s.InitialTempo = KnownSourceValue(BPM(tempo))
+	if s.Version.Number[0] == 5 {
+		s.importedOpeningTempo = BPM(tempo)
+	}
 
 	// GP5.1+: hide tempo
 	if versionGreaterThan(s.Version.Number, [3]byte{5, 0, 0}) {
@@ -302,7 +306,11 @@ func (s *Song) readBinary(c *cursor) error {
 		s.Tracks[trackIndex].populateSingleStaff()
 		s.Tracks[trackIndex].markCapoFretCompatibility()
 		track := &s.Tracks[trackIndex]
-		program := s.Channels[track.ChannelIndex].Instrument
+		// Native GP8 imports binary scores with its sound engine enabled,
+		// including scores predating the GP5 engine switch.
+		track.UseRse = true
+		track.playback.channel = s.Channels[track.ChannelIndex]
+		program := track.playback.channel.Instrument
 		track.ShortName = legacyInstrumentName(program, track.PercussionTrack)
 		if !track.PercussionTrack {
 			resolveLegacyTies(track, s.MeasureHeaders)

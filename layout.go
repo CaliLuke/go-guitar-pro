@@ -168,3 +168,33 @@ func (builder *gp8Builder) reportEmptySystemLayout(layout *SystemLayout, locatio
 		builder.addReport("gp8.normalize.empty-layout-array", "score-core", ExportDispositionNormalized, location, "an explicit empty layout requires an empty GPIF array to retain its scope; reimport exposes an empty array instead of nil")
 	}
 }
+
+// Guitar Pro lays out a single GP5 staff of whole-bar rests six per
+// system when first displayed. GP8's empty layout instead wraps at three.
+// Only supply counts for plain rests with no custom widths or annotations.
+func gp5RestLayout(track *Track, headers []MeasureHeader) *SystemLayout {
+	const perLine = 6
+	if len(track.Measures) <= 3 || len(track.Staves) != 1 || track.PercussionTrack {
+		return nil
+	}
+	for i, m := range track.Measures {
+		if m.DisplayScale != nil || i >= len(headers) || headers[i].DisplayScale != nil {
+			return nil
+		}
+		for _, voice := range m.Voices {
+			if len(voice.Beats) > 1 {
+				return nil
+			}
+			for _, beat := range voice.Beats {
+				if len(beat.Notes) > 0 || beat.Text != "" || beat.Effect.Chord != nil || len(beat.Lyrics) > 0 {
+					return nil
+				}
+			}
+		}
+	}
+	layout := &SystemLayout{DefaultBarsPerSystem: 3}
+	for left := len(track.Measures); left > 0; left -= perLine {
+		layout.BarsPerSystem = append(layout.BarsPerSystem, min(left, perLine))
+	}
+	return layout
+}
