@@ -3,7 +3,7 @@
   "oracle": "@coderline/alphatab@1.9.0",
   "semanticMatrix": {
     "complete": true,
-    "obligationDigest": "ef05448a7b24f64ae56a828818f60102caf45768e66f66d52c4074bc2dfc2468",
+    "obligationDigest": "626fa85ec8c46b7255484be5f84b9c059db8988386e2857c444ef29110343126",
     "families": [
       {"id":"M01","title":"Score identity, metadata, version and clipboard","reason":"Metadata fields need distinct sentinels and explicit GP8 conversion decisions."},
       {"id":"M02","title":"Page, track and beat display metadata","reason":"Display data needs true, false, enum, and target-loss checks."},
@@ -92,7 +92,7 @@
       {"id":"M11-TREMOLO-PICKING","family":"M11","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","independent-consumer","diagnostic-policy"],"test":"TestConformanceTremoloPicking","formats":["GP3","GP4","GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["binary marks 1, 2, and 3","GPIF 1/2, 1/4, and 1/8 subdivisions","eighth, sixteenth, and thirty-second public edits","default and buzz-roll styles","legacy note fallback and complete-duration beat-authority conflict","quarter, sixty-fourth, and hundred-twenty-eighth target limits","dotted, double-dotted, and tupletted supported-base target limits"],"oracle":"Actual GP4 and GP7 fixtures, exact GPIF Tremolo values, GP8 reimport, and isolated pinned AlphaTab mark/style facts for source and Go output.","limitations":["GP3 has no tremolo-picking source record.","Guitar Pro GPIF supports only plain default-style marks 1 through 3; AlphaTab model marks 0, 4, and 5 plus BuzzRoll remain explicit source/target limits."]},
       {"id":"M11-SOURCE-DISTINCTIONS","family":"M11","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","diagnostic-policy"],"test":"TestConformanceSourceDistinctions","formats":["GP6","GP7","GP8"],"stages":["import","policy"],"values":["absent, empty, enabled, and missing technique payloads","all individual and combined slide flags including both pick-slide bits","unknown slide bit","none, slight, and wide vibrato","all accent kinds including tenuto","hammer origin and destination","tap and left-hand-tap origins","all note-accent and vibrato-strength variants","hammer, tap, and left-hand-tap origins"],"oracle":"Direct audited GPIF property dispatch with stable diagnostics.","limitations":["Unknown effect tokens and bits remain explicit source diagnostics."]},
       {"id":"M11-VALIDATION","family":"M11","evidenceRole":"behavior","evidenceSources":["public-api","diagnostic-policy"],"test":"TestConformanceValidation","formats":["programmatic"],"stages":["validation","policy"],"values":["all valid fingerings","fingerings below and above the enum range","unknown slide enum"],"oracle":"Shared public-model validation diagnostics.","limitations":[]},
-      {"id":"M12-CURVE-PRESERVATION","family":"M12","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceCurvePreservation","formats":["GP8","programmatic"],"stages":["programmatic","preflight","export","policy","oracle"],"values":["nil and empty curves","two, three, and four points","rises, falls, whammy holds, and coincident equal points","canonical bend gestures","five collinear points","bend and release followed by an implicit terminal hold","endpoint and interior offsets"],"oracle":"Independent GPIF curve decoding and optional pinned AlphaTab bend controls.","limitations":["GPIF stores one value for both middle curve points. Standard bend wire controls become one canonical public gesture."]},
+      {"id":"M12-CURVE-PRESERVATION","family":"M12","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceCurvePreservation","formats":["GP8","programmatic"],"stages":["programmatic","preflight","export","policy","oracle"],"values":["linear ramps sampled at thirteen consecutive positions on the public and binary grids","nil and empty curves","two, three, and four points","rises, falls, whammy holds, and coincident equal points","canonical bend gestures","five collinear points","bend and release followed by an implicit terminal hold","endpoint and interior offsets"],"oracle":"Independent GPIF curve decoding and optional pinned AlphaTab bend controls.","limitations":["GPIF stores one value for both middle curve points. Standard bend wire controls become one canonical public gesture."]},
       {"id":"M12-EXACT-BEND-OFFSETS","family":"M12","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceExactBendOffsets","formats":["GP3","GP4","GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["independent grace bend controls and grace destination marks","35 and 35.5 percent GPIF offsets","arbitrary finite decimal precision","distinct middle controls in source order","binary raw 0 through 60 offsets","exact and legacy post-parse edits","programmatic exact authority","nil exact fallback","semantic equality and collinearity","independent duplicated and reused occurrences","non-finite and out-of-range exact offsets"],"oracle":"Exact GPIF properties, checked binary records, Go reimport, and pinned AlphaTab raw 0..60 bend offsets.","limitations":["Bend heights remain quantized to whole semitones."]},
       {"id":"M12-WHAMMY-CONTEXTS","family":"M12","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceWhammyContexts","formats":["GP3","GP4","GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","preflight","export","policy","oracle","read-only"],"values":["negative dips","initial and final holds","nonzero starts","asymmetric two-, three-, four-, and greater-than-four-point curves","middle-point vibrato","all GP6 named whammy properties","parsed and programmatic export"],"oracle":"Exact public GP3-GP7 fixture curves, independent GPIF controls, pinned AlphaTab GP4-GP7 input, and pinned AlphaTab GP8 output.","limitations":["Pinned AlphaTab 1.9.0 does not expose GP3 legacy beat whammy; the public GP3 fixture and raw record verify that source path."]},
       {"id":"M12-WHAMMY-TARGET-INTERPRETATION","family":"M12","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestGP8WhammyMiddleHoldReportsInterpretedLoss","formats":["GP4","GP5","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["fall-hold-fall and rise-hold-rise","zero and nonzero starts","early, middle, and late hold offsets","noncollinear and collinear three-point controls","preserved dips, peaks, asymmetric extrema, endpoint holds, and two-point monotonic curves","unequal middle values with summary and point-vibrato losses","parsed-binary and programmatic sources"],"oracle":"Exact preflight/export receipts, independent GPIF controls, Go reimport, and pinned AlphaTab interpretation of every target curve class.","limitations":["GPIF gesture finalization removes monotonic interior holds and non-equivalent rate changes; export reports normalization and strict preservation refuses them unless the exact loss set is allowed."]},
@@ -101,7 +101,7 @@
       {"id":"M13-HARMONIC-VARIANTS","family":"M13","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","diagnostic-policy"],"test":"TestConformanceHarmonicVariants","formats":["GP3","GP5","GP8","programmatic"],"stages":["import","programmatic","preflight","export","policy"],"values":["no harmonic","natural, artificial, pinch, tapped, and semi","integer fret 12","fractional fret 2.4","all pitch-class and octave fields","all harmonic kinds"],"oracle":"Hand-authored binary records and independent GPIF harmonic-property decoding.","limitations":["GP8 omits authored harmonic pitch spelling and octave."]},
       {"id":"M13-GPIF-COMPATIBILITY","family":"M13","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","diagnostic-policy"],"test":"TestConformanceGPIFCompatibilityAndDiagnostics","formats":["GP6","GP7","GP8"],"stages":["import","policy"],"values":["HFret and legacy Float","property order","missing type and fret","unknown type","feedback","malformed and non-finite fret"],"oracle":"Direct GPIF property dispatch with stable diagnostics and selected strict-kind refusal.","limitations":[]},
       {"id":"M13-HARMONIC-AUTHORITY","family":"M13","evidenceRole":"behavior","evidenceSources":["public-api","diagnostic-policy"],"test":"TestConformanceHarmonicAuthorityAndValidation","formats":["GP8","programmatic"],"stages":["programmatic","validation","preflight","export","policy"],"values":["absent fret","matching and conflicting integer and fractional frets","fractional authority","invalid kind and fret ranges"],"oracle":"Independent HFret extraction plus shared validation diagnostics.","limitations":["FretFloat is authoritative when both fret representations are present."]},
-      {"id":"M14-CHORD-DEFINITIONS","family":"M14","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceChordDefinitions","formats":["GP3","GP4","GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["GP3 old-format chord name C","GP3 absent slots with native GP8 display defaults","GP3 sounding barre positions","shared chord defaults follow each staff width","two barre ranges and seven strings","explicit thumb, open, muted, and fretted positions","highest-to-lowest string orientation","nonzero base fret","Ring and legacy Rank tokens","legacy seven-slot padding","finger positions inside wider GP4 and GP5 barres","checked diagram boundaries","barre endpoint 128 and string count 256 rejected","invalid muted fret rejected","all GPIF diagram children","C#13/Eb name"],"oracle":"Actual GP5 chord fixture, independent GPIF diagram decoding, GP8 reimport, and pinned AlphaTab chord facts.","limitations":["GP8 continues to omit interval omissions and legacy descriptive fields.","Pinned AlphaTab ignores Ring. Authored annular and synthesized third-barre tests prove the scoped consumer-loss report and strict refusal."]},
+      {"id":"M14-CHORD-DEFINITIONS","family":"M14","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceChordDefinitions","formats":["GP3","GP4","GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["GP3 old-format chord name C","GP3 absent slots with native GP8 display defaults","GP3 sounding barre positions","shared chord defaults follow each staff width","two barre ranges and seven strings","explicit thumb, open, muted, and fretted positions","highest-to-lowest string orientation","nonzero base fret","Ring and legacy Rank tokens","legacy seven-slot padding","finger positions inside wider GP4 and GP5 barres","native CDATA beat references to staff-owned diagrams","GP4 nested barre order across three finger groups","checked diagram boundaries","barre endpoint 128 and string count 256 rejected","invalid muted fret rejected","all GPIF diagram children","C#13/Eb name"],"oracle":"Actual GP5 chord fixture, independent GPIF diagram decoding, GP8 reimport, and pinned AlphaTab chord facts.","limitations":["GP8 continues to omit interval omissions and legacy descriptive fields.","Pinned AlphaTab ignores Ring. Authored annular and synthesized third-barre tests prove the scoped consumer-loss report and strict refusal."]},
       {"id":"M14-CHORD-DEFAULTS","family":"M14","evidenceRole":"behavior","evidenceSources":["public-api","diagnostic-policy"],"test":"TestConformanceChordDefaultsAndLength","formats":["GP8","programmatic"],"stages":["programmatic","preflight","policy"],"values":["G-chord fingerings","all fingering enum values","absent and explicit pointer defaults","conflicting chord length"],"oracle":"Exact public-model values and export conversion reports.","limitations":["GP8 derives diagram length and normalizes an explicit zero first fret."]},
       {"id":"M14-CHORD-SCOPE-ISOLATION","family":"M14","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","diagnostic-policy"],"test":"TestConformanceChordScopeAndIsolation","formats":["GP6","GP7","GP8"],"stages":["import","programmatic","export","policy"],"values":["track and staff definitions","same local ID across staves","equal separate definitions","reused references","missing, empty, and duplicate IDs","definition reordering","isolated occurrence edits","C#13/Eb name"],"oracle":"Hand-authored GPIF scopes, stable diagnostics, pointer isolation, and GP8 reimport.","limitations":["GPIF diagram display properties remain separately diagnosed source omissions."]},
       {"id":"M15-ORDERED-GRACE-EXPORT","family":"M15","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","diagnostic-policy"],"test":"TestConformanceOrderedGraceExport","formats":["GP8","programmatic"],"stages":["programmatic","finalization","export","policy"],"values":["zero through three graces","before-beat and on-beat","three chord strings","two voices","following rest","orphan boundary grace","reused definitions","generated grace notes do not inherit owner ornament, string-number display, or tie origin"],"oracle":"Independent GPIF beat, note, rhythm, and dynamic decoding plus GP8 reimport.","limitations":[]},
@@ -271,6 +271,8 @@
         "test": "TestConformanceBendControlRoles",
         "formats": [
           "GP3",
+          "GP4",
+          "GP5",
           "GP7",
           "GP8",
           "programmatic"
@@ -292,6 +294,8 @@
           "legacy pitch arrival at 25 percent and a one-step descending interval","GP3 delayed rise and lowered middle between equal prebends",
           "nonzero and zero equal-height hold controls and hump controls",
           "exact original canon note177",
+          "GP3 through GP5 overshoot at position one and arrival at position nine",
+          "GP5 repeated bends at bars 91, 118 and 190 with native GP8 peak and arrival controls",
           "bounded role tuple and arbitrary unordered rejection",
           "terminal hold encodes redundant middle at early destination without inventing nonmonotonic roles"
         ],
@@ -966,6 +970,7 @@
         ],
         "test": "TestConformanceChordDisplay",
         "formats": [
+          "GP5",
           "GP6",
           "GP7",
           "GP8",
@@ -980,7 +985,9 @@
           "read-only"
         ],
         "values": [
+          "mixed GP5 chord lists with inline diagrams disabled and explicit base fret zero",
           "all eight explicit name/diagram/fingering combinations",
+          "staff-owned diagram collections with local identifiers and distinct widths",
           "same content in distinct staff scopes",
           "reused definition occurrence edits",
           "absent property defaults and name-only chords with no diagram or synthesized strings",
@@ -988,7 +995,7 @@
         ],
         "oracle": "Exact raw pinned source and exported occurrence flags; independent scoped definitions and explicit false GPIF properties.",
         "limitations": [
-          "Legacy Chord.Show remains a separate omitted binary property. Nil public flag pointers retain the existing target default true.",
+          "Legacy Chord.Show remains a separate omitted binary property. An unset diagram flag inherits hidden GP5 list visibility when inline diagrams are disabled.",
           "A source with no Diagram supplies false diagram/fingering flags. Existing GP8 fallback emits a muted diagram when no string entries exist; only its visibility flags are claimed here."
         ]
       },
@@ -1138,7 +1145,8 @@
           "read-only"
         ],
         "values": [
-          "natural-harmonic note with explicit natural mode",
+          "natural harmonics at fret five and fractional node 2.4 with an explicit flat spelling",
+          "mismatched natural-harmonic note with explicit natural mode",
           "nonzero omitted sounding transposition",
           "absolute MIDI60 with explicit natural and independent octave and tone",
           "numbered notation below tuning with MIDI 37 and written flat",
@@ -1147,7 +1155,7 @@
         ],
         "oracle": "Exact context policy and pinned consumer pitches including absolute notes with octave and tone.",
         "limitations": [
-          "Percussion, natural harmonics and omitted sounding transposition cannot retain the spelling preference.",
+          "Percussion, natural harmonics without a matching fret and omitted sounding transposition cannot retain the spelling preference.",
           "Negative derived frets require an absolute pitch."
         ]
       },
@@ -1572,6 +1580,7 @@
         "values": [
           "independent brackets names and global display requests",
           "all fourteen optional typed display keys",
+          "opposing GP5 bass and percussion tuning preferences",
           "uniform GP5 tuning and chord display flags with explicit score overrides",
           "all bracket and authored name-system mode enum members",
           "independent false true and absent boolean requests",
@@ -2477,7 +2486,7 @@
       "gpifItem.Chord": ["M14-CHORD-DEFINITIONS","M20-SOURCE-AUDIT"],
       "gpifDiagram.StringCount": ["M14-CHORD-DEFINITIONS","M20-SOURCE-AUDIT"],
       "gpifDiagram.FretCount": ["M14-CHORD-DEFINITIONS","M20-SOURCE-AUDIT"],
-      "gpifDiagram.BaseFret": ["M14-CHORD-DEFINITIONS","M20-SOURCE-AUDIT"],
+      "gpifDiagram.BaseFret": ["M14-CHORD-DEFINITIONS","M14-CHORD-DISPLAY","M20-SOURCE-AUDIT"],
       "gpifDiagram.Frets": ["M14-CHORD-DEFINITIONS","M22-CHORD-OCCURRENCE","M20-SOURCE-AUDIT"],
       "gpifDiagramFret.String": ["M14-CHORD-DEFINITIONS","M20-SOURCE-AUDIT"],
       "gpifDiagramFret.Fret": ["M14-CHORD-DEFINITIONS","M20-SOURCE-AUDIT"],

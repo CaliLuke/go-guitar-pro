@@ -177,21 +177,38 @@ func gp8ScoreStyle(song *Song) *ScoreStyle {
 	if song.Style != nil {
 		style = *song.Style
 	}
-	uniform := func(request *bool, value func(*Track) bool) *bool {
+	uniform := func(request *bool, pitchedOnly bool, value func(*Track) bool) *bool {
 		if request != nil {
 			return request
 		}
-		first := value(&song.Tracks[0])
-		for i := 1; i < len(song.Tracks); i++ {
-			if value(&song.Tracks[i]) != first {
+		var first bool
+		found := false
+		for i := range song.Tracks {
+			track := &song.Tracks[i]
+			if pitchedOnly && track.PercussionTrack {
+				continue
+			}
+			v := value(track)
+			if !found {
+				first, found = v, true
+			} else if v != first {
 				return nil
 			}
 		}
 		return &first
 	}
-	style.DisplayTuning = uniform(style.DisplayTuning, func(t *Track) bool { return t.IndicateTuning })
-	style.ChordDiagramsOnTop = uniform(style.ChordDiagramsOnTop, func(t *Track) bool { return t.Settings.DiagramList })
-	style.ChordDiagramsInScore = uniform(style.ChordDiagramsInScore, func(t *Track) bool { return t.Settings.DiagramInScore })
+	// Percussion has no displayed string tuning. Keep the legacy preference
+	// for drum-only scores, but never let it override the pitched tracks.
+	hasPitched := false
+	for i := range song.Tracks {
+		if !song.Tracks[i].PercussionTrack {
+			hasPitched = true
+			break
+		}
+	}
+	style.DisplayTuning = uniform(style.DisplayTuning, hasPitched, func(t *Track) bool { return t.IndicateTuning })
+	style.ChordDiagramsOnTop = uniform(style.ChordDiagramsOnTop, false, func(t *Track) bool { return t.Settings.DiagramList })
+	style.ChordDiagramsInScore = uniform(style.ChordDiagramsInScore, false, func(t *Track) bool { return t.Settings.DiagramInScore })
 	return &style
 }
 

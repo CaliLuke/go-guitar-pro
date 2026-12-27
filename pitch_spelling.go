@@ -121,8 +121,14 @@ func accidentalContextLimit(staff *Staff, note *Note) string {
 	if staff.TranspositionPitch != 0 {
 		return "GP8 omits the sounding transposition needed to realize the authored accidental spelling"
 	}
-	if note.Effect.Harmonic != nil && note.Effect.Harmonic.Kind == HarmonicTypeNatural {
-		return "natural-harmonic written pitch spelling is not represented by the note accidental contract"
+	if h := note.Effect.Harmonic; h != nil && h.Kind == HarmonicTypeNatural {
+		// Guitar Pro spells the touched fret, not the sounding overtone.
+		fret := h.exactFret()
+		mapped, known := mappedHarmonicFret(int(note.Value))
+		if note.String <= 0 || int(note.String) > len(staff.Strings) || fret == nil ||
+			(*fret != float64(note.Value) && (!known || *fret != mapped)) {
+			return "natural-harmonic spelling requires a matching string fret and harmonic position"
+		}
 	}
 	return ""
 }

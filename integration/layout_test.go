@@ -263,3 +263,18 @@ func TestGP5UniformDisplaySettings(t *testing.T) {
 		t.Fatal("mixed tuning preferences forced a global value")
 	}
 }
+
+func TestGP5PitchedTuningPreference(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/001_Funky_Guy.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, show := range []bool{true, false} {
+		song.Tracks[0].IndicateTuning = show
+		song.Tracks[1].IndicateTuning = !show
+		style := boundaryParse(t, boundaryExport(t, song)).Style
+		if style == nil || style.DisplayTuning == nil || *style.DisplayTuning != show {
+			t.Errorf("drums overrode bass tuning display %v", show)
+		}
+	}
+}

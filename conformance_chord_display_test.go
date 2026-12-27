@@ -16,6 +16,11 @@ const chordDisplayFixture = "testdata/gp8/chord-display.gp"
 func TestConformanceChordDisplay(t *testing.T) { runConformanceChordDisplay(newConformanceRun(t)) }
 func runConformanceChordDisplay(run *conformanceRun) {
 	t := run.t
+	legacy := parseTestFixture(t, "testdata/gp5/hide-diagrams.gp5")
+	legacyWire := extractChordWire(t, mustStringNumberExport(t, legacy))
+	run.Wire("gpifDiagram.BaseFret", legacyWire.baseFret, 0)
+	run.Wire("gpifDiagramProperty.Name", legacyWire.properties[0].Name, "ShowDiagram")
+	run.Wire("gpifDiagramProperty.Value", legacyWire.properties[0].Value, "false")
 	song := chordDisplaySong(t)
 	for st := range song.Tracks[0].Staves {
 		for n := 0; n < 8; n++ {
@@ -40,31 +45,33 @@ func runConformanceChordDisplay(run *conformanceRun) {
 	doc := conformanceWireDocument(t, data)
 
 	wireCount := 0
-	for _, property := range doc.Tracks.Tracks[0].Properties {
-		if property.Items == nil {
-			continue
-		}
-		for _, item := range property.Items.Items {
-			id, parseErr := strconv.Atoi(item.ID)
-			if parseErr != nil {
-				t.Fatal(parseErr)
-			}
-			n, st := id%12, id/12
-			if n >= 8 {
+	for st, staff := range doc.Tracks.Tracks[0].Staves.Staff {
+		for _, property := range staff.Properties {
+			if property.Items == nil {
 				continue
 			}
-			flags := n
-			if st == 1 {
-				flags = 7 - n
-			}
-			if len(item.Diagram.Properties) != 3 {
-				t.Fatalf("chord %s property count", item.ID)
-			}
-			for k, p := range item.Diagram.Properties {
-				run.Wire("gpifDiagramProperty.Name", p.Name, []string{"ShowName", "ShowDiagram", "ShowFingering"}[k])
-				run.Wire("gpifDiagramProperty.Type", p.Type, "bool")
-				run.ClaimSerialization(claimSite("chord-display", "export", chordDisplayCase, chordDisplayValue)).Wire("gpifDiagramProperty.Value", p.Value, fmt.Sprint(flags&(1<<k) != 0))
-				wireCount++
+			for _, item := range property.Items.Items {
+				id, parseErr := strconv.Atoi(item.ID)
+				if parseErr != nil {
+					t.Fatal(parseErr)
+				}
+				n := id
+				if n >= 8 {
+					continue
+				}
+				flags := n
+				if st == 1 {
+					flags = 7 - n
+				}
+				if len(item.Diagram.Properties) != 3 {
+					t.Fatalf("chord %s property count", item.ID)
+				}
+				for k, p := range item.Diagram.Properties {
+					run.Wire("gpifDiagramProperty.Name", p.Name, []string{"ShowName", "ShowDiagram", "ShowFingering"}[k])
+					run.Wire("gpifDiagramProperty.Type", p.Type, "bool")
+					run.ClaimSerialization(claimSite("chord-display", "export", chordDisplayCase, chordDisplayValue)).Wire("gpifDiagramProperty.Value", p.Value, fmt.Sprint(flags&(1<<k) != 0))
+					wireCount++
+				}
 			}
 		}
 	}
@@ -105,6 +112,12 @@ type chordDisplayFact struct {
 
 func TestAlphaTabChordDisplay(t *testing.T) {
 	requireAlphaTabConformance(t)
+	legacy := parseTestFixture(t, "testdata/gp5/hide-diagrams.gp5")
+	var diagrams []chordDisplayFact
+	readAlphaTabOracleFacts(t, "--chord-display", writeConformanceFixture(t, mustStringNumberExport(t, legacy)), &diagrams)
+	if len(diagrams) != 2 || diagrams[0].Name != "C" || diagrams[0].ShowDiagram || !diagrams[0].ShowName || diagrams[1].Name != "D" || !diagrams[1].ShowDiagram {
+		t.Fatalf("GP5 diagram visibility: %+v", diagrams)
+	}
 	want := []chordDisplayFact{}
 	for st := 0; st < 2; st++ {
 		for n := 0; n < 12; n++ {

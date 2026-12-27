@@ -227,3 +227,93 @@ func TestLegacyBendArrival(t *testing.T) {
 		t.Fatalf("stale hold after edit: %+v", got)
 	}
 }
+
+func TestGP8LinearBendAtEveryPosition(t *testing.T) {
+	song := dynamicPolicySong(t, 47, false)
+	points := make([]gp.BendPoint, 13)
+	for i := range points {
+		points[i] = gp.BendPoint{Position: uint8(i), Value: int8(i)}
+	}
+	song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend = &gp.BendEffect{Points: points}
+	parsed := boundaryParse(t, boundaryExport(t, song))
+	got := parsed.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend
+	if got == nil || !reflect.DeepEqual(got.Points, []gp.BendPoint{points[0], points[12]}) {
+		t.Fatalf("lost linear ramp: %+v", got)
+	}
+}
+
+func TestGP8LinearBendBinaryOffsets(t *testing.T) {
+	song := dynamicPolicySong(t, 47, false)
+	points := make([]gp.BendPoint, 13)
+	for i := range points {
+		offset := float64(i) * 100 / 60
+		points[i] = gp.BendPoint{Position: uint8(math.Round(float64(i) / 5)), ExactOffset: &offset, Value: int8(i)}
+	}
+	song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend = &gp.BendEffect{Points: points}
+	parsed := boundaryParse(t, boundaryExport(t, song))
+	got := parsed.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend
+	if got == nil || len(got.Points) != 2 || got.Points[1].ExactOffset == nil || *got.Points[1].ExactOffset != 20 || got.Points[1].Value != 12 {
+		t.Fatalf("lost binary ramp: %+v", got)
+	}
+}
+
+func TestLegacyRepeatedBendConversion(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/canon.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, report, err := gp.ExportWithReport(song, gp.ExportFormatGP8, gp.ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed := boundaryParse(t, data)
+	for _, tc := range []struct {
+		track, bar int
+		ticks      []float64
+		heights    []int8
+	}{
+		{0, 90, []float64{0, 3, 60, 3}, []int8{0, 4, 4, 4}},
+		{0, 117, []float64{0, 17, 49, 8}, []int8{0, 4, 4, 0}},
+		{3, 117, []float64{0, 10, 60, 10}, []int8{0, 2, 2, 2}},
+		{5, 189, []float64{0, 60}, []int8{0, 6}},
+	} {
+		location := gp.ScoreLocation{Track: tc.track, Measure: tc.bar}
+		normalized := false
+		for _, entry := range report.Entries {
+			if entry.Location == location && entry.Code == "gp8.normalize.bend-curve" {
+				normalized = true
+			}
+		}
+		bend := parsed.Tracks[tc.track].Measures[tc.bar].Voices[0].Beats[0].Notes[0].Effect.Bend
+		if !normalized || bend == nil || len(bend.Points) != len(tc.ticks) {
+			t.Errorf("track %d bar %d missing reported bend projection: %+v", tc.track, tc.bar, bend)
+			continue
+		}
+		for i, p := range bend.Points {
+			tick := float64(p.Position) * 5
+			if p.ExactOffset != nil {
+				tick = *p.ExactOffset * 0.6
+			}
+			if math.Abs(tick-tc.ticks[i]) > 1e-8 || p.Value != tc.heights[i] {
+				t.Errorf("track %d bar %d control %d: %v,%v", tc.track, tc.bar, i, tick, p.Value)
+			}
+		}
+	}
+}
+
+func TestLegacyBendWithEarlyPeak(t *testing.T) {
+	for _, path := range []string{"../testdata/gp3/bends.gp3", "../testdata/gp4/bends.gp4", "../testdata/gp5/bends.gp5"} {
+		t.Run(path, func(t *testing.T) {
+			song, err := gp.ParseFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			parsed := boundaryParse(t, boundaryExport(t, song))
+			bend := parsed.Tracks[0].Measures[1].Voices[0].Beats[0].Notes[0].Effect.Bend
+			want := []gp.BendPoint{{}, {Position: 1, Value: 12}, {Position: 1, Value: 12}, {Position: 9, Value: 6}}
+			if bend == nil || !reflect.DeepEqual(bend.Points, want) {
+				t.Errorf("lost early peak: %+v", bend)
+			}
+		})
+	}
+}

@@ -3,7 +3,9 @@
 package integration_test
 
 import (
+	"encoding/xml"
 	"reflect"
+	"strings"
 	"testing"
 
 	gp "github.com/CaliLuke/go-guitar-pro"
@@ -113,6 +115,9 @@ func TestLegacyChordFingeringsWithinBarre(t *testing.T) {
 			for _, pos := range tc.locations {
 				chord := func(s *gp.Song) *gp.Chord { return s.Tracks[0].Measures[pos[0]].Voices[0].Beats[pos[1]].Effect.Chord }
 				before, after := chord(song), chord(result)
+				if pos == [2]int{7, 0} && (after == nil || len(after.Barres) != 3 || after.Barres[0].Fret != 1 || after.Barres[1].Fret != 2 || after.Barres[2].Fret != 3) {
+					t.Errorf("barre order changed at bar 7: %+v", after)
+				}
 				if before == nil || after == nil || len(before.Fingerings) == 0 || !reflect.DeepEqual(before.Fingerings, after.Fingerings) || !reflect.DeepEqual(before.Strings, after.Strings) {
 					t.Errorf("lost fret or finger assignment at bar %d beat %d", pos[0], pos[1])
 				}
@@ -152,7 +157,42 @@ func TestSharedChordUsesOwningStaffWidth(t *testing.T) {
 	for i := range staves {
 		staves[i].Measures[0].Voices[0].Beats[0].Effect.Chord = chord
 	}
-	after := boundaryParse(t, boundaryExport(t, s))
+	data := boundaryExport(t, s)
+	if strings.Count(boundaryGPIF(t, data), `<Chord><![CDATA[0]]></Chord>`) != 2 {
+		t.Fatal("missing native staff chord references")
+	}
+	var wire struct {
+		Staves []struct {
+			Properties []struct {
+				Name  string `xml:"name,attr"`
+				Items []struct {
+					Name string `xml:"name,attr"`
+				} `xml:"Items>Item"`
+			} `xml:"Properties>Property"`
+		} `xml:"Tracks>Track>Staves>Staff"`
+	}
+	if err := xml.Unmarshal([]byte(boundaryGPIF(t, data)), &wire); err != nil {
+		t.Fatal(err)
+	}
+	if len(wire.Staves) != 2 {
+		t.Fatal("expected two staves")
+	}
+	for i, staff := range wire.Staves {
+		count := 0
+		for _, p := range staff.Properties {
+			if p.Name == "DiagramCollection" {
+				for _, item := range p.Items {
+					if item.Name == chord.Name {
+						count++
+					}
+				}
+			}
+		}
+		if count != 1 {
+			t.Errorf("staff %d has %d definitions of shared chord", i, count)
+		}
+	}
+	after := boundaryParse(t, data)
 	for i, staff := range after.Tracks[0].Staves {
 		got := staff.Measures[0].Voices[0].Beats[0].Effect.Chord
 		if got == nil || got.Name != chord.Name || len(got.Strings) != 6+i {
@@ -179,4 +219,39 @@ func TestGP3BarreSoundingPositions(t *testing.T) {
 			t.Errorf("lost GP3 barre at bar %d beat %d", tc.bar, tc.beat)
 		}
 	}
+}
+
+func TestGP5MixedDiagramLists(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/hide-diagrams.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	chord := func(s *gp.Song, i int) *gp.Chord { return s.Tracks[i].Measures[0].Voices[0].Beats[0].Effect.Chord }
+	check := func(want bool) {
+		t.Helper()
+		data := boundaryExport(t, song)
+		if strings.Count(boundaryGPIF(t, data), `baseFret="0"`) != 2 {
+			t.Error("expected both open chord diagrams to specify their base fret")
+		}
+		got := boundaryParse(t, data)
+		for i := range got.Tracks {
+			before, after := chord(song, i), chord(got, i)
+			if after == nil || (after.ShowDiagram == nil || *after.ShowDiagram) != (want || i == 1) || before.Name != after.Name || !reflect.DeepEqual(before.Fingerings, after.Fingerings) {
+				t.Errorf("track %d diagram changed: %+v", i, after)
+			}
+		}
+	}
+	check(false)
+	if chord(song, 0).ShowDiagram != nil {
+		t.Fatal("export mutated chord")
+	}
+	show := true
+	chord(song, 0).ShowDiagram = &show
+	check(true)
+	chord(song, 0).ShowDiagram = nil
+	song.Style = &gp.ScoreStyle{ChordDiagramsOnTop: &show}
+	check(true)
+	song.Style = nil
+	song.Tracks[0].Settings.DiagramInScore = true
+	check(true)
 }

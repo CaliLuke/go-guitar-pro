@@ -126,6 +126,15 @@ func (track gpifTrack) MarshalXML(encoder *xml.Encoder, start xml.StartElement) 
 	}{plainTrack: (*plainTrack)(&track), Name: gpifCDATA(track.Name), ShortName: shortName}, start)
 }
 
+// Guitar Pro drops numeric chord references on reopen unless they are CDATA.
+func (beat gpifBeat) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
+	type plainBeat gpifBeat
+	return encoder.EncodeElement(struct {
+		*plainBeat
+		Chord gpifCDATA `xml:"Chord,omitempty"`
+	}{plainBeat: (*plainBeat)(&beat), Chord: gpifCDATA(beat.Chord)}, start)
+}
+
 func (sound gpifSound) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
 	type plainSound gpifSound
 	return encoder.EncodeElement(struct {

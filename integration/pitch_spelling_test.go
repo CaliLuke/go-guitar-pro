@@ -182,3 +182,22 @@ func TestGP8AccidentalWrittenPitchBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestNaturalHarmonicSpelling(t *testing.T) {
+	for _, tc := range []struct {
+		value int16
+		fret  float64
+	}{{5, 5}, {2, 2.4}} {
+		song := accidentalPublicSong(t)
+		song.Tracks[0].Staves[0].Strings[0].Value = 61 - int8(tc.value)
+		n := &song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+		fret := tc.fret
+		n.String, n.Value, n.AccidentalMode = 1, tc.value, gp.NoteAccidentalFlat
+		n.Effect.Harmonic = &gp.HarmonicEffect{Kind: gp.HarmonicTypeNatural, FretFloat: &fret}
+		result := boundaryParse(t, boundaryExport(t, song))
+		got := result.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+		if got.Value != tc.value || got.AccidentalMode != gp.NoteAccidentalFlat || got.Effect.Harmonic == nil || got.Effect.Harmonic.Kind != gp.HarmonicTypeNatural {
+			t.Errorf("natural harmonic lost fret spelling: fret %d mode %d", got.Value, got.AccidentalMode)
+		}
+	}
+}

@@ -19,6 +19,11 @@ func TestConformanceCurvePreservation(t *testing.T) {
 
 func runConformanceCurvePreservation(run *conformanceRun) {
 	t := run.t
+	grid := make([]BendPoint, 13)
+	for i := range grid {
+		grid[i] = BendPoint{Position: uint8(i), Value: int8(i)}
+	}
+	run.Normalized("BendEffect.Points", simplifyNoteBendPoints(grid), []BendPoint{grid[0], grid[12]})
 	representable := []struct {
 		name    string
 		present bool
@@ -26,6 +31,7 @@ func runConformanceCurvePreservation(run *conformanceRun) {
 	}{
 		{name: "nil"},
 		{name: "empty", present: true, points: []BendPoint{}},
+		{name: "full grid rise", present: true, points: grid},
 		{name: "two point rise", present: true, points: []BendPoint{{Position: 0}, {Position: 12, Value: 2}}},
 		{name: "two point fall", present: true, points: []BendPoint{{Position: 0, Value: 2}, {Position: 12}}},
 		{name: "three point up down", present: true, points: []BendPoint{{Position: 0}, {Position: 6, Value: 2}, {Position: 12}}},

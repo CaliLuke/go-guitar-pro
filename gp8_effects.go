@@ -86,7 +86,49 @@ type gp8BendConversion struct {
 	normalized bool
 }
 
-func gp8ConvertBend(bend *BendEffect) gp8BendConversion {
+// GP3–5 can alternate between pitches many times in one note. Guitar Pro
+// uses the first and last peak of an immediate rise as the middle
+// controls, and the first arrival at the final pitch as the destination.
+// These offsets describe roles, so the destination can precede a peak.
+func legacyBendControls(points []BendPoint) []BendPoint {
+	origin, end := points[0], points[len(points)-1]
+	if origin.Value != 0 || resolvedBendOffset(origin) != 0 || resolvedBendOffset(end) != 100 {
+		return nil
+	}
+	firstPeak, lastPeak, arrival := -1, -1, len(points)-1
+	initialPeak := true
+	for i := 1; i < len(points); i++ {
+		p := points[i]
+		if p.Value < 0 || resolvedBendOffset(p) <= resolvedBendOffset(points[i-1]) {
+			return nil
+		}
+		if i < arrival && p.Value == end.Value {
+			arrival = i
+		}
+		if p.Value == 0 {
+			continue
+		}
+		if firstPeak < 0 {
+			firstPeak = i
+		}
+		if p.Value > points[firstPeak].Value {
+			initialPeak = false
+		}
+		if p.Value == points[firstPeak].Value {
+			lastPeak = i
+		}
+	}
+	if initialPeak && firstPeak >= 0 {
+		return []BendPoint{origin, points[firstPeak], points[lastPeak], points[arrival]}
+	}
+	// If later rises exceed the initial one, retain the net change.
+	if end.Value > 0 {
+		return []BendPoint{origin, end}
+	}
+	return nil
+}
+
+func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 	if bend == nil {
 		return gp8BendConversion{}
 	}
@@ -102,6 +144,11 @@ func gp8ConvertBend(bend *BendEffect) gp8BendConversion {
 			if turn > max(start, end) || turn < min(start, end) {
 				points = points[:last]
 			}
+		}
+	}
+	if version := builder.song.Version.Number[0]; len(points) > 4 && version >= 3 && version <= 5 {
+		if controls := legacyBendControls(bend.Points); controls != nil {
+			points = controls
 		}
 	}
 	if len(points) < 2 || len(points) > 4 {

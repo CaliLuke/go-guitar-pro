@@ -220,7 +220,7 @@ type gpifItem struct {
 type gpifDiagram struct {
 	StringCount int                   `xml:"stringCount,attr,omitempty"`
 	FretCount   int                   `xml:"fretCount,attr,omitempty"`
-	BaseFret    int                   `xml:"baseFret,attr,omitempty"`
+	BaseFret    int                   `xml:"baseFret,attr"`
 	Frets       []gpifDiagramFret     `xml:"Fret"`
 	Fingering   *gpifDiagramFingering `xml:"Fingering,omitempty"`
 	Properties  []gpifDiagramProperty `xml:"Property"`

@@ -49,6 +49,12 @@ func scoreDisplaySong(t *testing.T) *Song {
 func TestConformanceScoreDisplay(t *testing.T) { runConformanceScoreDisplay(newConformanceRun(t)) }
 func runConformanceScoreDisplay(run *conformanceRun) {
 	t := run.t
+	mixed := parseTestFixture(t, "testdata/gp5/001_Funky_Guy.gp5")
+	reopened, parseErr := Parse(mustStringNumberExport(t, mixed))
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	run.Preserved("ScoreStyle.DisplayTuning", reopened.Style.DisplayTuning, ptrTo(true))
 	for _, c := range displayBooleanCases() {
 		for _, value := range []*bool{nil, ptrTo(false), ptrTo(true)} {
 			song := scoreDisplaySong(t)
@@ -147,6 +153,13 @@ func scoreDisplayWireSource(t *testing.T) []binaryStyleRecord {
 }
 func TestAlphaTabGP5UniformDisplay(t *testing.T) {
 	requireAlphaTabConformance(t)
+	mixed := parseTestFixture(t, "testdata/gp5/001_Funky_Guy.gp5")
+	mixed.Tracks[0].IndicateTuning, mixed.Tracks[1].IndicateTuning = false, true
+	var style scoreStyleFacts
+	readAlphaTabOracleFacts(t, "--score-style", writeConformanceFixture(t, mustStringNumberExport(t, mixed)), &style)
+	if style.Other["globalDisplayTuning"] != false {
+		t.Fatalf("hidden bass tuning lost: %+v", style.Other)
+	}
 	song := parseTestFixture(t, "testdata/gp5/bends.gp5")
 	for _, show := range []bool{false, true} {
 		track := &song.Tracks[0]

@@ -229,13 +229,17 @@ func runConformancePitchSpellingContexts(run *conformanceRun) {
 	run.Dispatch("gpifPercussionPlaceholder:property.Name", gpifPercussionPlaceholder([]gpifProperty{
 		{Name: "TransposedPitch", Pitch: &gpifPitch{Step: "C", Octave: -1, Accidental: ptrTo("")}},
 	}), false)
-	for _, kind := range []string{"natural harmonic", "sounding transposition", "absolute note", "percussion"} {
+	for _, kind := range []string{"natural harmonic", "matched harmonic", "fractional harmonic", "sounding transposition", "absolute note", "percussion"} {
 		s, want, _ := accidentalContextSong(t, kind)
 		note := &s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
 		data, report := assertConsumerLossPolicy(t, s, want)
 		run.Report("M09-PITCH-CONTEXT", reportCodes(report), want)
 		run.Wire("gpifProperty.Pitch", strings.Contains(string(readCurveGPIF(t, data)), "TransposedPitch"), kind != "percussion")
-		run.Field("Note.AccidentalMode", note.AccidentalMode, NoteAccidentalNatural)
+		expectedMode := NoteAccidentalNatural
+		if kind == "matched harmonic" || kind == "fractional harmonic" {
+			expectedMode = NoteAccidentalFlat
+		}
+		run.Field("Note.AccidentalMode", note.AccidentalMode, expectedMode)
 		if len(report.Entries) > 0 && report.Entries[len(report.Entries)-1].Location != (ScoreLocation{}) {
 			t.Fatalf("context loss location %#v", report)
 		}
@@ -248,6 +252,17 @@ func accidentalContextSong(t *testing.T, kind string) (*Song, []string, int) {
 	want := []string{"gp8.omit.note-accidental-context"}
 	consumerMIDI := 60
 	switch kind {
+	case "matched harmonic", "fractional harmonic":
+		s.Tracks[0].Staves[0].Strings[0].Value = 56
+		note.Value, note.AccidentalMode = 5, NoteAccidentalFlat
+		note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeNatural, Fret: ptrTo(int8(5))}
+		if kind == "fractional harmonic" {
+			s.Tracks[0].Staves[0].Strings[0].Value = 59
+			note.Value = 2
+			note.Effect.Harmonic.FretFloat = ptrTo(2.4)
+			note.Effect.Harmonic.Fret = ptrTo(int8(2))
+		}
+		want, consumerMIDI = []string{}, 61
 	case "natural harmonic":
 		fret := 12.0
 		note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeNatural, FretFloat: &fret}
@@ -272,12 +287,15 @@ func accidentalContextSong(t *testing.T, kind string) (*Song, []string, int) {
 }
 func TestAlphaTabPitchSpellingContexts(t *testing.T) {
 	requireAlphaTabConformance(t)
-	for _, kind := range []string{"natural harmonic", "sounding transposition", "absolute note", "percussion"} {
+	for _, kind := range []string{"natural harmonic", "matched harmonic", "fractional harmonic", "sounding transposition", "absolute note", "percussion"} {
 		song, codes, midi := accidentalContextSong(t, kind)
 		data, _ := assertConsumerLossPolicy(t, song, codes)
 		var facts []accidentalFact
 		readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, data), &facts)
 		wantMode := 2
+		if kind == "matched harmonic" || kind == "fractional harmonic" {
+			wantMode = 5
+		}
 		if kind == "percussion" {
 			wantMode = 0
 		}

@@ -815,28 +815,41 @@ func simplifyCurvePoints(points []BendPoint, exactOffsets bool) []BendPoint {
 		}
 		result = append(result, point)
 	}
-	for index := 1; index+1 < len(result); {
-		left := result[index-1]
+	if len(result) < 3 {
+		return result
+	}
+	kept := 1
+	for index := 1; index+1 < len(result); index++ {
+		left := result[kept-1]
 		middle := result[index]
 		right := result[index+1]
-		leftOffset := curvePointOffset(left, exactOffsets)
-		middleOffset := curvePointOffset(middle, exactOffsets)
-		rightOffset := curvePointOffset(right, exactOffsets)
+		leftOffset, middleOffset, rightOffset := curveOffsets(left, middle, right, exactOffsets)
 		leftSpan := rightOffset - leftOffset
 		if !middle.Vibrato && leftSpan > 0 && float64(int(middle.Value)-int(left.Value))*leftSpan == float64(int(right.Value)-int(left.Value))*(middleOffset-leftOffset) {
-			result = append(result[:index], result[index+1:]...)
 			continue
 		}
-		index++
+		result[kept] = middle
+		kept++
 	}
-	return result
+	result[kept] = result[len(result)-1]
+	clear(result[kept+1:])
+	return result[:kept+1]
 }
 
-func curvePointOffset(point BendPoint, exact bool) float64 {
-	if exact {
-		return resolvedBendOffset(point)
+// Use integer coordinates for legacy curves. Converting thirds to
+// percentages before comparing slopes can break a straight ramp. Switch
+// grids only when all three offsets round-trip exactly, including edits.
+func curveOffsets(a, b, c BendPoint, exact bool) (float64, float64, float64) {
+	if !exact || a.ExactOffset == nil && b.ExactOffset == nil && c.ExactOffset == nil {
+		return float64(a.Position), float64(b.Position), float64(c.Position)
 	}
-	return float64(point.Position)
+	x, y, z := resolvedBendOffset(a), resolvedBendOffset(b), resolvedBendOffset(c)
+	const ticks = float64(GPBendPosition)
+	i, j, k := math.Round(x*ticks/100), math.Round(y*ticks/100), math.Round(z*ticks/100)
+	if i*100/ticks == x && j*100/ticks == y && k*100/ticks == z {
+		return i, j, k
+	}
+	return x, y, z
 }
 
 func gpifBendOffset(value *string) (float64, bool) {

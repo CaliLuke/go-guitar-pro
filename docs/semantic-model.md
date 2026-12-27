@@ -896,6 +896,12 @@ unequal middle values, point vibrato, and summary fields. Strict export rejects
 each unapproved change. Parse diagnostics check GPIF curve numbers before they
 enter narrow legacy fields.
 
+For repeated GP3–5 bends that exceed the available controls, GP8 export
+uses the first and last occurrence of the peak when reached on the initial
+rise, and the first arrival at the final pitch. A later, higher rise can
+retain its endpoints. The writer reports
+this simplification as `gp8.normalize.bend-curve`.
+
 GPIF consumers interpret some monotonic whammy controls as one standard
 gesture. Export reports normalization when that interpretation removes an
 interior hold or changes a noncollinear intermediate rate. The report is based
@@ -1237,9 +1243,11 @@ to zero. GP8 writes octave, tone, fret, MIDI and both native pitch records
 from the same note value.
 
 GP8 reports `gp8.omit.note-accidental-context` for an authored mode on percussion,
-natural harmonics and staves with omitted sounding transposition. Strict export
-rejects that omission unless the export policy explicitly allows it. Harmonic pitch and octave metadata remain
-separate fields with their existing omission reports.
+staves with omitted sounding transposition, and natural harmonics without a
+matching fret. Strict export rejects this omission unless the export policy
+explicitly allows it. A natural harmonic uses the spelling of the fretted
+pitch when its exact touch position matches the fret or the legacy fractional
+node. Harmonic pitch and octave metadata retain their own omission reports.
 
 GPIF import reports `GPIF.Note.Pitch.Context` when context prevents supported
 spelling interpretation. A negative derived fret in numbered notation imports as
@@ -1383,6 +1391,9 @@ is independent. `HideDynamics`, `DisplayTuning`, `ChordDiagramsOnTop` and
 tuning pitches, chord definitions or legacy per-track display fields.
 GP5 exports use each unanimous track preference when the corresponding
 global setting is absent. An explicit score setting takes precedence.
+Only pitched tracks vote on tuning display when present. With inline diagrams
+disabled and mixed GP5 chord lists, a hidden list supplies the default for
+unset chord diagram visibility. An explicit chord setting takes precedence.
 
 The single-track and multi-track name visibility fields remain independent from
 their name-system modes. False visibility takes precedence over the mode in the

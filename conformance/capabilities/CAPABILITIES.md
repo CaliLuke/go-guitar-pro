@@ -37,13 +37,13 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Chord diagrams, barres and fingering | 35 | 350 | 7 | 3 | 1 |
 | Authored note duration percentage | 6 | 379 | 6 | 3 | 1 |
 | Pan and balance automation events | 2 | 383 | 2 | 3 | 1 |
+| Chord name, diagram and fingering visibility | 4 | 380 | 1 | 3 | 1 |
 | Alternate endings | 16 | 369 | 0 | 3 | 1 |
 | Authored timer marks | 5 | 380 | 0 | 3 | 1 |
 | Beam grouping, direction and stem overrides | 211 | 174 | 0 | 3 | 1 |
 | Beat barre fret and shape | 2 | 383 | 0 | 3 | 1 |
 | Beat octave shifts | 10 | 375 | 0 | 3 | 1 |
 | Brush and arpeggio timing | 21 | 364 | 0 | 3 | 1 |
-| Chord name, diagram and fingering visibility | 4 | 381 | 0 | 3 | 1 |
 | Common and per-staff capo | 3 | 382 | 0 | 3 | 1 |
 | Common-time and cut-time notation | 0 | 385 | 0 | 3 | 1 |
 | Concert and display transposition | 350 | 35 | 0 | 3 | 1 |

@@ -247,7 +247,7 @@ func (builder *gp8Builder) addGraceGroups(trackIndex int, staffStrings []GuitarS
 	return ids, nil
 }
 
-func (builder *gp8Builder) addBeat(trackIndex int, staffStrings []GuitarString, beat *Beat) (string, error) {
+func (builder *gp8Builder) addBeat(trackIndex, staffIndex int, staffStrings []GuitarString, beat *Beat) (string, error) {
 	rhythmID, err := builder.addRhythm(beat.Duration)
 	if err != nil {
 		return "", err
@@ -309,7 +309,7 @@ func (builder *gp8Builder) addBeat(trackIndex int, staffStrings []GuitarString, 
 		)
 	}
 	if beat.Effect.Chord != nil {
-		result.Chord = builder.chordIDs[trackIndex][chordKey(beat.Effect.Chord, staffStrings)]
+		result.Chord = builder.chordIDs[trackIndex][staffIndex][beat.Effect.Chord]
 	}
 	if fade := gp8BeatFadeValue(beat.Effect); fade != "" {
 		result.Fadding = fade
@@ -456,20 +456,13 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 
 	articulation := 0
 	result := gpifNote{Ornament: gp8NoteOrnament(note.Ornament), ID: noteID, InstrumentArticulation: &articulation, Properties: gpifProperties{Properties: properties}}
-	result.Properties.Properties = append(result.Properties.Properties, gp8ConvertBend(note.Effect.Bend).properties...)
+	result.Properties.Properties = append(result.Properties.Properties, builder.convertBend(note.Effect.Bend).properties...)
 	if note.Effect.Harmonic != nil {
 		harmonicType := gp8HarmonicType(note.Effect.Harmonic.Kind)
 		if harmonicType != "" {
 			result.Properties.Properties = append(result.Properties.Properties, gpifProperty{Name: "HarmonicType", HType: &harmonicType})
 		}
-		var harmonicFret *float64
-		if note.Effect.Harmonic.FretFloat != nil {
-			harmonicFret = note.Effect.Harmonic.FretFloat
-		} else if note.Effect.Harmonic.Fret != nil {
-			value := float64(*note.Effect.Harmonic.Fret)
-			harmonicFret = &value
-		}
-		if harmonicFret != nil {
+		if harmonicFret := note.Effect.Harmonic.exactFret(); harmonicFret != nil {
 			value := strconv.FormatFloat(*harmonicFret, 'f', -1, 64)
 			result.Properties.Properties = append(result.Properties.Properties, gpifProperty{Name: "HarmonicFret", HFret: &value})
 		}

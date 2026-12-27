@@ -181,6 +181,7 @@ func runConformanceChordDefinitions(run *conformanceRun) {
 		t.Fatalf("wire chord children = %d details = %d, want marker only", wire.chordChildCount, wire.chordDetailCount)
 	}
 	run.Wire("gpifBeat.Chord", extractGPIFLeafText(t, data)["GPIF/Beats/Beat/Chord"], "01")
+	run.Wire("gpifBeat.Chord", bytes.Count(readCurveGPIF(t, data), []byte("<Chord><![CDATA[")), 2)
 
 	sourceGPIF := strings.Replace(conformanceChordScopedGPIF, `</Diagram></Item>`, `<Property name="ShowName" type="bool" value="false"/></Diagram></Item>`, 1)
 	sourceWire := decodeChordWire(t, []byte(sourceGPIF))
@@ -251,6 +252,13 @@ func runConformanceChordDefinitions(run *conformanceRun) {
 	if len(got.Omissions) != 0 || got.Root != nil || got.Bass != nil || got.Kind != nil || got.Show != nil {
 		t.Fatalf("round-trip kept omitted chord details: %#v", got)
 	}
+	nested := parseTestFixture(t, "testdata/gp4/Chords.gp4")
+	reopened, parseErr := Parse(mustStringNumberExport(t, nested))
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	barres := reopened.Tracks[0].Measures[7].Voices[0].Beats[0].Effect.Chord.Barres
+	run.Preserved("Barre.Fret", []int8{barres[0].Fret, barres[1].Fret, barres[2].Fret}, []int8{1, 2, 3})
 }
 
 func TestConformanceChordDefaultsAndLength(t *testing.T) {
@@ -820,7 +828,7 @@ func TestAlphaTabLegacyBarrePositions(t *testing.T) {
 	t.Fatal("missing GP4 chord")
 }
 
-func TestAlphaTabGP3ChordPositions(t *testing.T) {
+func TestAlphaTabLegacyChordPositions(t *testing.T) {
 	requireAlphaTabConformance(t)
 	for _, tc := range []struct {
 		path      string
@@ -829,6 +837,8 @@ func TestAlphaTabGP3ChordPositions(t *testing.T) {
 	}{
 		{"testdata/gp3/mix-table-events.gp3", 3, 0, nil},
 		{"testdata/gp3/Chords.gp3", 1, 1, []int{5}},
+		// AlphaTab ignores the native Ring token for fret 3.
+		{"testdata/gp4/Chords.gp4", 7, 0, []int{1, 2}},
 	} {
 		song := parseTestFixture(t, tc.path)
 		var facts []conformanceAlphaTabChordDiagramFact
@@ -837,7 +847,7 @@ func TestAlphaTabGP3ChordPositions(t *testing.T) {
 			return f.Track == 0 && f.Bar == tc.bar && f.Beat == tc.beat && f.Voice == 0
 		})
 		if index < 0 || !slices.Equal(facts[index].BarreFrets, tc.frets) || tc.frets == nil && (facts[index].Name != "C" || !slices.Equal(facts[index].Strings, []int{-1, -1, -1, -1, -1, -1})) {
-			t.Errorf("%s: GP3 chord positions not preserved", tc.path)
+			t.Errorf("%s: legacy chord positions not preserved", tc.path)
 		}
 	}
 }

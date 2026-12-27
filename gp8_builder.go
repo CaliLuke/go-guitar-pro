@@ -11,27 +11,13 @@ import (
 	"strings"
 )
 
-// A shared chord without explicit strings takes its width from each staff.
-type gp8ChordKey struct {
-	chord *Chord
-	width int
-}
-
-func chordKey(chord *Chord, staffStrings []GuitarString) gp8ChordKey {
-	width := len(chord.Strings)
-	if width == 0 {
-		width = len(staffStrings)
-	}
-	return gp8ChordKey{chord, width}
-}
-
 type gp8Builder struct {
 	song               *Song
 	style              *ScoreStyle
 	options            GP8ExportOptions
 	doc                gpifDocument
 	rhythmIDs          map[Duration]string
-	chordIDs           []map[gp8ChordKey]string
+	chordIDs           [][]map[*Chord]string
 	articulationIDs    []map[int16]int
 	percussionElements [][]gpifElement
 	spellingStaff      *Staff
@@ -49,7 +35,7 @@ func buildGP8DocumentWithReport(song *Song, options GP8ExportOptions, report *Ex
 		style:              gp8ScoreStyle(song),
 		options:            options,
 		rhythmIDs:          make(map[Duration]string),
-		chordIDs:           make([]map[gp8ChordKey]string, len(song.Tracks)),
+		chordIDs:           make([][]map[*Chord]string, len(song.Tracks)),
 		articulationIDs:    make([]map[int16]int, len(song.Tracks)),
 		percussionElements: make([][]gpifElement, len(song.Tracks)),
 		report:             report,
@@ -265,24 +251,6 @@ func gp8LegacyTempo(tempo int16, conflict bool) (float64, bool, error) {
 
 func (builder *gp8Builder) prepareTrack(trackIndex int) {
 	track := &builder.song.Tracks[trackIndex]
-	chords := make(map[gp8ChordKey]string)
-	for _, staff := range gp8ExportStaves(track) {
-		for measureIndex := range staff.Measures {
-			for voiceIndex := range staff.Measures[measureIndex].Voices {
-				for beatIndex := range staff.Measures[measureIndex].Voices[voiceIndex].Beats {
-					chord := staff.Measures[measureIndex].Voices[voiceIndex].Beats[beatIndex].Effect.Chord
-					if chord != nil {
-						key := chordKey(chord, staff.Strings)
-						if _, exists := chords[key]; !exists {
-							chords[key] = strconv.Itoa(len(chords))
-						}
-					}
-				}
-			}
-		}
-	}
-	builder.chordIDs[trackIndex] = chords
-
 	articulationIDs := make(map[int16]int)
 	if track.PercussionTrack {
 		elements := gp8PercussionElements(track, builder.options)
@@ -483,6 +451,7 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 		}
 	}
 	result.Staves.Staff = make([]gpifStaff, len(staves))
+	builder.chordIDs[trackIndex] = make([]map[*Chord]string, len(staves))
 	for staffIndex := range staves {
 		staff := &staves[staffIndex]
 		buildGP8PartialCapo(&result.Staves.Staff[staffIndex], staff)
@@ -501,14 +470,7 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 				gpifStaffProperty{Name: "Tuning", Pitches: strings.Join(pitches, " "), Label: &staff.TuningName},
 			)
 		}
-	}
-	if len(builder.chordIDs[trackIndex]) > 0 {
-		items := make([]gpifItem, 0, len(builder.chordIDs[trackIndex]))
-		for key, id := range builder.chordIDs[trackIndex] {
-			items = append(items, gp8ChordItem(id, key.chord, key.width))
-		}
-		slices.SortFunc(items, func(a, b gpifItem) int { return cmp.Compare(a.ID, b.ID) })
-		result.Properties = append(result.Properties, gpifStaffProperty{Name: "DiagramCollection", Items: &gpifItems{Items: items}})
+		builder.chordIDs[trackIndex][staffIndex] = builder.buildStaffChords(track, staff, &result.Staves.Staff[staffIndex])
 	}
 
 	if track.PercussionTrack {
@@ -624,6 +586,48 @@ func gp8ChannelStripParameters(channel MidiChannel) string {
 	return strings.Join(values, " ")
 }
 
+// Native Guitar Pro resolves each beat's chord ID in the owning staff.
+// Assign IDs in encounter order so shared chords appear once per staff.
+func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *gpifStaff) map[*Chord]string {
+	ids := make(map[*Chord]string)
+	var items []gpifItem
+	for mi := range staff.Measures {
+		for _, voice := range staff.Measures[mi].Voices {
+			for bi := range voice.Beats {
+				chord := voice.Beats[bi].Effect.Chord
+				if chord == nil {
+					continue
+				}
+				if _, exists := ids[chord]; exists {
+					continue
+				}
+				id := strconv.Itoa(len(items))
+				ids[chord] = id
+				width := len(chord.Strings)
+				if width == 0 {
+					width = len(staff.Strings)
+				}
+				// GP5 can suppress the chord list for individual tracks. When
+				// inline diagrams are off, the GPIF diagram flag controls only
+				// that list. Keep explicit score and chord edits authoritative.
+				if builder.song.Version.Number[0] == 5 && builder.style.ChordDiagramsOnTop == nil &&
+					builder.style.ChordDiagramsInScore != nil && !*builder.style.ChordDiagramsInScore &&
+					!track.Settings.DiagramList && chord.ShowDiagram == nil {
+					local := *chord
+					hidden := false
+					local.ShowDiagram = &hidden
+					chord = &local
+				}
+				items = append(items, gp8ChordItem(id, chord, width))
+			}
+		}
+	}
+	if len(items) > 0 {
+		target.Properties = append(target.Properties, gpifStaffProperty{Name: "DiagramCollection", Items: &gpifItems{Items: items}})
+	}
+	return ids
+}
+
 func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 	// A name-only GPIF item has no diagram. Creating one would add muted
 	// strings and a first fret that the author never selected.
@@ -660,6 +664,32 @@ func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 	return gpifItem{ID: id, Name: chord.Name, Diagram: diagram, Chord: &struct{}{}}
 }
 
+// Consumers infer barre order from the first position of each finger/fret
+// group. Reorder the barre contacts and leave the other positions in place.
+func orderBarrePositions(chord *Chord, positions []gpifDiagramPosition) {
+	rank := func(p gpifDiagramPosition) int {
+		stringNumber := len(chord.Strings) - *p.String
+		for i, b := range chord.Barres {
+			if int(b.Start) <= stringNumber && stringNumber <= int(b.End) && b.Fret == chord.Strings[stringNumber-1] {
+				return i
+			}
+		}
+		return len(chord.Barres)
+	}
+	var slots []int
+	var contacts []gpifDiagramPosition
+	for i, p := range positions {
+		if rank(p) < len(chord.Barres) {
+			slots = append(slots, i)
+			contacts = append(contacts, p)
+		}
+	}
+	slices.SortStableFunc(contacts, func(a, b gpifDiagramPosition) int { return cmp.Compare(rank(a), rank(b)) })
+	for i, slot := range slots {
+		positions[slot] = contacts[i]
+	}
+}
+
 func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
 	if chord.Fingerings != nil {
 		if validateGP8FingerPositions(chord) != nil || validateGP8FingerRanges(chord, false) != nil {
@@ -680,6 +710,9 @@ func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
 				Finger: gp8ChordFingerToken(finger),
 				String: &wireString,
 			})
+		}
+		if len(chord.Barres) > 1 {
+			orderBarrePositions(chord, positions)
 		}
 		return positions
 	}
@@ -812,7 +845,7 @@ func (builder *gp8Builder) buildScoreGraph() error {
 						}
 						builder.reportLegatoConsumerLimit(staff, location, len(graceIDs) > 0)
 						beatIDs = append(beatIDs, graceIDs...)
-						beatID, err := builder.addBeat(trackIndex, staff.Strings, &voice.Beats[beatIndex])
+						beatID, err := builder.addBeat(trackIndex, staffIndex, staff.Strings, &voice.Beats[beatIndex])
 						if err != nil {
 							return fmt.Errorf("track %d staff %d measure %d voice %d beat %d: %w", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, err)
 						}
@@ -963,7 +996,7 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 		builder.addReport("gp8.omit.right-hand-fingering", "note-and-beat-semantics", ExportDispositionOmitted, location, "GPIF has no note-fingering spelling for an authored open/no-finger value")
 	}
 	if bend := note.Effect.Bend; bend != nil {
-		conversion := gp8ConvertBend(bend)
+		conversion := builder.convertBend(bend)
 		builder.reportCurveConversion(bend, conversion.omitted, conversion.normalized, location, curveReportSpec{
 			omittedCode: "gp8.omit.bend-curve", normalizedCode: "gp8.normalize.bend-curve",
 			summaryCode: "gp8.omit.bend-summary", vibratoCode: "gp8.omit.bend-point-vibrato", name: "bend",
@@ -1052,7 +1085,11 @@ func (builder *gp8Builder) reportCurveConversion(effect *BendEffect, omitted, no
 		builder.addReport(spec.omittedCode, "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer supports "+spec.name+" curves with two through four non-collinear points")
 	}
 	if normalized {
-		builder.addReport(spec.normalizedCode, "note-and-beat-semantics", ExportDispositionNormalized, location, "GPIF uses shared middle values and implicit holds for the "+spec.name+" curve")
+		reason := "GPIF uses shared middle values and implicit holds for the " + spec.name + " curve"
+		if spec.name == "bend" && len(effect.Points) > 4 {
+			reason = "GP8 reduces the authored bend to a single gesture and may lose intermediate changes"
+		}
+		builder.addReport(spec.normalizedCode, "note-and-beat-semantics", ExportDispositionNormalized, location, reason)
 	}
 	if effect.Kind != BendTypeNone || effect.Value != 0 {
 		builder.addReport(spec.summaryCode, "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer derives the "+spec.name+" from points and omits the summary fields")

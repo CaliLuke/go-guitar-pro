@@ -124,6 +124,17 @@ type HarmonicEffect struct {
 	Kind      HarmonicType
 }
 
+func (h *HarmonicEffect) exactFret() *float64 {
+	if h.FretFloat != nil {
+		return h.FretFloat
+	}
+	if h.Fret != nil {
+		v := float64(*h.Fret)
+		return &v
+	}
+	return nil
+}
+
 // TremoloPickingEffect represents a tremolo picking effect.
 type TremoloPickingEffect struct {
 	// Duration is the authored note-value subdivision and remains the rate
@@ -509,23 +520,30 @@ func (s *Song) currentTrackOrZero() int {
 }
 
 func legacyHarmonicFret(delta int) float64 {
+	if fret, ok := mappedHarmonicFret(delta); ok {
+		return fret
+	}
+	return 12
+}
+
+func mappedHarmonicFret(delta int) (float64, bool) {
 	switch delta {
 	case 2:
-		return 2.4
+		return 2.4, true
 	case 3:
-		return 3.2
+		return 3.2, true
 	case 8:
-		return 8.2
+		return 8.2, true
 	case 10:
-		return 9.6
+		return 9.6, true
 	case 14, 15:
-		return 14.7
+		return 14.7, true
 	case 21, 22:
-		return 21.7
+		return 21.7, true
 	case 4, 5, 7, 9, 12, 16, 17, 19, 24:
-		return float64(delta)
+		return float64(delta), true
 	default:
-		return 12
+		return 0, false
 	}
 }
 

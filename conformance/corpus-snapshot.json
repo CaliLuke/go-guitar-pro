@@ -8982,14 +8982,6 @@
           "locationsSha256": "5d7d3e95f0f70ef7f882510296c167f40779e1c70fc1e3c18b9467f39f26c887"
         },
         {
-          "code": "GPIF.Note.Pitch.Context",
-          "kind": "unsupported-feature",
-          "count": 1,
-          "sourcePath": "/GPIF/Notes/Note[@id=\"16\"]/Properties",
-          "objectId": "16",
-          "locationsSha256": "ae41743df3284494e87b94f88fdf463631588415a6d8d8443b844e4056c2fdcf"
-        },
-        {
           "code": "GPIF.Staff.Property.Unknown",
           "kind": "unknown-syntax",
           "count": 3,
@@ -10227,14 +10219,6 @@
           "sourcePath": "/GPIF/Beats/Beat[@id=\"0\"]/Properties/Property[@name=\"PrimaryPickupVolume\"]",
           "objectId": "0",
           "locationsSha256": "1e343c807cbd57af3116b2ca95a380d3b220ac2b8c4df18707edbb82ad74d437"
-        },
-        {
-          "code": "GPIF.Note.Pitch.Context",
-          "kind": "unsupported-feature",
-          "count": 1,
-          "sourcePath": "/GPIF/Notes/Note[@id=\"0\"]/Properties",
-          "objectId": "0",
-          "locationsSha256": "6a3f906b708a6c9aaa0f6650b827700013ab7810820235248ce2a7528cd4c744"
         },
         {
           "code": "GPIF.Staff.Property.Unknown",
@@ -11813,14 +11797,6 @@
           "sourcePath": "/GPIF/Beats/Beat[@id=\"239\"]/XProperties/XProperty[0]/@id",
           "objectId": "239",
           "locationsSha256": "965bc20b00671c988dd9bc62f789471672808420887194700a2296689f004a2d"
-        },
-        {
-          "code": "GPIF.Note.Pitch.Context",
-          "kind": "unsupported-feature",
-          "count": 8,
-          "sourcePath": "/GPIF/Notes/Note[@id=\"205\"]/Properties",
-          "objectId": "205",
-          "locationsSha256": "aa83bb76c7204b676f6ef79fd69f3321d6d082567bf668a92aed0da4d073841d"
         },
         {
           "code": "GPIF.Note.Property.BendNumber.Quantized",

@@ -107,7 +107,9 @@ func runConformanceBendControlRoles(run *conformanceRun) {
 		run.Field("BendPoint.ExactOffset", conformanceRoleOffsets(got.Effect.Bend.Points), []float64{0, 50, 50, 35})
 		run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(conformanceOwnedBendWire(t, data, 0, 47, 0, 0, 0)), []string{"0", "50", "50", "35"})
 	}
+	runLegacyRepeatedBends(run)
 }
+
 func conformanceRoleSong(t *testing.T, values [4]int8) *Song {
 	t.Helper()
 	song := conformanceCurveSong(t)
@@ -212,6 +214,66 @@ func conformanceOwnedBendWire(t *testing.T, data []byte, track, bar, voice, beat
 	t.Fatal("missing owned bend wire")
 	return nil
 }
+func runLegacyRepeatedBends(run *conformanceRun) {
+	t := run.t
+	early := parseTestFixture(t, "testdata/gp4/bends.gp4")
+	peak := conformanceOwnedBendWire(t, mustStringNumberExport(t, early), 0, 1, 0, 0, 0)
+	run.Wire("gpifProperty.Float", peak["BendMiddleValue"], "300.000000")
+	run.Wire("gpifProperty.Float", peak["BendDestinationOffset"], "75")
+	song := parseTestFixture(t, "testdata/gp5/canon.gp5")
+	data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var allowed []string
+	for _, code := range reportCodes(report) {
+		if code != "gp8.normalize.bend-curve" {
+			allowed = append(allowed, code)
+		}
+	}
+	strict, _, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true, AllowedCodes: allowed}})
+	if err == nil || len(strict) != 0 {
+		t.Fatal("strict export accepted unapproved bend simplification")
+	}
+	wire := conformanceOwnedBendWire(t, data, 0, 90, 0, 0, 0)
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(wire), []string{"0", "5", "100", "5"})
+	run.Wire("gpifProperty.Float", wire["BendMiddleValue"], "100.000000")
+	wire = conformanceOwnedBendWire(t, data, 5, 189, 0, 0, 0)
+	run.Wire("gpifProperty.Float", wire["BendDestinationValue"], "150.000000")
+	run.Report("M12-BEND-CONTROL-ROLES", hasExportCode(report, "gp8.omit.bend-curve"), false)
+}
+
+func TestAlphaTabLegacyRepeatedBends(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp3/bends.gp3", "testdata/gp4/bends.gp4", "testdata/gp5/bends.gp5"} {
+		var peaks []curveGraceFact
+		readAlphaTabOracleFacts(t, "--curve-grace", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &peaks)
+		idx := slices.IndexFunc(peaks, func(f curveGraceFact) bool { return f.Bar == 1 && f.Beat == 0 && f.Note == 0 })
+		if idx < 0 || !slices.Equal(peaks[idx].Bend, []retainedBendControl{{0, 0}, {5, 12}, {5, 12}, {45, 6}}) {
+			t.Errorf("%s lost overshoot", path)
+		}
+	}
+	song := parseTestFixture(t, "testdata/gp5/canon.gp5")
+	var output []curveGraceFact
+	readAlphaTabOracleFacts(t, "--curve-grace", writeConformanceFixture(t, mustStringNumberExport(t, song)), &output)
+	for _, tc := range []struct {
+		track, bar int
+		want       []retainedBendControl
+	}{
+		{0, 90, []retainedBendControl{{0, 0}, {3, 4}}},
+		{0, 117, []retainedBendControl{{0, 0}, {17, 4}, {49, 4}, {8, 0}}},
+		{3, 117, []retainedBendControl{{0, 0}, {10, 2}}},
+		{5, 189, []retainedBendControl{{0, 0}, {60, 6}}},
+	} {
+		index := slices.IndexFunc(output, func(f curveGraceFact) bool {
+			return f.Track == tc.track && f.Bar == tc.bar && f.Voice == 0 && f.Beat == 0 && f.Note == 0
+		})
+		if index < 0 || !slices.Equal(output[index].Bend, tc.want) {
+			t.Errorf("track %d bar %d missing native bend controls %v", tc.track, tc.bar, tc.want)
+		}
+	}
+}
+
 func TestAlphaTabBendControlRoles(t *testing.T) {
 	for _, values := range [][4]int8{{0, 2, 2, 0}, {4, 4, 4, 4}, {0, 0, 0, 0}} {
 		data, _, err := ExportWithReport(conformanceRoleSong(t, values), ExportFormatGP8, ExportOptions{})
@@ -316,10 +378,18 @@ func TestAlphaTabBendReleaseBeforeHold(t *testing.T) {
 
 func TestAlphaTabDelayedBend(t *testing.T) {
 	requireAlphaTabConformance(t)
+	grid := make([]BendPoint, 13)
+	binaryGrid := make([]BendPoint, len(grid))
+	for i := range grid {
+		binaryGrid[i] = importedBendPoint(float64(i)*100/60, int8(i), false)
+		grid[i] = BendPoint{Position: uint8(i), Value: int8(i)}
+	}
 	for _, tc := range []struct {
 		points []BendPoint
 		want   []retainedBendControl
 	}{
+		{grid, []retainedBendControl{{0, 0}, {60, 12}}},
+		{binaryGrid, []retainedBendControl{{0, 0}, {12, 12}}},
 		{[]BendPoint{{}, {Position: 3}, {Position: 9, Value: 2}, {Position: 12, Value: 2}}, []retainedBendControl{{15, 0}, {45, 2}}},
 		{[]BendPoint{{Value: 4}, {Position: 3, Value: 4}, {Position: 9}, {Position: 12}}, []retainedBendControl{{15, 4}, {45, 0}}},
 		{[]BendPoint{{}, {Position: 2}, {Position: 4, Value: 2}, {Position: 6, Value: 2}, {Position: 9}, {Position: 12}}, []retainedBendControl{{10, 0}, {20, 2}, {30, 2}, {45, 0}}},
