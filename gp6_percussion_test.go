@@ -36,8 +36,12 @@ func TestGP6PercussionElementVariations(t *testing.T) {
 
 func TestAlphaTabGP6PercussionElementVariations(t *testing.T) {
 	requireAlphaTabConformance(t)
-	source := "testdata/gp6/percussion-elements.gpx"
-	song := parseTestFixture(t, source)
+	checkGP6KitExport(t, parseTestFixture(t, "testdata/gp6/percussion-elements.gpx"))
+	checkGP6KitExport(t, tableOnlyGP6Kit(t))
+}
+
+func checkGP6KitExport(t *testing.T, song *Song) {
+	t.Helper()
 	data, err := Export(song, ExportFormatGP8)
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +103,11 @@ func runConformanceGP6Percussion(run *conformanceRun) {
 	song, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
+	}
+	kit := tableOnlyGP6Kit(t)
+	run.Wire("gpifGeneralMidi.Table", kit.Tracks[0].PercussionTrack, true)
+	if got := kit.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]; !got.HasPercussionArticulation || got.Value != 36 {
+		t.Fatalf("GeneralMidi percussion lost the kick on channel 2: %+v", got)
 	}
 	for element := range 17 {
 		variations := gp6ExpectedArticulations[element*3 : element*3+3]
@@ -198,4 +207,45 @@ func TestGP6PercussionGraceAndAuthority(t *testing.T) {
 	if err != nil || converted.PercussionArticulation != explicit {
 		t.Fatalf("explicit articulation lost authority: %+v, %v", converted, err)
 	}
+}
+
+func tableOnlyGP6Kit(t *testing.T) *Song {
+	t.Helper()
+	source, err := os.ReadFile("testdata/gp6/percussion-elements.gpx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Isolate GeneralMidi/@table from the other two detection signals. Keep
+	// byte lengths unchanged so the original GPX directory stays valid.
+	routed := strings.NewReplacer(`ref="drmkt"`, `ref="other"`, "Channel>9<", "Channel>2<").Replace(string(source))
+	kit, err := Parse([]byte(routed))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(routed, "<PrimaryChannel>2</PrimaryChannel>") || strings.Contains(routed, `ref="drmkt"`) {
+		t.Fatal("did not isolate percussion table")
+	}
+	if got := kit.Channels[kit.Tracks[0].ChannelIndex].Channel; got != DefaultPercussionChannel {
+		t.Fatalf("expected dedicated playback channel for table-only percussion, got %d", got)
+	}
+	return kit
+}
+
+func TestGP6UnknownMIDITable(t *testing.T) {
+	source, err := os.ReadFile("testdata/gp6/percussion-elements.gpx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	unknown := strings.Replace(string(source), `table="Percussion"`, `table="FutureKit9"`, 1)
+	parsed, err := ParseWithOptions([]byte(unknown), ParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range parsed.Diagnostics {
+		if d.Code == "GPIF.Track.GeneralMidi.Table.Unknown" && d.Kind == ParseDiagnosticUnknownSyntax && d.ObjectID == "0" && strings.HasSuffix(d.SourcePath, "/GeneralMidi/@table") {
+			return
+		}
+	}
+	t.Fatal("missing diagnostic for an unrecognized MIDI table", parsed.Diagnostics)
 }

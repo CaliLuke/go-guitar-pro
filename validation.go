@@ -335,12 +335,8 @@ func ValidateSong(song *Song) []ScoreDiagnostic {
 			add("score.tempo-automation.value", ScoreDiagnosticValue, ScoreLocation{}, "tempo automation %d has bar %d position %v tempo %v", index, automation.Bar, automation.Position, automation.Tempo)
 		}
 	}
-	validatePanAutomations(song, &diagnostics)
-	for index, automation := range song.VolumeAutomations {
-		if automation.Track < 0 || automation.Track >= len(song.Tracks) || automation.Bar < 0 || automation.Bar >= len(song.MeasureHeaders) || math.IsNaN(automation.Position) || math.IsInf(automation.Position, 0) || automation.Position < 0 || automation.Position > 1 || math.IsNaN(automation.Value) || math.IsInf(automation.Value, 0) || automation.Value < 0 || automation.Value > 1 {
-			add("score.volume-automation.value", ScoreDiagnosticValue, ScoreLocation{Track: automation.Track, Measure: automation.Bar}, "volume automation %d has track %d bar %d position %v value %v", index, automation.Track, automation.Bar, automation.Position, automation.Value)
-		}
-	}
+	validateMixAutomations(song, song.PanAutomations, "pan", &diagnostics)
+	validateMixAutomations(song, song.VolumeAutomations, "volume", &diagnostics)
 	return diagnostics
 }
 
@@ -785,5 +781,24 @@ func validateSoundingPitches(staff *Staff, note *Note, location ScoreLocation, d
 			continue
 		}
 		check(&Note{String: note.String, Value: grace.resolvedFret()}, "grace", i)
+	}
+}
+
+func mixPointInRange(position, value float64) bool {
+	return position >= 0 && position <= 1 && value >= 0 && value <= 1
+}
+
+func validateMixAutomations[T PanAutomation | VolumeAutomation](song *Song, events []T, kind string, diagnostics *[]ScoreDiagnostic) {
+	previous := make(map[int]VolumeAutomation)
+	for i, item := range events {
+		a := VolumeAutomation(item)
+		location := ScoreLocation{Track: a.Track, Measure: a.Bar}
+		if a.Track < 0 || a.Track >= len(song.Tracks) || a.Bar < 0 || a.Bar >= len(song.MeasureHeaders) || !mixPointInRange(a.Position, a.Value) {
+			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score." + kind + "-automation.value", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("%s automation %d has track %d bar %d position %g value %g", kind, i, a.Track, a.Bar, a.Position, a.Value)})
+		}
+		if p, ok := previous[a.Track]; ok && (a.Bar < p.Bar || a.Bar == p.Bar && a.Position < p.Position) {
+			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score." + kind + "-automation.order", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("%s automation %d precedes its previous track event", kind, i)})
+		}
+		previous[a.Track] = a
 	}
 }

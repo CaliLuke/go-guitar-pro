@@ -278,7 +278,9 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 					}
 				}
 				if t.RSE != nil {
-					gpifApplyChannelStrip(t.RSE.ChannelStrip.Parameters, &ch)
+					if err := gpifApplyChannelStrip(t.RSE.ChannelStrip.Parameters, &ch); err != nil {
+						return nil, fmt.Errorf("track %q: %w", t.ID, err)
+					}
 					gpifAuditChannelStripAutomations(t.RSE.ChannelStrip.Automations.Automations, t.ID, context)
 					events := t.RSE.ChannelStrip.Automations.Automations
 					events = readMixOpening(events, "DSPParam_11", ch.Balance, &track.panOpening)

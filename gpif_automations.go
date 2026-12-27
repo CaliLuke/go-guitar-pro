@@ -235,20 +235,13 @@ func gpifAuditChannelStripAutomations(automations []gpifAutomation, trackID stri
 		path := fmt.Sprintf("/GPIF/Tracks/Track[@id=%q]/RSE/ChannelStrip/Automations/Automation[%d]", trackID, index)
 		switch automation.Type {
 		case "DSPParam_12":
-			value, err := strconv.ParseFloat(strings.TrimSpace(automation.Value.Text), 64)
-			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
-				context.add(diagnosticSource("GPIF.ChannelStrip.Automation.Volume.Value.Invalid", "score-core", ParseDiagnosticInvalidData), ParseDiagnostic{
-					SourcePath: path + "/Value", ObjectID: trackID,
-					Reason: fmt.Sprintf("volume automation value %q must be finite", automation.Value.Text),
-				})
-			} else if automation.Position < 0 || automation.Position > 1 || value < 0 || value > 1 {
-				context.add(diagnosticSource("GPIF.ChannelStrip.Automation.Volume.Range.Invalid", "score-core", ParseDiagnosticInvalidData), ParseDiagnostic{
-					SourcePath: path, ObjectID: trackID,
-					Reason: fmt.Sprintf("volume automation position %v and value %v must be within 0..1", automation.Position, value),
-				})
-			}
+			gpifAuditMixPoint(automation, path, trackID, context, "volume",
+				diagnosticSource("GPIF.ChannelStrip.Automation.Volume.Value.Invalid", "score-core", ParseDiagnosticInvalidData),
+				diagnosticSource("GPIF.ChannelStrip.Automation.Volume.Range.Invalid", "score-core", ParseDiagnosticInvalidData))
 		case "DSPParam_11":
-			gpifAuditPanAutomation(automation, path, trackID, context)
+			gpifAuditMixPoint(automation, path, trackID, context, "pan",
+				diagnosticSource("GPIF.ChannelStrip.Automation.Pan.Value.Invalid", "score-core", ParseDiagnosticInvalidData),
+				diagnosticSource("GPIF.ChannelStrip.Automation.Pan.Range.Invalid", "score-core", ParseDiagnosticInvalidData))
 		case "DSPParam_00", "DSPParam_01":
 			context.add(diagnosticSource("GPIF.ChannelStrip.Automation.Unsupported", "score-core", ParseDiagnosticUnsupportedFeature), ParseDiagnostic{
 				SourcePath: path + "/Type", ObjectID: trackID,
@@ -274,19 +267,20 @@ func gpifMIDIChannel(port, channel int) uint8 {
 	return uint8(value)
 }
 
-func gpifApplyChannelStrip(parameters string, channel *MidiChannel) {
+func gpifApplyChannelStrip(parameters string, channel *MidiChannel) error {
 	values := strings.Fields(parameters)
-	if len(values) <= 12 {
-		return
+	for i, destination := range []*int8{&channel.Balance, &channel.Volume} {
+		index := 11 + i
+		if index >= len(values) {
+			break
+		}
+		level, err := strconv.ParseFloat(values[index], 64)
+		if err != nil || !(level >= 0 && level <= 1) {
+			return fmt.Errorf("channel strip parameter %d must be a finite value in 0..1, got %q", index, values[index])
+		}
+		*destination = int8(math.Round(level * 127))
 	}
-	balance, balanceErr := strconv.ParseFloat(values[11], 64)
-	if balanceErr == nil {
-		channel.Balance = int8(math.Round(min(1, max(0, balance)) * 127))
-	}
-	volume, volumeErr := strconv.ParseFloat(values[12], 64)
-	if volumeErr == nil {
-		channel.Volume = int8(math.Round(min(1, max(0, volume)) * 127))
-	}
+	return nil
 }
 
 func gpifReadVolumeAutomations(
@@ -298,17 +292,23 @@ func gpifReadVolumeAutomations(
 		if automation.Type != "DSPParam_12" {
 			continue
 		}
-		value, err := strconv.ParseFloat(strings.TrimSpace(automation.Value.Text), 64)
-		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || automation.Position < 0 || automation.Position > 1 || value < 0 || value > 1 {
-			continue
+		if point, ok := gpifMixPoint(automation, trackIndex); ok {
+			song.VolumeAutomations = append(song.VolumeAutomations, point)
 		}
-		song.VolumeAutomations = append(song.VolumeAutomations, VolumeAutomation{
-			Track:    trackIndex,
-			Bar:      automation.Bar,
-			Position: automation.Position,
-			Value:    value,
-			Linear:   automation.Linear,
-		})
+	}
+}
+
+func gpifMixPoint(a gpifAutomation, track int) (VolumeAutomation, bool) {
+	value, err := strconv.ParseFloat(strings.TrimSpace(a.Value.Text), 64)
+	return VolumeAutomation{Track: track, Bar: a.Bar, Position: a.Position, Value: value, Linear: a.Linear}, err == nil && mixPointInRange(a.Position, value)
+}
+
+func gpifAuditMixPoint(a gpifAutomation, path, trackID string, context *parseContext, kind string, invalidValue, invalidRange parseDiagnosticSource) {
+	value, err := strconv.ParseFloat(strings.TrimSpace(a.Value.Text), 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		context.add(invalidValue, ParseDiagnostic{SourcePath: path + "/Value", ObjectID: trackID, Reason: fmt.Sprintf("%s automation value %q must be finite", kind, a.Value.Text)})
+	} else if !mixPointInRange(a.Position, value) {
+		context.add(invalidRange, ParseDiagnostic{SourcePath: path, ObjectID: trackID, Reason: fmt.Sprintf("%s automation position %v and value %v must be within 0..1", kind, a.Position, value)})
 	}
 }
 

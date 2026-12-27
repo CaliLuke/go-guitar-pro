@@ -346,7 +346,7 @@ control GP8 output. The writer retains track ownership, bar, position, value,
 linear flag, and event order within each track, including equal positions.
 GPIF groups events by track, so Go reimport groups the public slice by track.
 Cross-track interleaving has no playback meaning and is not retained.
-For an isolated change, GP8 can require a hidden starting level. The writer
+For an isolated change or a delayed first event, GP8 needs a starting level. The writer
 uses the track's initial controller, retaining the exact imported level until
 the controller is edited. Clearing the events removes that starting point.
 Visible events at the start remain independently editable.

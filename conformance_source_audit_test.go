@@ -146,7 +146,9 @@ func runConformanceBehaviorReconciliation(run *conformanceRun) {
 	run.Wire("gpifAutomationValue.Text", tempoSong.TempoAutomations[0].Tempo, float64(90))
 
 	channel := defaultMidiChannel()
-	gpifApplyChannelStrip("0 0 0 0 0 0 0 0 0 0 0 0.25 0.75", &channel)
+	if err := gpifApplyChannelStrip("0 0 0 0 0 0 0 0 0 0 0 0.25 0.75", &channel); err != nil {
+		run.t.Fatal(err)
+	}
 	run.Wire("gpifChannelStrip.Parameters", []int8{channel.Balance, channel.Volume}, []int8{32, 95})
 
 	direction, strength := "Up", "Wide"

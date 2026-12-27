@@ -231,6 +231,12 @@ func gpifAuditDiagnostics(doc gpifDocument, context *parseContext) {
 
 	for _, track := range doc.Tracks.Tracks {
 		path := gpifObjectPath("Tracks/Track", track.ID)
+		if g := track.GeneralMidi; g != nil && g.Table != "" && g.Table != "Instrument" && g.Table != "Percussion" {
+			context.add(diagnosticSource("GPIF.Track.GeneralMidi.Table.Unknown", "score-core", ParseDiagnosticUnknownSyntax), ParseDiagnostic{
+				SourcePath: path + "/GeneralMidi/@table", ObjectID: track.ID, Location: ParseLocation{TrackID: track.ID},
+				Reason: fmt.Sprintf("MIDI table %q is not recognized", g.Table),
+			})
+		}
 		switch track.AudioEngineState {
 		case "", "MIDI", "RSE":
 		default:

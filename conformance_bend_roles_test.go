@@ -3,6 +3,7 @@
 package goguitarpro
 
 import (
+	"encoding/binary"
 	"encoding/xml"
 	"math"
 	"os"
@@ -29,6 +30,20 @@ func runConformanceBendControlRoles(run *conformanceRun) {
 	runConformanceBendTerminalHold(run)
 	t := run.t
 	legacy := parseTestFixture(t, "testdata/gp3/bends.gp3")
+	delayedLegacy := legacyBendGesture(t, 0, 0)
+	run.Normalized("BendEffect.Points", len(firstConformanceBend(t, delayedLegacy).Points), 3)
+	delayedWire := conformanceOwnedBendWire(t, mustStringNumberExport(t, delayedLegacy), 0, 0, 0, 0, 0)
+	run.Wire("gpifProperty.Float", delayedWire["BendOriginOffset"], "25")
+	lowered := legacyBendGesture(t, 100, 50)
+	loweredData := mustStringNumberExport(t, lowered)
+	loweredWire := conformanceOwnedBendWire(t, loweredData, 0, 0, 0, 0, 0)
+	run.Wire("gpifProperty.Float", loweredWire["BendMiddleValue"], "50.000000")
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(loweredWire), []string{"0", "25", "25", "100"})
+	reopened, err := Parse(loweredData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Normalized("BendEffect.Points", simplifyNoteBendPoints(firstConformanceBend(t, reopened).Points), []BendPoint{{Value: 4}, {Position: 3, Value: 2}, {Position: 12, Value: 4}})
 	legacyWire := conformanceOwnedBendWire(t, mustStringNumberExport(t, legacy), 0, 0, 0, 0, 0)
 	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(legacyWire), []string{"0", "25", "25", "100"})
 	release := conformanceCurveSong(t)
@@ -335,5 +350,48 @@ func TestGPIFHalfStepMidpoint(t *testing.T) {
 	}
 	if points := firstConformanceBend(t, restored).PlaybackPoints(); len(points) != 2 || points[1].Position != 12 {
 		t.Errorf("fractional midpoint invented hold: %+v", points)
+	}
+}
+
+// The first GP3 note contains three 9-byte points at ticks 0, 15 and 60.
+// Change only the first two heights, leaving the destination at 100.
+func legacyBendGesture(t *testing.T, start, middle uint32) *Song {
+	t.Helper()
+	source, err := os.ReadFile("testdata/gp3/bends.gp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(source) < 1009 || binary.LittleEndian.Uint32(source[978:]) != 3 || binary.LittleEndian.Uint32(source[991:]) != 15 || binary.LittleEndian.Uint32(source[1004:]) != 100 {
+		t.Fatal("GP3 bend fixture changed")
+	}
+	binary.LittleEndian.PutUint32(source[986:], start)
+	binary.LittleEndian.PutUint32(source[995:], middle)
+	s, err := Parse(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestAlphaTabLegacyBendStart(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, test := range []struct {
+		start, middle uint32
+		want          []retainedBendControl
+	}{
+		{0, 0, []retainedBendControl{{15, 0}, {60, 4}}},
+		// AlphaTab classifies equal endpoints as a prebend and removes the
+		// lowered controls. The matrix checks the independent XML and reimport.
+		{100, 50, []retainedBendControl{{0, 4}, {60, 4}}},
+	} {
+		song := legacyBendGesture(t, test.start, test.middle)
+		var facts []curveGraceFact
+		readAlphaTabOracleFacts(t, "--curve-grace", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+		if len(facts) == 0 {
+			t.Fatal("missing GP3 bend after export")
+		}
+		if !slices.Equal(facts[0].Bend, test.want) {
+			t.Errorf("GP3 start %d middle %d got %+v", test.start, test.middle, facts[0].Bend)
+		}
 	}
 }

@@ -181,10 +181,11 @@ type gpifInstrument struct {
 }
 
 type gpifGeneralMidi struct {
-	Program          *int `xml:"Program"`
-	Port             int  `xml:"Port"`
-	PrimaryChannel   int  `xml:"PrimaryChannel"`
-	SecondaryChannel int  `xml:"SecondaryChannel"`
+	Table            string `xml:"table,attr,omitempty"`
+	Program          *int   `xml:"Program"`
+	Port             int    `xml:"Port"`
+	PrimaryChannel   int    `xml:"PrimaryChannel"`
+	SecondaryChannel int    `xml:"SecondaryChannel"`
 }
 
 type gpifStaves struct {
@@ -352,6 +353,9 @@ func (t *gpifTrack) isPercussionTrack() bool {
 		return true
 	}
 	if t.Instrument != nil && t.Instrument.Ref == "drmkt" {
+		return true
+	}
+	if t.GeneralMidi != nil && t.GeneralMidi.Table == "Percussion" {
 		return true
 	}
 	if t.GeneralMidi == nil || t.GeneralMidi.PrimaryChannel < 0 || t.GeneralMidi.PrimaryChannel > math.MaxUint8 {

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "run_at": "2026-12-27T09:15:37.658Z",
+  "run_at": "2026-12-27T09:36:51.270Z",
   "oracle": {
     "schemaVersion": 1,
     "package": "@coderline/alphatab",
@@ -17,7 +17,7 @@
       "gp3To5encoding": "windows-1252"
     }
   },
-  "source_commit": "dff0f695012ef56b12dd9cfe0dea2229bab3b7a8",
+  "source_commit": "ac0f813d8023df7b38e85013368522383363ef3f",
   "input_hashes": {
     "beaming.go": "1283536cd936a9834718f50c3bf36a45a0289731113bf0fad8b7b2e5f00b49fc",
     "beat.go": "aa5b38d82186203299e7711838f9e0dbd1e9dabed11c8e61817afbd93a0161e8",
@@ -32,7 +32,7 @@
     "chord.go": "d9975af32fd38a77f6cf4e8321f43f4d3b57e4ff7b3363f87c321d5587881650",
     "conformance_alphatab_test.go": "5139cb4e89561aaabc928e25af30fceec8dd60adb5e27d5a20f4e2266bc00a33",
     "conformance_assigned_lyrics_test.go": "dff9542ee6937c5057213adaa3c7653137142f195ef43c1183c46b8c204501a6",
-    "conformance_automations_test.go": "7620a2927ae5b7c64d3003303952f5ce6e09c760c62b326b3a9c30cd180cfb51",
+    "conformance_automations_test.go": "cfbc31f0f2f0fb60680b79af2c392b55261d7844113ff38ee0f17acafebed872",
     "conformance_backing_sync_test.go": "36e91c9f48b6dce75b73ea55544a6d70085dd0868b23b94e2ae0725128153860",
     "conformance_barre_test.go": "faf74338f6f37c87d4411cc8fa59a8ad74db3b2cd132068eb58cd9491c22472c",
     "conformance_beaming_test.go": "4f251297fc059d319027a69747481ea21d6d84ff6cf30d6dc1e1d1d41de2b541",
@@ -41,7 +41,7 @@
     "conformance_beat_timer_test.go": "854672d2a9c47466fb12e3ca39140041e032cb0cc05bd81294a428010f5dc284",
     "conformance_beat_vibrato_test.go": "4fc8462afc8ccd799d36073d730a72c259e5038bc739def71dabb861bf3b3883",
     "conformance_bend_offsets_test.go": "16686a38a7b4b0d4857021dada8006a6c4293370de096ed6dafa9297c19c7768",
-    "conformance_bend_roles_test.go": "71473d76671d0d3fba1bba2358316776b08e8373f77c11070e5b8e817532e485",
+    "conformance_bend_roles_test.go": "1c2bfd724c6a8ca3688a89fc1d3b5bf5fde77e28635919b1f3d2f5b4e1671534",
     "conformance_brush_test.go": "f53963f7363473e7ec493a97950a2882530402f05ca558e45b7afccf056eab00",
     "conformance_capability_claim_test.go": "56f18015ba7bb71e90b0ba3dc8d1ae1ae8246ed1e03bc682fb62015471a46b9a",
     "conformance_capo_test.go": "89f9567edcd7b6deed43a1a7ffd47ef14a7a6f62929eb7b215cee13616accec5",
@@ -96,7 +96,7 @@
     "conformance_oracle_test.go": "01bade001e250c3646cc67c6914743f7a22dbecdc89d6f90ea894ed37e2ac8b6",
     "conformance_ornaments_test.go": "d74d8cfff9537cc61dbf3f122f7fbd076042d2a6f3aa5702e1dbbce471a955b1",
     "conformance_ownership_test.go": "557e823ad7a292c08787fedb23147f6453971d7a2f0eb67e8a3a53eadf7dd134",
-    "conformance_pan_sync_test.go": "4f60bbb6d34abda02df92cf839efb67d163bbfd2ac4f49e4fd466a50d0b63e35",
+    "conformance_pan_sync_test.go": "df98a62211e2cd5543d1ff59c4e7abfdf05c179aef3269f7e18374e2333cd3aa",
     "conformance_partial_capo_test.go": "29f4b1e2d9865a27338b662f51d069c2aea9c3b25aca3a3cd3e17f73df886237",
     "conformance_percussion_test.go": "70f551b01988d72f070ef39d84090d7f6489ebb55919ad1a6a803b6540c88762",
     "conformance_pick_stroke_test.go": "bce8187794cdf0e73fef64a2b674ed96e772c57b60fcb1fc16b6e2fd7ce98ea0",
@@ -112,7 +112,7 @@
     "conformance_score_style_test.go": "95d151afabdff9dc738e480767c304217107c510efb27bfb08f272567ec33cb9",
     "conformance_section_track_names_test.go": "849609c593c7118c94b6c6efc147c9f40ec65f622a0ceb91cb3794316b7b634d",
     "conformance_sound_automation_test.go": "fe6347f4f530df5ad195e30d99cab6b8584c4e049526a6bd2856d22fbaccf6a5",
-    "conformance_source_audit_test.go": "1c0c0a926630ff56d6700441bc64c6798a1f2f799b1d224915b5c9f6ac334723",
+    "conformance_source_audit_test.go": "7eba876dbf95db81aae0bad182670cfc8c30a2b5f5aa667a19144d5e7e2d1747",
     "conformance_staff_notation_test.go": "894dc2e536a368a7106d34479b13574b5c682ab294b0d6d9edd066e7b9be79ca",
     "conformance_string_number_test.go": "30f9ae1d6559c26b32ec22ab2d1cffc8b31dcd8ff197ad80ed501dd8d9c876f9",
     "conformance_sustain_pedal_test.go": "e43046085c4f1f6b8575253aee33b6ac0865cccc9e07c0e32a381c0aad794402",
@@ -128,17 +128,17 @@
     "duration.go": "28cd9cf9aa124703f07d7556b14b03602fc2bea800840e5c013247bf244f0acf",
     "duration_regression_test.go": "b8312957cb279ac8c80b77887178664bc23ea53643b4a27ec9ea3b8c202c8e57",
     "dynamics_export_test.go": "d1838d51032037008d86735e0e96f8a932cfa0f440dd1004e587be3961bd2132",
-    "effects.go": "a69bc2788496140dd7674b438580ffaf515f5d65cb6441488d83220756bcb8fd",
+    "effects.go": "0fa9c514c68104c01149b0f142a83a4d75dd6fd6c62217bc88d3edae85228f37",
     "enums.go": "970b5341a6d5f8b45c8edc517d8b41113f3e11e251155e5f4a1ec362b5d6c08c",
     "export_report.go": "39a47a5303d827b53890f87856e6ea8a6c0ebe91d2ca73fbc2ffdf663d908ad9",
     "export_report_test.go": "89a28058e21c88c9b7ddfff677fb0a696517e91569e934152c32ebf1aa421590",
     "fermata.go": "d0fac0cf77a2225b3a1a64f60dd433e7ae1fa28f2de5a330d30fdf8ef16206e0",
     "file_api.go": "467e72bb6c70f3b9a1197da192380c46c61d4d0f0c2317e6d6724be096dc92a8",
-    "gp6_percussion_test.go": "ddc09f3717a04aeceeeaec5a76571ed5bb29af92176780ab899a886286395590",
+    "gp6_percussion_test.go": "0da3418fd7c2ec5afd99e8e4777ab9989c70c0a794c4b28b62762dc5a70905f3",
     "gp7_zip.go": "0640c910735845229c138462a8b89936d894dde1a6631eafe3d8d671638a9444",
     "gp8_archive_interoperability_test.go": "502b70d04fd08569dabf295b748e5a31e8d361be891c48ebc97a7614581e7582",
     "gp8_builder.go": "232c081d5415305a884ee6644ba41273d0011106e8f61f74d6b0a83321e8ab0d",
-    "gp8_consumer_limits.go": "d66422ed2c7f482eee23ead7840ae73817fe144cac110c0e77c004326606a782",
+    "gp8_consumer_limits.go": "1fdcf2e2d4cde7e1ef3f49a4db94eb7e7b298bc2a4bf75c8e6d3be3f0ba848fa",
     "gp8_effects.go": "252e5dd8680354982c0a0ca1cea65326e460191584e2a003adf145d7e5aac4bd",
     "gp8_export.go": "6becb63851ba20d305c680e85215c5178b185d28cc29655a518110136e32e1e4",
     "gp8_hammer.go": "1a5bbed794bce0febfc384b90cddbb7957777968aad92419726f33d0dc04aa04",
@@ -150,19 +150,19 @@
     "gp8_percussion.go": "7afbfc09482e55501209a1a19bac7141bbb1ac347f070d85ec079d085a94754d",
     "gp8_sync_points.go": "35fc4e54b42c8919ea55fe33f8bf5d751059099d1260ac509cb6ea679021ecc3",
     "gp8_writer_test.go": "09b7061c3e7ddaa4e42bd87f1de860d8256277817b908357c17e502b3cf9a9cc",
-    "gpif_audit.go": "9b5b1adde1661bc8bd5d6ea5e968779593745fb68966f27f3c14d8c07ddab17f",
-    "gpif_automations.go": "ab9f1d6ecb26ce49139dba0db03cfdf42c2afcd3866c64d23f9395760f363ffd",
+    "gpif_audit.go": "16cf751a4d9c98dbb3b9e3aaccf92ae48f4b215db837834c9fc1acf8feb871f4",
+    "gpif_automations.go": "dcaafcaeb6b63f636e28521b934824b5dc229d765fd1a879d66bef98d774a5ee",
     "gpif_chord_test.go": "63d5f17911666ef0ad51b3702240655069959846d706cdbbbe14320aa9b07686",
     "gpif_drum.go": "90d0ceb32dbf001da06c3df015d7a3c32c809430f2242753db2a52ec7014c76c",
     "gpif_effects.go": "768fce95bedf948e8a116063ab8f2635a68c07d035a7489d51da4960acfafb4a",
     "gpif_model.go": "60f280c220c00bcbe1b8d0b58efc50b4d71513af58cb00d4878920e82eac7664",
-    "gpif_parser.go": "dd486cb121b8c70b52f0cc35576d03489534b038c468d573256c5f1fbb4f1b74",
+    "gpif_parser.go": "4651998797440a118ee1917efbb6611cb70a7cb471665327f8318047675eda47",
     "gpif_percussion.go": "447bce82e312707e72e0d9ea65016e265be6ba616c4355a078d695420525c758",
     "gpif_pitch.go": "66eca360492ab5ca40f2f2b820f7eeafc3da1827d65cb46968fa9a267d6fdf49",
     "gpif_structure.go": "fad261581a4bee192522d459df0e4a093716f0bbc8fe1d973655c6daa9973a9f",
     "gpif_text.go": "eb91355886c53beaf8b58ca347b68d6135ccb31dc3fa2146e8b5900d5fedf5cc",
     "gpif_track_import_test.go": "7a67ec7e7ad502bf2979e121e114b119fe35e15a1d7beb125da046bb0eb40195",
-    "gpif_types.go": "6293ce0b21edf4a812a4b07d501720bc2086f3e379f074856fd3a8d3a9dd0767",
+    "gpif_types.go": "0d0d6fee946a44f3f8bbd2639c4d1c47c3dff50ebc7dd42b09e1d51716a2317f",
     "gpx_filesystem.go": "63b7240d35d63cea0e5b5217c367202fe2fd50a6e58142f3648ff606e71b0286",
     "gpx_filesystem_test.go": "c924457863b741d6d554855f1fa03642342873596d601b2ba5a1397aa5cee463",
     "grace_import_test.go": "db38cfbc2074c5e08280683033438a15b27b7226a210fcff00e78a59cdd0b0d4",
@@ -187,7 +187,7 @@
     "note_effects_roundtrip_test.go": "74ff20278f5fd04e0fb67ec4a47f83730d0a235508b33a464477bdbe50481651",
     "ornament.go": "fd91afb6c11093d9ee27330ada430fa6e0bc651de0a32870d1d7bed3c80f5465",
     "page.go": "bdc843884f55a60a2de1349d4cd5d711908bdaeb0d99022e206e9af8dcda7956",
-    "pan_automation.go": "2f594d8f32d75369befc2d362f2254a7554635d2ac97184a46af71343ad3d4de",
+    "pan_automation.go": "baca40d937b074c5b8d758b739d35ea67e5650739b8f4ad0e4b99e29edb38b7f",
     "parser.go": "c6d3aba713636015e3c84c5f9791fb0f29e1d79c90a64d0691b6f3386ac984d7",
     "parser_diagnostics_test.go": "5543051b87983893e210f6d66076e98050b8a8de57f883e10abd659222d88aec",
     "parser_errors_test.go": "c45644bf23f04317eca4d26ddffeee1842e867688c643cbaf7257b7841804b91",
@@ -204,7 +204,7 @@
     "score_import_test.go": "de70a1e8063e8279ec0cd6e507890f96d98576d7e621624f07dfab75bac04efb",
     "score_style.go": "f383543dc6b8feee02cdafd0a22fefe05f15dc83399db086fceff872beed3bab",
     "simile_mark_test.go": "9718a9a7a4919aea03307d9ed13a86520bda934cd6d9af8c43bf857fe457a7a0",
-    "song.go": "822d1f2df4d727d97bf3d8451e13bc7323f7b88963ec1dd35a214d4741da7cd3",
+    "song.go": "5e468aa7bda992962b8680a0fb40b2fce137d7363391e888b792bbea3ec2159d",
     "staff_test.go": "6ba53b22d8ec44f53e3852dbd9ef01f552f1b81732574e6cd83658d196a92c0e",
     "sustain_pedal.go": "4832baa8ff44de51bc9ef22de6fd85159e2ed3064bcaecb430334531c63e515c",
     "test_helpers_test.go": "3cd411e8f40d5456f5ba4a6c0653bbaa5b82cb9ab9fb7cd46f46b72ee6641207",
@@ -213,7 +213,7 @@
     "transposition.go": "aae1cd87757c8d2cb05cbf5905c3b9ec45e65964726d83f5795c2a58521f599a",
     "tremolo_picking.go": "26b185d0294ff60b1c803c0b6dba8211a850ee5d90e9ae6ac2c7532ae62467c4",
     "tremolo_picking_test.go": "5eb688bb4fd1aeb3238b73a1d40defdb7fbbd53d7f49f02d27a021dbf4e66ac1",
-    "validation.go": "3e0cf29eb21f7264a3050f4d8f6094cc1e2b0265f41520b7f6054104cbf0bbf2",
+    "validation.go": "29028253062fbc04853046fdc68951f22db76846f96b94947e7dd4fbbf29c46a",
     "validation_test.go": "a2fe5dc343a1eaf8d14b70ddac1568845892f12fec3bb141be45ace9922d287e",
     "wah.go": "36f0ca4214952b3c3401112a09a6a7d81cd959b43a90f4b75bd3d78921a9dabb",
     "whammy_conformance_test.go": "779fba47418bf7898d79102734fb83ec385fd2ca272dc1f9ebd4b264980e44f2",
@@ -242,7 +242,7 @@
     "integration/legacy_percussion_test.go": "41e7c86cc1f0848f81e296f5d2ded63c2e2a3992d71e0fecad9b02ca13652ea8",
     "integration/legacy_transposition_test.go": "4ce0097ecfa8cfbc98fae4a77e5a67b6c0d3e696e8a145dbed378e6093adfa0f",
     "integration/metadata_lyrics_test.go": "81214bf820697bbf1d4b1e9aa0686dbc9d0cdcd5b04c669142e34fcda7d6c321",
-    "integration/mix_table_test.go": "5681eb8f573e1d1592c9008aa978823e9afd50f4959a7c969445b7ce238f515b",
+    "integration/mix_table_test.go": "9c36e88f6a482ebcaa790fce47c9194c69747b338ca17dc5b75596549547a715",
     "integration/multi_rest_test.go": "46a598ec665bc87266e4b94a2a562b24f750af31a4d840da300d5f6ed90a33c6",
     "integration/notation_helpers_test.go": "65b40bae1d13d86d5641931cfd10605976c607b2c252f3af4df44ae2f9305b3d",
     "integration/note_duration_percent_test.go": "198a4312a435445cce2954a736c1950123c4f9c2cea1c6f699f6c414469c3e62",
@@ -259,7 +259,7 @@
     "integration/rasgueado_test.go": "1f3ba492332951a685d07081eb464728d38e9abe25dcb553cafb0b6e22b71ea7",
     "integration/rest_voice_test.go": "fed8acdc3dec604a2660370181a7514ce259980652df39058f5cc3ddb25dd7cc",
     "integration/score_api_test.go": "32491333ef52509d2f3525e58f8c6bec8754364bc6f6f35ad4118db84de47680",
-    "integration/score_boundaries_test.go": "3b8585ed538dbf4df20db67c93b8431542426aed9fc4b14ea9006ab10dc126c3",
+    "integration/score_boundaries_test.go": "a04e87b4ecceb666f3f44e87a47d87ebf664928a12da4d08c5010e8250bc3fed",
     "integration/score_display_test.go": "4f82b2e3358af44bb61beea68fbd8d0cdde3132fcf7fd84d65be64f20f845588",
     "integration/score_style_test.go": "b154ff6f423a613ffb76c1316e8550cc604638dcd4f379a0455abd8f4e419605",
     "integration/section_track_names_test.go": "bf8abcc9d5f27df7e4378c6c378879048b1da79652a24fb71224e7c0d4d4b33e",
@@ -273,12 +273,12 @@
     "integration/whammy_offsets_test.go": "15b14fdff9e882dce2f275980c99568ffc6734c439bf4484b4b1273b42a2fc21",
     "go.mod": "99beaae3ffd8cdf157dbc606792b3df8dcc5fd858aad7783cceb1b850a327e2e",
     "go.sum": "c32676029631e3713e74d89ab615cd5d78b3c377bf7d20cab48c677587f70d4b",
-    "docs/semantic-model.md": "9268a88b686878e304f1207bd21b61e5688e08469e2b5bdd1d7fb74d7a9fb4bc",
+    "docs/semantic-model.md": "5d61962db9632e9e0c1e02236f92cb62da7c4ac2239b1fa6e453e669a6376a91",
     "conformance/oracle.json": "5ea469d706980f59605a3cfd8fcefb761e83989c725651ab156a8956b23cb0fa",
-    "conformance/feature-ledger.json": "8ec169234458f4438111a1fbcfdaf45833141c45b6da8f46cadc93ef5e29a205",
+    "conformance/feature-ledger.json": "3d16cfafde3f9bd91d4a99805e656d9d6f78b873ac3f61a9ed7937c481ba328c",
     "conformance/upstream-inventory.json": "f371d7a8a61e852a3dc976e51c9ee2ee8068cb968813506bcf32b326b9d87bd3",
     "conformance/fixture-inventory.json": "2a08b0afe0357074fec252e459a82d701c658ad1628bb9922f2b1e0d4d4b121a",
-    "conformance/corpus-snapshot.json": "fe2a703b8246b523ca714d581f5f0b1bfb7f3ae30b5f3254fa8ee1701cd65ba7",
+    "conformance/corpus-snapshot.json": "9c0ff6e8add4760ac354342a203591e1bd82af23d6770d3ac501c013327311a8",
     "conformance/oracle.mjs": "6e01d76e0d3df8b352efb9ffadc77c0fcca72d1c1ce797cc2fc700472b25e2aa",
     "conformance/capabilities/upstream-ownership.json": "e492fc887e95a9d053059267fe97073a95c9a968ce29e6f90def4416262e01d4"
   },
@@ -138328,7 +138328,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -139036,7 +139036,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -139803,7 +139803,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -140654,7 +140654,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -141623,7 +141623,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 8,
+          "count": 4,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -142439,7 +142439,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -143147,7 +143147,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -144986,7 +144986,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -145640,7 +145640,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -146471,7 +146471,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 22,
+          "count": 11,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -155187,7 +155187,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -155900,7 +155900,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -156683,7 +156683,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -157391,7 +157391,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -158453,7 +158453,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -159189,7 +159189,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -159933,7 +159933,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -160677,7 +160677,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -161403,7 +161403,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -162141,7 +162141,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -162906,7 +162906,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -163734,30 +163734,7 @@
       "exportError": null,
       "sourceConsumerError": null,
       "targetConsumerError": null,
-      "diagnostics": [
-        {
-          "code": "GPIF.UnknownAttribute.StaffOwnership",
-          "kind": "unknown-syntax",
-          "count": 1,
-          "example": {
-            "Code": "GPIF.UnknownAttribute.StaffOwnership",
-            "Kind": "unknown-syntax",
-            "Format": "GP6",
-            "SourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/GeneralMidi/@table",
-            "ObjectID": "0",
-            "Location": {
-              "TrackID": "0",
-              "BarID": "",
-              "VoiceID": "",
-              "BeatID": "",
-              "NoteID": ""
-            },
-            "Feature": "staff-ownership",
-            "Reason": "unknown GPIF attribute \"table\"",
-            "BinaryOffset": null
-          }
-        }
-      ],
+      "diagnostics": [],
       "report": [
         {
           "code": "gp8.normalize.source-version",
@@ -164261,7 +164238,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -164969,7 +164946,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -165713,7 +165690,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -166464,7 +166441,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -167215,7 +167192,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -167949,7 +167926,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 8,
+          "count": 4,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -171932,7 +171909,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -172671,7 +172648,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -173419,7 +173396,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -174144,7 +174121,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -174904,7 +174881,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -175642,7 +175619,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -176462,7 +176439,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -177189,7 +177166,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -177958,7 +177935,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",
@@ -178706,7 +178683,7 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "example": {
             "Code": "GPIF.UnknownAttribute.StaffOwnership",
             "Kind": "unknown-syntax",

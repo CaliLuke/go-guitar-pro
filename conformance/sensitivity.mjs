@@ -539,7 +539,19 @@ const mutations = [
     before: '\t\tbend, err := s.readBendEffect(c)\n',
     after: '\t\tbend, err := s.readNoteBendEffect(c)\n',
     test: '^TestParseBinaryWhammyPreservesDipsAndHolds$',
-    want: 'bar 0 whammy points'
+    // The note reader now preserves the dip and delayed rise. The third
+    // whammy still loses its explicit terminal hold under this mutation.
+    want: 'bar 2 whammy points'
+  },
+  {
+    id: 'binary-bend-drop-delayed-rise',
+    contract: 'bend-control-roles',
+    category: 'import',
+    file: 'effects.go',
+    before: 'if len(points) == 3 || len(points) == 4 {',
+    after: 'if len(points) == 4 {',
+    test: '^TestConformanceBendControlRoles$',
+    want: 'field:BendEffect.Points = 2, want 3'
   },
   {
     id: 'negative-whammy-point-discard',

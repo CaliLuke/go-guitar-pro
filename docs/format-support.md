@@ -48,7 +48,8 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 
 | Source construct | Feature | Disposition | Reason |
 | --- | --- | --- | --- |
-| `GPIF.ChannelStrip.Automation.Pan.Value.Invalid` | `score-core` | `invalid-data` | The pan automation value must be numeric. |
+| `GPIF.ChannelStrip.Automation.Pan.Range.Invalid` | `score-core` | `invalid-data` | Pan position and level must both be within 0..1. |
+| `GPIF.ChannelStrip.Automation.Pan.Value.Invalid` | `score-core` | `invalid-data` | The pan automation value must be finite. |
 | `GPIF.ChannelStrip.Automation.Type.Unknown` | `score-core` | `unknown-syntax` | The channel-strip automation type is not recognized. |
 | `GPIF.ChannelStrip.Automation.Volume.Range.Invalid` | `score-core` | `invalid-data` | The volume automation position and value must be within 0..1. |
 | `GPIF.ChannelStrip.Automation.Volume.Value.Invalid` | `score-core` | `invalid-data` | The volume automation value must be finite. |
@@ -217,6 +218,7 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.Beat.Property.ConflictingDuplicate` | `note-and-beat-semantics` | `invalid-data` | Repeated beat properties must not provide conflicting authored values. |
 | `GPIF.Note.Property.ConflictingDuplicate` | `note-and-beat-semantics` | `invalid-data` | Repeated note properties must not provide conflicting authored values. |
 | `GPIF.Staff.Property.ConflictingDuplicate` | `staff-ownership` | `invalid-data` | Repeated staff properties must not provide conflicting authored values. |
+| `GPIF.Track.GeneralMidi.Table.Unknown` | `score-core` | `unknown-syntax` | A General MIDI table selects Instrument or Percussion. |
 | `GPIF.Track.AudioEngineState.InvalidValue` | `score-core` | `unknown-syntax` | The source audio-engine state must be MIDI or RSE. |
 | `GPIF.Track.Property.ConflictingDuplicate` | `staff-ownership` | `invalid-data` | Repeated track properties must not provide conflicting authored values. |
 | `GPIF.Track.Sound.Channel` | `score-core` | `unsupported-feature` | The public sound model has no destination for a per-sound MIDI channel. |
@@ -329,7 +331,7 @@ The schema inventory records every decoded GPIF field and each explicitly tagged
 
 | Wire role | Fields |
 | --- | --- |
-| `schema` | 283 |
+| `schema` | 284 |
 
 ## Source dispatch inventory
 

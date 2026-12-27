@@ -363,3 +363,46 @@ func TestIsolatedMixChangesHaveStartingValues(t *testing.T) {
 		s = parsed
 	}
 }
+
+func TestOpeningMixEventsRemainEffective(t *testing.T) {
+	s := doubleBarSong(t, []bool{false, false})
+	s.VolumeAutomations = []gp.VolumeAutomation{{Value: .23}}
+	s.PanAutomations = []gp.PanAutomation{{Value: .61}}
+	for range 2 {
+		data := boundaryExport(t, s)
+		var doc struct {
+			Points []struct {
+				Type, Visible   string
+				Bar             int
+				Position, Value float64
+			} `xml:"Tracks>Track>RSE>ChannelStrip>Automations>Automation"`
+		}
+		if err := xml.Unmarshal([]byte(boundaryGPIF(t, data)), &doc); err != nil {
+			t.Fatal(err)
+		}
+		if len(doc.Points) != 4 {
+			t.Fatalf("isolated opening changes need initial levels, got %+v", doc.Points)
+		}
+		for i, p := range doc.Points {
+			if p.Bar != 0 || p.Position != 0 || (p.Visible == "false") != (i%2 == 0) || p.Type != []string{"DSPParam_12", "DSPParam_11"}[i/2] {
+				t.Fatalf("point %d = %+v", i, p)
+			}
+		}
+		out := boundaryParse(t, data)
+		if !slices.Equal(s.VolumeAutomations, out.VolumeAutomations) || !slices.Equal(s.PanAutomations, out.PanAutomations) {
+			t.Fatal("opening level replaced the authored event")
+		}
+		s = out
+	}
+}
+
+func TestVolumeAutomationOrder(t *testing.T) {
+	s := doubleBarSong(t, []bool{false, false})
+	for _, pair := range [][]gp.VolumeAutomation{{{Bar: 1}, {Bar: 0}}, {{Position: .75}, {Position: .5}}} {
+		s.VolumeAutomations = pair
+		data, report, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+		if err == nil || len(data) != 0 || len(report.Entries) != 1 || report.Entries[0].Code != "gp8.reject.score.volume-automation.order" {
+			t.Errorf("accepted out-of-order volume events: %v %+v", err, report.Entries)
+		}
+	}
+}

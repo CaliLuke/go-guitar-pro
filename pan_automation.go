@@ -2,13 +2,6 @@
 
 package goguitarpro
 
-import (
-	"fmt"
-	"math"
-	"strconv"
-	"strings"
-)
-
 // PanAutomation is an authored track pan event, separate from initial MIDI balance.
 // The slice in Song is authoritative after import, including edits and clearing.
 // Events must be chronological within each track; equal positions keep their order.
@@ -31,39 +24,8 @@ func gpifReadPanAutomations(automations []gpifAutomation, track int, song *Song)
 		if a.Type != "DSPParam_11" {
 			continue
 		}
-		value, err := strconv.ParseFloat(strings.TrimSpace(a.Value.Text), 64)
-		if err != nil {
-			continue
+		if point, ok := gpifMixPoint(a, track); ok {
+			song.PanAutomations = append(song.PanAutomations, PanAutomation(point))
 		}
-		song.PanAutomations = append(song.PanAutomations, PanAutomation{Track: track, Bar: a.Bar, Position: a.Position, Value: value, Linear: a.Linear})
-	}
-}
-
-func gpifAuditPanAutomation(a gpifAutomation, path, trackID string, context *parseContext) {
-	if _, err := strconv.ParseFloat(strings.TrimSpace(a.Value.Text), 64); err != nil {
-		context.add(diagnosticSource("GPIF.ChannelStrip.Automation.Pan.Value.Invalid", "score-core", ParseDiagnosticInvalidData), ParseDiagnostic{SourcePath: path + "/Value", ObjectID: trackID, Reason: fmt.Sprintf("pan automation value %q is not a number", a.Value.Text)})
-	}
-}
-
-func panAutomationUnitValuesValid(a PanAutomation) bool {
-	for _, value := range []float64{a.Position, a.Value} {
-		if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value > 1 {
-			return false
-		}
-	}
-	return true
-}
-
-func validatePanAutomations(song *Song, diagnostics *[]ScoreDiagnostic) {
-	previous := make(map[int]PanAutomation)
-	for i, a := range song.PanAutomations {
-		location := ScoreLocation{Track: a.Track, Measure: a.Bar}
-		if a.Track < 0 || a.Track >= len(song.Tracks) || a.Bar < 0 || a.Bar >= len(song.MeasureHeaders) || !panAutomationUnitValuesValid(a) {
-			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.pan-automation.value", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("pan automation %d has track %d bar %d position %g value %g", i, a.Track, a.Bar, a.Position, a.Value)})
-		}
-		if p, ok := previous[a.Track]; ok && (a.Bar < p.Bar || a.Bar == p.Bar && a.Position < p.Position) {
-			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.pan-automation.order", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("pan automation %d precedes its previous track event", i)})
-		}
-		previous[a.Track] = a
 	}
 }

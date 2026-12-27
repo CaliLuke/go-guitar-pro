@@ -2039,10 +2039,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2087,10 +2087,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2135,10 +2135,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2191,10 +2191,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2239,10 +2239,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 8,
+          "count": 4,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "d3ed32d19c69e3b467b211c6aac8a0367b0735ca0c4a38ca5214a40ed704c5a8"
+          "locationsSha256": "0c015f7f9f6598f4c01181bad557e8aaac77ddc452e9812454c94abcf324bede"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2287,10 +2287,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2335,10 +2335,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2383,10 +2383,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2423,10 +2423,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2471,10 +2471,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 22,
+          "count": 11,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "3a68e43fa2d6edf5e8167aeee6bc42efa868c5c5d1f8ca4304b7d57d0aecd4b1"
+          "locationsSha256": "43bf69abbc0138a50305cd223a44fec2a5d5070e2041b55fc179c4bedc04bc18"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2525,10 +2525,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2573,10 +2573,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2621,10 +2621,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2669,10 +2669,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2709,10 +2709,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "720cd47289f1378379134ef5eace02d375cdf8270d68dffe9772741641a0b6a9"
+          "locationsSha256": "4ea898253fac9e829e6791324e2a4ce7b1a638d1b404f51be9b040a8222deb18"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2749,10 +2749,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "720cd47289f1378379134ef5eace02d375cdf8270d68dffe9772741641a0b6a9"
+          "locationsSha256": "4ea898253fac9e829e6791324e2a4ce7b1a638d1b404f51be9b040a8222deb18"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2789,10 +2789,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "720cd47289f1378379134ef5eace02d375cdf8270d68dffe9772741641a0b6a9"
+          "locationsSha256": "4ea898253fac9e829e6791324e2a4ce7b1a638d1b404f51be9b040a8222deb18"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2829,10 +2829,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 6,
+          "count": 3,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "720cd47289f1378379134ef5eace02d375cdf8270d68dffe9772741641a0b6a9"
+          "locationsSha256": "4ea898253fac9e829e6791324e2a4ce7b1a638d1b404f51be9b040a8222deb18"
         },
         {
           "code": "GPIF.UnknownElement.ScoreCore",
@@ -2869,10 +2869,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "fd1027eace77b6e938e833e30bfe068f96edf89a5bd2b0d6dc2ebf44b7ec9580"
+          "locationsSha256": "612da42f573c88651b7d934b647e7ab5efed457b8074eb606fdbe7458e6cfaae"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2919,10 +2919,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -2967,10 +2967,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -3003,16 +3003,7 @@
       "features": [
         "percussion-articulations"
       ],
-      "diagnostics": [
-        {
-          "code": "GPIF.UnknownAttribute.StaffOwnership",
-          "kind": "unknown-syntax",
-          "count": 1,
-          "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/GeneralMidi/@table",
-          "objectId": "0",
-          "locationsSha256": "d629b6b9a2176b61c58f26508209927773a871b950e9d5067635eda493c1986d"
-        }
-      ],
+      "diagnostics": [],
       "differences": [
         {
           "path": "/percussion-articulations/0/value/0/elementName",
@@ -5793,10 +5784,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -5841,10 +5832,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -5889,10 +5880,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -5937,10 +5928,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -5985,10 +5976,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "fd1027eace77b6e938e833e30bfe068f96edf89a5bd2b0d6dc2ebf44b7ec9580"
+          "locationsSha256": "612da42f573c88651b7d934b647e7ab5efed457b8074eb606fdbe7458e6cfaae"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6033,10 +6024,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 8,
+          "count": 4,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "d3ed32d19c69e3b467b211c6aac8a0367b0735ca0c4a38ca5214a40ed704c5a8"
+          "locationsSha256": "0c015f7f9f6598f4c01181bad557e8aaac77ddc452e9812454c94abcf324bede"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6081,10 +6072,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "fd1027eace77b6e938e833e30bfe068f96edf89a5bd2b0d6dc2ebf44b7ec9580"
+          "locationsSha256": "612da42f573c88651b7d934b647e7ab5efed457b8074eb606fdbe7458e6cfaae"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6129,10 +6120,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6178,10 +6169,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6226,10 +6217,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6274,10 +6265,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 4,
+          "count": 2,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "fd1027eace77b6e938e833e30bfe068f96edf89a5bd2b0d6dc2ebf44b7ec9580"
+          "locationsSha256": "612da42f573c88651b7d934b647e7ab5efed457b8074eb606fdbe7458e6cfaae"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6322,10 +6313,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6371,10 +6362,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6419,10 +6410,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6467,10 +6458,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",
@@ -6515,10 +6506,10 @@
         {
           "code": "GPIF.UnknownAttribute.StaffOwnership",
           "kind": "unknown-syntax",
-          "count": 2,
+          "count": 1,
           "sourcePath": "/GPIF/Tracks/Track[@id=\"0\"]/RSE/ChannelStrip/@version",
           "objectId": "0",
-          "locationsSha256": "4b78d97bf25f136c8758f641f681e0023b11cf663eb6b6b928749fb8d5a96ed8"
+          "locationsSha256": "11f17de3b0a4978fa3c4cb8ded698f9abd2c6644d123c2f1a0c1d27ac2d10eba"
         },
         {
           "code": "GPIF.UnknownElement.NoteAndBeat",

@@ -55,7 +55,7 @@ func runConformancePanAutomations(run *conformanceRun) {
 			}
 		}
 		want := [][]gpifAutomation{
-			{{Type: "DSPParam_11", Position: 0.25, Value: gpifAutomationValue{Text: "0"}}, {Type: "DSPParam_11", Position: 0.75, Linear: true, Value: gpifAutomationValue{Text: "1"}}, {Type: "DSPParam_11", Position: 0.75, Value: gpifAutomationValue{Text: "0.5"}}},
+			{{Type: "DSPParam_11", Visible: "false", Value: gpifAutomationValue{Text: "0.25196850393700787"}}, {Type: "DSPParam_11", Position: 0.25, Value: gpifAutomationValue{Text: "0"}}, {Type: "DSPParam_11", Position: 0.75, Linear: true, Value: gpifAutomationValue{Text: "1"}}, {Type: "DSPParam_11", Position: 0.75, Value: gpifAutomationValue{Text: "0.5"}}},
 			{{Type: "DSPParam_11", Visible: "false", Value: gpifAutomationValue{Text: "0.25196850393700787"}}, {Type: "DSPParam_11", Bar: 1, Position: 1, Linear: true, Value: gpifAutomationValue{Text: "0.25"}}},
 		}[ti]
 		run.Wire("gpifChannelStrip.Automations", values, want)

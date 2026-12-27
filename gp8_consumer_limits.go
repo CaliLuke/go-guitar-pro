@@ -87,8 +87,8 @@ func buildGP8ChannelStripAutomations(song *Song, trackIndex int, channel MidiCha
 	return gpifAutomations{Automations: append(volume, pan...)}
 }
 
-// A single controller change is ignored without a starting point. Guitar Pro
-// writes that point as a hidden step at the start of the first bar.
+// Guitar Pro needs a starting level before the first delayed change, even
+// for a multi-point ramp. A single point without a start is ignored.
 func mixControllerEvents[T VolumeAutomation | PanAutomation](events []T, track int, kind string, controller int8, opening mixOpening, legacy bool) []gpifAutomation {
 	var result []gpifAutomation
 	for _, item := range events {
@@ -98,10 +98,10 @@ func mixControllerEvents[T VolumeAutomation | PanAutomation](events []T, track i
 		}
 		result = append(result, gpifAutomation{Type: kind, Bar: event.Bar, Position: event.Position, Linear: event.Linear, Value: gpifAutomationValue{Text: strconv.FormatFloat(event.Value, 'g', -1, 64)}})
 	}
-	if len(result) == 0 || len(result) > 1 && !opening.present {
+	if len(result) == 0 {
 		return result
 	}
-	if result[0].Bar == 0 && result[0].Position == 0 && !legacy && !opening.present {
+	if result[0].Bar == 0 && result[0].Position == 0 && !opening.present && len(result) > 1 {
 		return result
 	}
 	value := float64(controller) / 127

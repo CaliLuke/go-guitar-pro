@@ -110,6 +110,7 @@ type SyncPoint struct {
 }
 
 // VolumeAutomation describes one track gain point in a GPIF file.
+// Points must be chronological within each track. Equal positions keep their order.
 type VolumeAutomation struct {
 	// Track is the zero-based track index.
 	Track int

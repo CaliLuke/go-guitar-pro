@@ -616,10 +616,7 @@ func runVolumeConsumerLimits(run *conformanceRun, oracle bool) {
 		t.Fatal(err)
 	}
 	for ti, track := range doc.Tracks.Tracks {
-		var want []gpifAutomation
-		if ti == 1 {
-			want = append(want, gpifAutomation{Type: "DSPParam_12", Visible: "false", Value: gpifAutomationValue{Text: "0.7874015748031497"}})
-		}
+		want := []gpifAutomation{{Type: "DSPParam_12", Visible: "false", Value: gpifAutomationValue{Text: "0.7874015748031497"}}}
 		for _, a := range song.VolumeAutomations {
 			if a.Track == ti {
 				want = append(want, gpifAutomation{Type: "DSPParam_12", Bar: a.Bar, Position: a.Position, Linear: a.Linear, Value: gpifAutomationValue{Text: map[float64]string{0.25: "0.25", 0.875: "0.875", 0.375: "0.375", 0.125: "0.125"}[a.Value]}})

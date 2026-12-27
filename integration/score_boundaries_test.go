@@ -558,3 +558,57 @@ func TestGraceKeepsItsOwnBend(t *testing.T) {
 		}
 	}
 }
+
+func TestGPIFMixerRejectsInvalidLevels(t *testing.T) {
+	s := playbackContractSong(t)
+	original := boundaryGPIF(t, boundaryExport(t, s))
+	for _, test := range []struct{ kind, position, value, code string }{
+		{"11", "0", "NaN", "Pan.Value"},
+		{"11", "0", "1.2", "Pan.Range"},
+		{"11", "NaN", "0.4", "Pan.Range"},
+		{"12", "NaN", "0.4", "Volume.Range"},
+	} {
+		event := "<Automations><Automation><Type>DSPParam_" + test.kind + "</Type><Bar>0</Bar><Position>" + test.position + "</Position><Value>" + test.value + "</Value></Automation></Automations>"
+		body := strings.Replace(original, "</ChannelStrip>", event+"</ChannelStrip>", 1)
+		result, err := gp.ParseWithOptions(boundaryArchive(t, body), gp.ParseOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, diag := range result.Diagnostics {
+			if diag.Code == "GPIF.ChannelStrip.Automation."+test.code+".Invalid" {
+				found = true
+			}
+		}
+		if !found || len(result.Song.VolumeAutomations) != 0 || len(result.Song.PanAutomations) != 0 {
+			t.Errorf("bad %s at %s = %s, diagnostics %+v", test.kind, test.position, test.value, result.Diagnostics)
+		}
+	}
+}
+
+func TestGPIFChannelStripLevels(t *testing.T) {
+	original := boundaryGPIF(t, boundaryExport(t, playbackContractSong(t)))
+	start := strings.Index(original, "<ChannelStrip>")
+	if start < 0 {
+		t.Fatal("missing channel strip")
+	}
+	_, parameters, ok := strings.Cut(original[start:], "<Parameters>")
+	_, suffix, closed := strings.Cut(parameters, "</Parameters>")
+	if !ok || !closed {
+		t.Fatal("missing channel strip parameters")
+	}
+	start = len(original) - len(parameters)
+	end := len(original) - len(suffix) - len("</Parameters>")
+	levels := func(values string) []byte {
+		return boundaryArchive(t, original[:start]+"0 0 0 0 0 0 0 0 0 0 0 "+values+original[end:])
+	}
+	for _, v := range []string{"NaN 0.5", "0.5 +Inf", "-0.01 0.25", "0.25 1.01", "loud 0.5"} {
+		if _, err := gp.Parse(levels(v)); err == nil {
+			t.Errorf("invalid mixer parameters %q accepted", v)
+		}
+	}
+	short := boundaryParse(t, levels("0.25"))
+	if short.Channels[0].Balance != 32 {
+		t.Errorf("lost balance before absent volume: %d", short.Channels[0].Balance)
+	}
+}

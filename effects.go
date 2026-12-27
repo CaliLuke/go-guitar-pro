@@ -245,7 +245,19 @@ func (s *Song) readNoteBendEffect(c *cursor) (*BendEffect, error) {
 	if err != nil || bend == nil {
 		return bend, err
 	}
-	bend.Points = canonicalizeStandardBendPoints(bend.Points)
+	// GP3–5 store authored curve points. A leading plateau delays the
+	// change, and a drop below both endpoints is audible even on a prebend.
+	// Neither can be reconstructed from the standard gesture endpoints.
+	points := bend.Points
+	if len(points) == 3 || len(points) == 4 {
+		first, last := points[0], points[len(points)-1]
+		for _, point := range points[1 : len(points)-1] {
+			if point.Value < min(first.Value, last.Value) || (point.Value == first.Value && first.Value != last.Value && resolvedBendOffset(point) > resolvedBendOffset(first)) {
+				return bend, nil
+			}
+		}
+	}
+	bend.Points = canonicalizeStandardBendPoints(points)
 	return bend, nil
 }
 
