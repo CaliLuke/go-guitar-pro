@@ -7,10 +7,12 @@ import (
 	"bytes"
 	"compress/flate"
 	"encoding/binary"
-	"encoding/xml"
 	"fmt"
 	"hash/crc32"
+	"io/fs"
+	"maps"
 	"os"
+	"path"
 	"slices"
 	"strings"
 )
@@ -88,12 +90,6 @@ func ExportWithReport(song *Song, target ExportFormat, options ExportOptions) ([
 	if plan == nil {
 		return nil, report, fmt.Errorf("exporting Guitar Pro file: conversion plan is unavailable")
 	}
-	gpif, err := xml.MarshalIndent(plan.document, "", "  ")
-	if err != nil {
-		return nil, report, fmt.Errorf("marshaling GPIF XML: %w", err)
-	}
-	gpif = append(append([]byte(xml.Header), gpif...), '\n')
-
 	entries := []gp8ArchiveEntry{
 		{name: "VERSION", method: zip.Store, data: []byte(gp8ContainerVersion)},
 		{name: "meta.json", method: zip.Store, data: []byte("{\n}\n")},
@@ -101,7 +97,7 @@ func ExportWithReport(song *Song, target ExportFormat, options ExportOptions) ([
 		{name: "Content/BinaryStylesheet", method: zip.Store, data: buildGP8BinaryStylesheet(song)},
 		{name: "Content/PartConfiguration", method: zip.Store, data: buildGP8PartConfiguration(song)},
 		{name: "Content/LayoutConfiguration", method: zip.Store, data: buildGP8LayoutConfiguration(song)},
-		{name: "Content/score.gpif", method: zip.Store, data: gpif},
+		{name: "Content/score.gpif", method: zip.Store, data: plan.gpif},
 	}
 	if plan.backingTrackAsset != nil {
 		entries = append(entries, gp8ArchiveEntry{
@@ -340,6 +336,9 @@ func validateGP8BackingTrack(backingTrack *BackingTrack) error {
 	if gp8ReservedArchiveMember(backingTrack.EmbeddedFilePath) {
 		return fmt.Errorf("enabled local backing track asset %q uses reserved archive path %q", backingTrack.AssetID, backingTrack.EmbeddedFilePath)
 	}
+	if len(backingTrack.AudioData) > maxBackingTrackSize {
+		return fmt.Errorf("backing track exceeds %d-byte limit", maxBackingTrackSize)
+	}
 	if len(backingTrack.AudioData) == 0 {
 		return fmt.Errorf("enabled local backing track asset %q has no audio data", backingTrack.AssetID)
 	}
@@ -354,8 +353,11 @@ func validateGP8BackingTrack(backingTrack *BackingTrack) error {
 }
 
 func gp8ReservedArchiveMember(name string) bool {
-	switch name {
-	case "VERSION", "meta.json", "Content/", "Content/BinaryStylesheet", "Content/PartConfiguration", "Content/LayoutConfiguration", "Content/score.gpif":
+	if !fs.ValidPath(name) || name == "." || strings.ContainsAny(name, "\\:\x00") || len(name) > 65535 {
+		return true
+	}
+	switch path.Base(name) {
+	case "VERSION", "meta.json", "Content", "BinaryStylesheet", "PartConfiguration", "LayoutConfiguration", "score.gpif":
 		return true
 	default:
 		return false
@@ -426,7 +428,7 @@ func validateGP8Staff(track *Track, trackIndex, staffIndex int, staff *Staff) er
 						return fmt.Errorf("track %d staff %d measure %d voice %d beat %d note %d has exported MIDI value %d outside 0..127", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, noteIndex, midi)
 					}
 					if track.PercussionTrack {
-						if _, ok := gp8PercussionArticulationIndex(track, &note); !ok {
+						if _, ok := gp8PercussionArticulationIndex(track, &note); !ok && !note.isUnassignedDrum() {
 							element := gp8DrumElement(note.Value, GP8ExportOptions{})
 							if element.Type == "percussion" {
 								return fmt.Errorf("track %d staff %d measure %d voice %d beat %d note %d uses percussion MIDI value %d without a native Guitar Pro drum-kit articulation", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, noteIndex, note.Value)
@@ -465,7 +467,8 @@ func gp8ExportStaves(track *Track) []Staff {
 }
 
 func validateGP8ExportOptions(options GP8ExportOptions) error {
-	for midi, notehead := range options.PercussionNoteheads {
+	for _, midi := range slices.Sorted(maps.Keys(options.PercussionNoteheads)) {
+		notehead := options.PercussionNoteheads[midi]
 		if midi < 0 || midi > 127 {
 			return fmt.Errorf("percussion notehead MIDI value %d is outside 0..127", midi)
 		}

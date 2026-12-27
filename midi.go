@@ -2,6 +2,8 @@
 
 package goguitarpro
 
+import "fmt"
+
 // DefaultPercussionChannel is the zero-based percussion channel for General MIDI.
 const DefaultPercussionChannel uint8 = 9
 
@@ -42,7 +44,7 @@ func (mc *MidiChannel) isPercussionChannel() bool {
 // readMidiChannels reads all 64 MIDI channels.
 func (s *Song) readMidiChannels(c *cursor) error {
 	for i := uint8(0); i < 64; i++ {
-		ch, err := s.readMidiChannel(c, i*2)
+		ch, err := s.readMidiChannel(c, i)
 		if err != nil {
 			return err
 		}
@@ -111,33 +113,52 @@ func (s *Song) readChannel(c *cursor, track *Track) error {
 	if err != nil {
 		return err
 	}
+	if index < 1 || index > 16 {
+		return fmt.Errorf("invalid MIDI channel reference %d", index)
+	}
 	index--
 	effectChannel, err := c.readInt()
 	if err != nil {
 		return err
 	}
+	if effectChannel < 1 || effectChannel > 16 {
+		return fmt.Errorf("invalid effect channel reference %d", effectChannel)
+	}
 	effectChannel--
-	idx := int(index)
-	if index >= 0 && idx < len(s.Channels) {
-		track.ChannelIndex = idx
-		if track.PercussionTrack || s.Channels[idx].isPercussionChannel() {
-			track.PercussionTrack = true
-			s.Channels[idx].Channel = DefaultPercussionChannel
-			s.Channels[idx].EffectChannel = DefaultPercussionChannel
-			s.Channels[idx].Instrument = 0
-		} else {
-			s.Channels[idx].EffectChannel = uint8(effectChannel)
-		}
+	// Four ports each have sixteen programs. Track references are one-based
+	// within the selected port, while the public channel number includes it.
+	base := 16 * (int(track.Port) - 1)
+	idx := base + int(index)
+	if track.Port < 1 || track.Port > 4 || idx >= len(s.Channels) {
+		return fmt.Errorf("invalid MIDI port %d for channel %d", track.Port, index+1)
+	}
+	if c.channelDefaults == nil {
+		c.channelDefaults = make(map[int]MidiChannel)
+	}
+	if original, ok := c.channelDefaults[idx]; ok {
+		idx = len(s.Channels)
+		s.Channels = append(s.Channels, original)
+	} else {
+		c.channelDefaults[idx] = s.Channels[idx]
+	}
+	track.ChannelIndex = idx
+	if track.PercussionTrack || s.Channels[idx].isPercussionChannel() {
+		track.PercussionTrack = true
+		s.Channels[idx].Channel = uint8(base) + DefaultPercussionChannel
+		s.Channels[idx].EffectChannel = s.Channels[idx].Channel
+		s.Channels[idx].Instrument = 0
+	} else {
+		s.Channels[idx].EffectChannel = uint8(base + int(effectChannel))
 	}
 	return nil
 }
 
 // consolidateTrackChannels applies the same playable-channel guarantees as
 // Guitar Pro importers: channel 10 is reserved for percussion and every
-// melodic primary/effect channel is unique. GP3-5 playback records describe
-// channel pairs, while tracks reference those records independently.
+// melodic binding gets a free slot while one remains. Tracks referencing one source
+// record own separate channels after import.
 func (s *Song) consolidateTrackChannels() {
-	used := map[uint8]bool{DefaultPercussionChannel: true}
+	used := make(map[uint8]bool)
 	for index := range s.Tracks {
 		track := &s.Tracks[index]
 		if track.ChannelIndex < 0 || track.ChannelIndex >= len(s.Channels) {
@@ -145,8 +166,8 @@ func (s *Song) consolidateTrackChannels() {
 		}
 		channel := &s.Channels[track.ChannelIndex]
 		if track.PercussionTrack {
-			channel.Channel = DefaultPercussionChannel
-			channel.EffectChannel = DefaultPercussionChannel
+			channel.Channel = channel.Channel/16*16 + DefaultPercussionChannel
+			channel.EffectChannel = channel.Channel
 			channel.Instrument = 0
 			continue
 		}
@@ -159,8 +180,15 @@ func (s *Song) consolidateTrackChannels() {
 }
 
 func nextAvailableChannel(channel uint8, used map[uint8]bool) uint8 {
-	for channel == DefaultPercussionChannel || used[channel] {
-		channel++
+	// Keep an authored binding when every melodic slot is occupied.
+	for offset := range 256 {
+		candidate := uint8((int(channel) + offset) % 256)
+		if candidate%16 != DefaultPercussionChannel && !used[candidate] {
+			return candidate
+		}
+	}
+	if channel%16 == DefaultPercussionChannel {
+		return channel + 1
 	}
 	return channel
 }

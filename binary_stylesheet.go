@@ -166,8 +166,37 @@ func scoreStyleRecords(style *ScoreStyle) []binaryStyleRecord {
 	}
 	return mergeOwnedStyleRecords(records, scoreDisplayRecords(style), scoreDisplayOwnedKey)
 }
+
+// GP5 stores per-track display requests. Promote only unanimous values
+// where the caller has not already chosen an explicit global preference.
+func gp8ScoreStyle(song *Song) *ScoreStyle {
+	if song.Version.Number[0] != 5 || len(song.Tracks) == 0 {
+		return song.Style
+	}
+	var style ScoreStyle
+	if song.Style != nil {
+		style = *song.Style
+	}
+	uniform := func(request *bool, value func(*Track) bool) *bool {
+		if request != nil {
+			return request
+		}
+		first := value(&song.Tracks[0])
+		for i := 1; i < len(song.Tracks); i++ {
+			if value(&song.Tracks[i]) != first {
+				return nil
+			}
+		}
+		return &first
+	}
+	style.DisplayTuning = uniform(style.DisplayTuning, func(t *Track) bool { return t.IndicateTuning })
+	style.ChordDiagramsOnTop = uniform(style.ChordDiagramsOnTop, func(t *Track) bool { return t.Settings.DiagramList })
+	style.ChordDiagramsInScore = uniform(style.ChordDiagramsInScore, func(t *Track) bool { return t.Settings.DiagramInScore })
+	return &style
+}
+
 func buildGP8BinaryStylesheet(song *Song) []byte {
-	records := mergeHeaderFooterRecords(song, scoreStyleRecords(song.Style))
+	records := mergeHeaderFooterRecords(song, scoreStyleRecords(gp8ScoreStyle(song)))
 	output := make([]byte, 4)
 	binary.BigEndian.PutUint32(output, uint32(len(records)))
 	for _, record := range records {

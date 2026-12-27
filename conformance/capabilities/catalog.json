@@ -485,27 +485,27 @@
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L1960",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L2097",
           "detail": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/CapellaParser.ts#L486",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/CapellaParser.ts#L486",
           "detail": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/alphaTex/AlphaTex1LanguageHandler.ts#L641",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/alphaTex/AlphaTex1LanguageHandler.ts#L674",
           "detail": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/GpifParser.ts#L1359",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/GpifParser.ts#L1372",
           "detail": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/exporter/GpifWriter.ts#L1614",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/exporter/GpifWriter.ts#L1615",
           "detail": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter."
         },
         {
@@ -604,7 +604,7 @@
         "model": "supported",
         "export": "supported"
       },
-      "finding": "Marker.Letter and Marker.Text retain independent GPIF fields. Unchanged legacy Title leaves both authoritative; a changed parsed Title overrides Text and preserves Letter, with conflicting simultaneous edits reported. Legacy binary and programmatic title-only captions remain text. Empty sections remain distinct from absence. Literal Unicode/XML-sensitive values survive exact GP8 and final AlphaTab consumption; boundary whitespace together with a CDATA terminator or carriage return has a scoped consumer-loss report.",
+      "finding": "Marker.Letter and Marker.Text retain independent GPIF fields. Unchanged legacy Title leaves both authoritative; a changed parsed Title overrides Text and preserves Letter, with conflicting simultaneous edits reported. Legacy binary and programmatic title-only captions remain text. Empty sections remain distinct from absence. Literal Unicode/XML-sensitive values survive exact GP8 and final AlphaTab consumption, including boundary whitespace with CDATA terminators and carriage returns.",
       "acceptance": "Add non-default public API assertions for the remaining variants and compare GP8 output with pinned AlphaTab. Classify each loss explicitly.",
       "upstream": [
         "MasterBar.section",
@@ -649,7 +649,7 @@
         {
           "kind": "test",
           "reference": "TestAlphaTabSectionTrackNames",
-          "detail": "Raw importer values and final consumer values are separate; exact nonempty edits and scoped empty/whitespace losses are checked."
+          "detail": "Tests compare raw and final values, including empty-name loss and exact whitespace preservation."
         }
       ]
     },
@@ -1050,7 +1050,7 @@
         "model": "supported",
         "export": "partial"
       },
-      "finding": "Supported GP8 metadata text uses CDATA or decimal character references, preserving line breaks, tabs, Unicode and XML characters in pinned AlphaTab. Joined notices and distinct Music/Tabber are independently tested. Boundary whitespace in escaped terminator/CR text receives a precise consumer normalization while XML/Go retain the full text. Legacy Writer, Comments, Date, clipboard provenance and notice slice boundaries remain explicit losses; export stays partial.",
+      "finding": "Supported GP8 metadata text uses CDATA or decimal character references, preserving line breaks, tabs, Unicode and XML characters in pinned AlphaTab. Joined notices and distinct Music/Tabber are independently tested. Decimal references protect boundary whitespace in escaped text. Legacy Writer, Comments, Date, clipboard provenance and notice slice boundaries remain explicit losses; export stays partial.",
       "acceptance": "Add non-default public API assertions for the remaining variants and compare GP8 output with pinned AlphaTab. Classify each loss explicitly.",
       "upstream": [
         "Score.title",
@@ -1196,7 +1196,7 @@
         "model": "supported",
         "export": "supported"
       },
-      "finding": "Track.ShortName is an independent optional string: nil means absent, and a pointer to an empty string means authored empty. Go import and GP8 retain exact values without truncation. Nonempty Unicode/XML-sensitive names survive the final pinned consumer. Explicit empty names replaced by AlphaTab full-name derivation, and boundary whitespace combined with a CDATA terminator or carriage return, receive scoped loss reports; strict preservation requires those allowances.",
+      "finding": "Track.ShortName is an independent optional string: nil means absent, and a pointer to an empty string means authored empty. Go import and GP8 retain exact values without truncation. Nonempty Unicode/XML-sensitive names survive the final pinned consumer. Boundary whitespace survives escaped text. Strict preservation requires an allowance when AlphaTab derives a replacement for an explicit empty name.",
       "acceptance": "Add non-default public API assertions for the remaining variants and compare GP8 output with pinned AlphaTab. Classify each loss explicitly.",
       "upstream": [
         "Track.shortName"
@@ -1230,7 +1230,7 @@
         {
           "kind": "test",
           "reference": "TestAlphaTabSectionTrackNames",
-          "detail": "Raw importer values and final consumer values are separate; exact nonempty edits and scoped empty/whitespace losses are checked."
+          "detail": "Tests compare raw and final values, including empty-name loss and exact whitespace preservation."
         }
       ]
     },
@@ -1494,7 +1494,7 @@
         {
           "kind": "oracle",
           "reference": "TestAlphaTabPreservesTransposition",
-          "detail": "Compares the guitarpro8/e.gp regression and synthetic PartSounding D and Neutral staff/key facts with pinned AlphaTab 1.8.4."
+          "detail": "Compares the guitarpro8/e.gp regression and synthetic PartSounding D and Neutral staff/key facts with pinned AlphaTab 1.9.0."
         },
         {
           "kind": "probe",
@@ -2164,17 +2164,17 @@
         },
         {
           "kind": "upstream-source",
-          "reference": "references/alphaTab/packages/alphatab/src/importer/GPIFParser.ts:513",
-          "detail": "Pinned revision 022a45c8e42370f9e12e68949d11eada370da83d dispatches Tempo, SyncPoint, Sound, and SustainPedal GPIF automations, but not volume."
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/GpifParser.ts#L540",
+          "detail": "Pinned revision 9f1aa10460df1b326123d28a2222f7b20d081e61 dispatches Tempo, SyncPoint, Sound, and SustainPedal GPIF automations, but not volume."
         },
         {
           "kind": "upstream-source",
-          "reference": "references/alphaTab/packages/alphatab/src/importer/GPIFParser.ts:1309",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/GpifParser.ts#L1327",
           "detail": "Pinned RSE/ChannelStrip parsing reads only Parameters and ignores an Automations child."
         },
         {
           "kind": "upstream-source",
-          "reference": "references/alphaTab/packages/alphatab/src/importer/Gp3To5Importer.ts:1237",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/Gp3To5Importer.ts#L1444",
           "detail": "Pinned GP5 mix-table volume becomes a beat-local consumer automation. Go promotes the legacy event to Song.VolumeAutomations; GPIF channel-strip playback remains limited."
         },
         {
@@ -2574,7 +2574,7 @@
         "model": "supported",
         "export": "partial"
       },
-      "finding": "Assigned Song.Lyrics lines project in order to the selected GPIF track, with exact offsets and empty/Unicode text. Existing equivalent track lyrics deduplicate; conflicting explicit track lyrics win with a scoped omission. Unassigned lyrics remain omitted and invalid references are rejected. GP8 import exposes projected lines as Track.Lyrics. Pinned dispatch retains supported syllables; any beat lyric element suppresses all track dispatch and receives a per-track consumer loss. Escaped lyric text with boundary whitespace receives a precise normalization. Export remains partial.",
+      "finding": "Assigned Song.Lyrics lines project in order to the selected GPIF track, with exact offsets and empty/Unicode text. Existing equivalent track lyrics deduplicate; conflicting explicit track lyrics win with a scoped omission. Unassigned lyrics remain omitted and invalid references are rejected. GP8 import exposes projected lines as Track.Lyrics. Pinned dispatch retains supported syllables; any beat lyric element suppresses all track dispatch and receives a per-track consumer loss. Escaped lyric text retains boundary whitespace. Export remains partial.",
       "acceptance": "Add non-default public API assertions for the remaining variants and compare GP8 output with pinned AlphaTab. Classify each loss explicitly.",
       "upstream": [
         "Lyrics.*"
@@ -4747,8 +4747,8 @@
         "model": "supported",
         "export": "partial"
       },
-      "finding": "Exact legacy duration percentages0.5 and0.75 remain authored values. GP8 omits nondefault percentages with a scoped report and strict refusal; the raw GPIF consumer returns1 while rhythm, ties and let-ring remain unchanged. The1.0 control is loss-free. Pinned legacy endian defects retain their existing narrow oracle correction.",
-      "acceptance": "Retain exact legacy import evidence, invalid-value rejection and isolated0.5/0.75 omission policy. New preservation needs an independently retained GPIF field, never a rhythmic approximation.",
+      "finding": "GP5 and GP8 playback ratios use the native GPIF Note Duration element. Let ring takes precedence over a custom playback length.",
+      "acceptance": "Retain native positive ratios, exact legacy double precision and edited values without altering beat rhythm, ties or let ring.",
       "upstream": [
         "Note.durationPercent"
       ],
@@ -4776,7 +4776,12 @@
         {
           "kind": "test",
           "reference": "TestAlphaTabGP5DurationPercentWireValues",
-          "detail": "Existing little-endian0.5/0.75 source byte counts and public import comparison; pinned legacy endian correction remains narrow."
+          "detail": "Exact little-endian 0.5 and 0.75 source byte counts agree with public import and raw AlphaTab 1.9.0 values."
+        },
+        {
+          "kind": "test",
+          "reference": "TestGP8NotePlaybackDuration",
+          "detail": "Native GPIF playback lengths and subsequent edits preserve beat rhythm."
         },
         {
           "kind": "test",
@@ -4918,32 +4923,32 @@
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L2783",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L2675",
           "detail": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L2838",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L3216",
           "detail": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L3931",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L4403",
           "detail": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/alphaTex/AlphaTex1LanguageHandler.ts#L2322",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/alphaTex/AlphaTex1LanguageHandler.ts#L2573",
           "detail": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/model/Note.ts#L885",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/model/Note.ts#L850",
           "detail": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/GpifParser.ts#L795",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/GpifParser.ts#L818",
           "detail": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion."
         },
         {
@@ -5268,7 +5273,7 @@
         "model": "supported",
         "export": "supported"
       },
-      "finding": "GP5 following-beat flags, known beaming GPIF XProperties, custom master-bar groups, and independent inverted or preferred stem directions on canonical Beat occurrences have public destinations and GP8 output. The generic XProperty containers remain audit-closed: unhandled beat and master-bar IDs receive stable unknown-syntax diagnostics. Legacy Beat.Display fields remain source-compatible raw data and receive individual omission reports. GPIF grace-beat stem direction is part of the separately scoped grace representation because the public model projects that occurrence to GraceEffect rather than Beat.",
+      "finding": "GP5 following-beat flags, known beaming GPIF XProperties, custom master-bar groups, and independent inverted or preferred stem directions on canonical Beat occurrences have public destinations and GP8 output. The generic XProperty containers remain audit-closed: unhandled beat and master-bar IDs receive stable unknown-syntax diagnostics. Legacy Beat.Display fields remain source-compatible raw data and receive individual omission reports. GraceEffect.PreferredBeamDirection preserves attached grace stems independently of the main beat.",
       "acceptance": "Preserve custom grouping ownership and every beam/stem override through public editing and pinned AlphaTab consumption while retaining exact dispositions for legacy-only display fields.",
       "upstream": [
         "MasterBar.beamingRules",
@@ -5783,7 +5788,7 @@
         "model": "unverified",
         "export": "unverified"
       },
-      "finding": "The canonical 384-symbol inventory now preserves declaring classes, including 28 reviewed filename-owner migrations. The expanded inventory keeps all prior constructs, adds explicit property assignments, and gives GP importer/configuration syntax exact applicability, disposition, and capability ownership. Applicability is conservative by reachable source file and format family; it does not claim exact branch execution for every format version.",
+      "finding": "The 407-symbol inventory preserves declaring classes and records 28 owner corrections and the bar number accessor migration. AlphaTab 1.9.0 retains 6,432 construct identities from 1.8.4, adds 654 and retires 224. The expanded inventory classifies importer and configuration assignments and dispatches by applicability, disposition and capability owner. Applicability is conservative by reachable source file and format family; it does not claim exact branch execution for every format version.",
       "acceptance": "Keep source path policies and exact construct/model reviews synchronized with the pinned importer. Reject incomplete applicability, missing authored owners, stale reviews, unexplained removals, and wildcard-only ownership.",
       "upstream": [],
       "evidence": [
@@ -5828,7 +5833,7 @@
         "model": "partial",
         "export": "partial"
       },
-      "finding": "The corpus oracle omits many authored fields. Zero current differences only describes its selected projection. Broad probes record additional raw consumer differences. GP8 exports now use stored fixed members so the pinned consumer can inspect targets that its inflater rejected, but this interoperability fix does not broaden the selected semantic projection.",
+      "finding": "The corpus oracle covers selected fields. Broader probes record additional raw consumer differences. GP8 exports use stored members for compatibility with older consumers.",
       "acceptance": "Extend independent comparisons for each new public capability with valid non-default fixtures and narrow normalization rules.",
       "upstream": [],
       "evidence": [
@@ -5845,7 +5850,7 @@
         {
           "kind": "test",
           "reference": "TestAlphaTabLoadsGP8StoredArchiveMembers",
-          "detail": "Pinned AlphaTab loads all fifteen transposition-tonality sources and stored-member targets; byte-identical legacy raw-Deflate targets reproduce Invalid huffman."
+          "detail": "AlphaTab 1.9.0 reads the transposition-tonality sources and preserves their facts through both stored and deflated target archives."
         },
         {
           "kind": "runtime",
@@ -6076,17 +6081,17 @@
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L2511",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L3016",
           "detail": "MusicXML uses Beat.overrideDisplayDuration for display placeholders. GP3-GP8 have no authored mapping at the pin. Authored duration, dots, tuplets and exact timing retain their existing rhythm contracts."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L3155",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L3535",
           "detail": "MusicXML uses Beat.overrideDisplayDuration for display placeholders. GP3-GP8 have no authored mapping at the pin. Authored duration, dots, tuplets and exact timing retain their existing rhythm contracts."
         },
         {
           "kind": "upstream-source",
-          "reference": "https://github.com/CoderLine/alphaTab/blob/022a45c8e42370f9e12e68949d11eada370da83d/packages/alphatab/src/importer/MusicXmlImporter.ts#L3271",
+          "reference": "https://github.com/CoderLine/alphaTab/blob/9f1aa10460df1b326123d28a2222f7b20d081e61/packages/alphatab/src/importer/MusicXmlImporter.ts#L3651",
           "detail": "MusicXML uses Beat.overrideDisplayDuration for display placeholders. GP3-GP8 have no authored mapping at the pin. Authored duration, dots, tuplets and exact timing retain their existing rhythm contracts."
         },
         {

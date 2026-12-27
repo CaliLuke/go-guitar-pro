@@ -390,8 +390,27 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 	note := defaultNote()
 	note.Kind = NoteTypeNormal
 	note.Ornament = gpifNoteOrnament(*n)
+	if n.Duration != nil {
+		if *n.Duration <= 0 {
+			return Note{}, fmt.Errorf("GPIF note %s duration must be positive", n.ID)
+		}
+		if err := note.setPlaybackDuration(*n.Duration); err != nil {
+			return Note{}, fmt.Errorf("GPIF note %s: %w", n.ID, err)
+		}
+	}
 
-	if !percussion {
+	hasGP6Input := false
+	if percussion {
+		note.percussionPitchPlaceholder = gpifPercussionPlaceholder(n.Properties.Properties)
+		note.unassignedPercussion = len(n.Properties.Properties) == 0 && n.InstrumentArticulation == nil
+		if input, present, err := gpifDrumInput(n.Properties.Properties); err != nil {
+			return Note{}, err
+		} else if present && (n.InstrumentArticulation == nil || *n.InstrumentArticulation < 0) {
+			hasGP6Input = true
+			note.Value = int16(input)
+			note.PercussionArticulation, note.HasPercussionArticulation = input, true
+		}
+	} else {
 		note.AccidentalMode, _ = gpifAuthoredAccidental(n.Properties.Properties)
 	}
 	if percussion && n.InstrumentArticulation != nil && *n.InstrumentArticulation >= 0 {
@@ -401,7 +420,8 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 		note.PercussionArticulation = *n.InstrumentArticulation
 		note.HasPercussionArticulation = true
 	}
-	hasFret := false
+	hasFret, negativeFret := false, false
+	var octave, tone, sourceMIDI *int
 	bend := gpifBendProperties{}
 	var harmonicFret *float64
 
@@ -413,7 +433,7 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 				// Numbered-notation GPIF can persist a negative derived fret beside
 				// its usable absolute MIDI value. Let that MIDI property supply Value.
 				if *p.Fret < 0 {
-					note.AccidentalMode = NoteAccidentalDefault
+					negativeFret = true
 					continue
 				}
 				fret, err := NewFret(int64(*p.Fret))
@@ -427,6 +447,9 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 			note.ShowStringNumber = p.Enable != nil
 		case "String":
 			if p.String != nil {
+				if math.IsNaN(*p.String) || *p.String < -1 || *p.String >= math.MaxInt8 {
+					return Note{}, fmt.Errorf("source string index %v is not a representable integer", *p.String)
+				}
 				sourceString := int(*p.String)
 				if !percussion && sourceString >= 0 && sourceString < stringCount {
 					// GPIF counts from the lowest string while the parser model,
@@ -443,7 +466,26 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 					note.String = int8(sourceString + 1)
 				}
 			}
+		case "Octave":
+			if p.Number == nil || octave != nil || *p.Number < 0 || *p.Number > 10 {
+				return Note{}, fmt.Errorf("invalid or repeated absolute note octave")
+			}
+			octave = p.Number
+		case "Tone":
+			if p.Step == nil || tone != nil || *p.Step < 0 || *p.Step > 11 {
+				return Note{}, fmt.Errorf("invalid or repeated absolute note tone")
+			}
+			tone = p.Step
 		case "Midi":
+			if hasGP6Input && p.Number != nil && *p.Number == 0 {
+				continue // GP6 placeholder, the element and variation supply the input.
+			}
+			if sourceMIDI != nil && p.Number != nil && *sourceMIDI != *p.Number {
+				return Note{}, fmt.Errorf("conflicting MIDI values")
+			}
+			if p.Number != nil {
+				sourceMIDI = p.Number
+			}
 			if p.Number != nil && !hasFret {
 				midi, err := NewMIDINote(int64(*p.Number))
 				if err != nil {
@@ -465,7 +507,7 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 		case "BendMiddleOffset2":
 			bend.middleOffset2, bend.hasMiddleOffset2 = gpifBendOffset(p.Float)
 		case "BendMiddleValue":
-			bend.middleValue = gpifBendValue(p.Float)
+			bend.middleValue, bend.exactMiddleValue = gpifBendHeight(p.Float)
 		case "BendDestinationOffset":
 			bend.destinationOffset, bend.hasDestinationOffset = gpifBendOffset(p.Float)
 		case "BendDestinationValue":
@@ -536,10 +578,34 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 			}
 		}
 	}
-	if percussion && !note.HasPercussionArticulation {
-		if err := gpifApplyPercussionElement(n.Properties.Properties, &note); err != nil {
-			return Note{}, err
+	if hasGP6Input {
+		if int(note.Value) != note.PercussionArticulation || sourceMIDI != nil && *sourceMIDI != note.PercussionArticulation {
+			return Note{}, fmt.Errorf("GP6 drum element conflicts with numeric input")
 		}
+	}
+	// A negative derived fret on numbered notation is not a playable
+	// position. The accompanying MIDI pitch is already absolute. Clear
+	// the string only after reading every property, regardless of order.
+	if negativeFret {
+		if hasFret || percussion || sourceMIDI == nil && octave == nil {
+			return Note{}, fmt.Errorf("negative fret requires an unambiguous absolute pitch")
+		}
+		note.String = 0
+	}
+	// GP6 may omit a zero Tone. A Tone without an octave has no
+	// absolute pitch. Preserve the string/fret authority for fretted notes.
+	if !percussion && note.String == 0 && (octave != nil || tone != nil) {
+		if octave == nil {
+			return Note{}, fmt.Errorf("absolute note tone requires an octave")
+		}
+		value := 12 * *octave
+		if tone != nil {
+			value += *tone
+		}
+		if value > 127 || sourceMIDI != nil && *sourceMIDI != value || hasFret && int(note.Value) != value {
+			return Note{}, fmt.Errorf("absolute note pitch %d out of range or inconsistent with numeric pitch", value)
+		}
+		note.Value = int16(value)
 	}
 	if harmonicFret != nil && note.Effect.Harmonic != nil {
 		fret := int8(*harmonicFret)
@@ -657,16 +723,30 @@ type gpifBendProperties struct {
 	middleOffset2        float64
 	hasMiddleOffset2     bool
 	middleValue          int8
+	exactMiddleValue     bool
 	destinationOffset    float64
 	hasDestinationOffset bool
 	destinationValue     int8
 }
 
-func (bend gpifBendProperties) effect() *BendEffect {
-	destinationOffset := bend.destinationOffset
-	if !bend.hasDestinationOffset {
-		destinationOffset = 100
+// A zero middle height can be an explicit return to pitch between two
+// prebends. Default zero offsets are not evidence of a dip.
+func (bend gpifBendProperties) interiorDip() bool {
+	return bend.exactMiddleValue && bend.hasMiddleOffset1 && bend.hasMiddleOffset2 &&
+		bend.middleValue < min(bend.originValue, bend.destinationValue) &&
+		bend.originOffset < bend.middleOffset1 && bend.middleOffset1 <= bend.middleOffset2 &&
+		bend.middleOffset2 < bend.endOffset()
+}
+
+func (bend gpifBendProperties) endOffset() float64 {
+	if bend.hasDestinationOffset {
+		return bend.destinationOffset
 	}
+	return 100
+}
+
+func (bend gpifBendProperties) effect() *BendEffect {
+	destinationOffset := bend.endOffset()
 	points := []BendPoint{importedBendPoint(bend.originOffset, bend.originValue, false)}
 	if bend.middleValue != 0 {
 		switch {
@@ -684,11 +764,18 @@ func (bend gpifBendProperties) effect() *BendEffect {
 	points = append(points, importedBendPoint(destinationOffset, bend.destinationValue, false))
 	if bend.middleValue == 0 && bend.hasMiddleOffset1 && bend.hasMiddleOffset2 {
 		roles := []BendPoint{points[0], importedBendPoint(bend.middleOffset1, 0, false), importedBendPoint(bend.middleOffset2, 0, false), points[len(points)-1]}
-		if nonmonotonicBendControlRoles(roles) {
+		if nonmonotonicBendControlRoles(roles) || bend.interiorDip() || bend.exactMiddleValue && bend.destinationValue == 0 {
 			points = roles
 		}
 	}
-	points = canonicalizeStandardBendPoints(points)
+	if !bend.interiorDip() {
+		points = canonicalizeStandardBendPoints(points)
+		// A projected midpoint can round to the destination without the
+		// source ever having reached it at that offset.
+		if len(points) == 2 && !bend.exactMiddleValue {
+			points[1].hold = nil
+		}
+	}
 	maximum := int8(0)
 	for _, point := range points {
 		if point.Value > maximum {
@@ -736,7 +823,7 @@ func simplifyCurvePoints(points []BendPoint, exactOffsets bool) []BendPoint {
 		middleOffset := curvePointOffset(middle, exactOffsets)
 		rightOffset := curvePointOffset(right, exactOffsets)
 		leftSpan := rightOffset - leftOffset
-		if leftSpan > 0 && float64(int(middle.Value)-int(left.Value))*leftSpan == float64(int(right.Value)-int(left.Value))*(middleOffset-leftOffset) {
+		if !middle.Vibrato && leftSpan > 0 && float64(int(middle.Value)-int(left.Value))*leftSpan == float64(int(right.Value)-int(left.Value))*(middleOffset-leftOffset) {
 			result = append(result[:index], result[index+1:]...)
 			continue
 		}
@@ -757,11 +844,14 @@ func gpifBendOffset(value *string) (float64, bool) {
 }
 
 func gpifBendValue(value *string) int8 {
+	height, _ := gpifBendHeight(value)
+	return height
+}
+
+func gpifBendHeight(value *string) (int8, bool) {
 	parsed, valid := gpifParseBendNumberPointer(value, false)
-	if !valid {
-		return 0
-	}
-	return int8(math.Round(parsed / float64(GPBendSemitone)))
+	height := parsed / float64(GPBendSemitone)
+	return int8(math.Round(height)), valid && height == math.Trunc(height)
 }
 
 func gpifParseBendNumberPointer(value *string, offset bool) (float64, bool) {

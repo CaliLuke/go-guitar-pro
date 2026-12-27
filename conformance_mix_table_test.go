@@ -74,7 +74,7 @@ func runConformanceMixTableProjection(run *conformanceRun) {
 	run.Wire("gpifAutomation.Linear", tempo.Linear, false)
 	track := doc.Tracks.Tracks[0]
 	run.Wire("gpifTrack.Automations", track.Automations.Automations[0].Position, float64(1))
-	run.Wire("gpifChannelStrip.Automations", track.RSE.ChannelStrip.Automations.Automations, []gpifAutomation{{Type: "DSPParam_12", Bar: 0, Position: .25, Linear: false, Value: gpifAutomationValue{Text: "0.56"}}, {Type: "DSPParam_11", Bar: 0, Position: .25, Linear: false, Value: gpifAutomationValue{Text: "0.3125"}}})
+	run.Wire("gpifChannelStrip.Automations", track.RSE.ChannelStrip.Automations.Automations, []gpifAutomation{{Type: "DSPParam_12", Visible: "false", Value: gpifAutomationValue{Text: "0.58"}}, {Type: "DSPParam_12", Bar: 0, Position: .25, Linear: false, Value: gpifAutomationValue{Text: "0.56"}}, {Type: "DSPParam_11", Visible: "false", Value: gpifAutomationValue{Text: "0.5"}}, {Type: "DSPParam_11", Bar: 0, Position: .25, Linear: false, Value: gpifAutomationValue{Text: "0.3125"}}})
 	if !reflect.DeepEqual(before, conformanceContractSnapshot(song, false)) {
 		run.t.Fatal("input mutated")
 	}

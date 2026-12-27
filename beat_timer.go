@@ -58,8 +58,12 @@ func sameBeatTimer(a, b *BeatTimer) bool {
 	return *a.Milliseconds == *b.Milliseconds
 }
 
-func validateGraceTimers(beat *Beat, location ScoreLocation, diagnostics *[]ScoreDiagnostic) {
-	timers := make(map[graceBeatKey]*BeatTimer)
+func validateGraceBeatSettings(beat *Beat, location ScoreLocation, diagnostics *[]ScoreDiagnostic) {
+	type settings struct {
+		timer *BeatTimer
+		stem  VoiceDirection
+	}
+	groups := make(map[graceBeatKey]settings)
 	for noteIndex, note := range beat.Notes {
 		location.Note = noteIndex
 		for graceIndex, grace := range note.Effect.Graces {
@@ -67,10 +71,19 @@ func validateGraceTimers(beat *Beat, location ScoreLocation, diagnostics *[]Scor
 				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.grace.timer", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("grace %d timer milliseconds %d is outside 0..%d", graceIndex, *timer.Milliseconds, maxBeatTimerMilliseconds)})
 			}
 			key := graceBeatIdentity(&grace)
-			if first, seen := timers[key]; seen && !sameBeatTimer(first, grace.Timer) {
+			if grace.PreferredBeamDirection < VoiceDirectionNone || grace.PreferredBeamDirection > VoiceDirectionDown {
+				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.grace.beam-direction", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("grace %d stem direction %d is not defined", graceIndex, grace.PreferredBeamDirection)})
+			}
+			first, seen := groups[key]
+			if !seen {
+				groups[key] = settings{grace.Timer, grace.PreferredBeamDirection}
+				continue
+			}
+			if first.stem != grace.PreferredBeamDirection {
+				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.grace.beam-direction-conflict", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("grace %d stem direction differs within sequence %d", graceIndex, grace.Sequence)})
+			}
+			if !sameBeatTimer(first.timer, grace.Timer) {
 				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.grace.timer-conflict", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("grace %d timer differs from another note in grace beat sequence %d", graceIndex, grace.Sequence)})
-			} else if !seen {
-				timers[key] = grace.Timer
 			}
 		}
 	}

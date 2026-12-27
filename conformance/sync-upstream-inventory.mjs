@@ -53,8 +53,8 @@ function modelSymbols(model) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(candidate);
   }
-  // The historical inventory has one slot per filename/member/kind. Preserve
-  // that 384-symbol surface while correcting unambiguous helper ownership. If
+  // The historical inventory has one slot per filename/member/kind. Keep
+  // that grouping while correcting unambiguous helper ownership. If
   // a helper and the filename's main class declare the same member, retain the
   // main declaration; the expanded capability scanner inventories both.
   return [...groups.values()].map(group => {
@@ -97,13 +97,19 @@ const migrationsBySource = new Map(
 const allMigrations = [...migrationsBySource.values()];
 const discoveredIdentities = new Set(inventory.modelSymbols.map(item => `${item.name}:${item.kind}`));
 const migratedFrom = new Set(allMigrations.map(item => `${item.from}:${item.kind}`));
+// AlphaTab 1.9 exposes the existing field as an accessor pair.
+const kindChanges = [{ name: 'Bar.barNumberDisplay', from: 'field', to: 'get' }];
+for (const change of kindChanges) {
+  if (discoveredIdentities.has(`${change.name}:${change.to}`)) migratedFrom.add(`${change.name}:${change.from}`);
+}
 const unexplainedRemovals = [...previousSymbols.keys()].filter(key =>
   !discoveredIdentities.has(key) && !migratedFrom.has(key)
 ).sort();
 inventory.modelSymbolMigration = {
   previous: inventory.modelSymbolMigration?.previous ?? previousSymbols.size,
   current: inventory.modelSymbols.length,
-  unchanged: inventory.modelSymbols.length - allMigrations.length,
+  unchanged: (inventory.modelSymbolMigration?.previous ?? previousSymbols.size) - allMigrations.length - kindChanges.length,
+  kindChanges,
   renamed: allMigrations.length,
   added: Math.max(0, inventory.modelSymbols.length - (inventory.modelSymbolMigration?.previous ?? previousSymbols.size)),
   removed: Math.max(0, (inventory.modelSymbolMigration?.previous ?? previousSymbols.size) - inventory.modelSymbols.length),

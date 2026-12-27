@@ -2,5 +2,46 @@
   "schemaVersion": 1,
   "case": "gp5-percussion-grace",
   "comparison": "input-go-vs-alphatab",
-  "differences": []
+  "differences": [
+    {
+      "path": "/grace-relationships/0/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/1/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/2/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/3/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/4/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/5/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/6/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    },
+    {
+      "path": "/grace-relationships/7/value/0/rawFret",
+      "feature": "grace-relationships",
+      "go": 0
+    }
+  ]
 }

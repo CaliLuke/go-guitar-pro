@@ -1,46 +1,46 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "022a45c8e42370f9e12e68949d11eada370da83d",
+  "sourceRevision": "9f1aa10460df1b326123d28a2222f7b20d081e61",
   "sources": [
     {
       "path": "packages/alphatab/src/importer/GpifParser.ts",
-      "sha256": "42a394801dde72c834b3d80c4aaed2f71ae6f3d784504e2bc87d7fe5f5a98113"
+      "sha256": "e5798be6905be7fe43b62ce1cbf9411065ffcfbe96acbd76669f33bb0c395232"
     },
     {
       "path": "packages/alphatab/src/importer/Gp3To5Importer.ts",
-      "sha256": "63ee3c6f34358e15ea475b02ab73ea9ba3a1d0ac4a1319bd621295e0f48a2bc2"
+      "sha256": "f576e5ffb1c40090b12472c5c705a8a4b2ff795152f7e7ed4a17bf459fe489a3"
     },
     {
       "path": "packages/alphatab/src/model/Automation.ts",
-      "sha256": "29ee126dcbec57d08c5fca14c89f00b937ac35a8c0db419ee4aae49192e06a3a"
+      "sha256": "0b9167f4a4bc0c83c2c22d72eff4692687d118d02b0051a3464ca6301ed49989"
     },
     {
       "path": "packages/alphatab/src/model/Bar.ts",
-      "sha256": "eef9d39f2e7a0fc2bd44975e6c1d4a187a862d806666e0c0d4d02e6eeaf9ca1c"
+      "sha256": "8706826a70814a875807b54481c339846e7d4e55cb0e09296ce2f237a3c15bf9"
     },
     {
       "path": "packages/alphatab/src/model/Beat.ts",
-      "sha256": "46ca31e21630effe58c9776663309c16ace09a1f0601436c20c5f6ddecc0b5b7"
+      "sha256": "1f991d19364533afee8fe1d948bb37caf802ffb46c0f254e298f295647e41ca9"
     },
     {
       "path": "packages/alphatab/src/model/MasterBar.ts",
-      "sha256": "20a82bec4e1dcaed91a2e1deac6501a0d27da43da7647ed74f16b13515347139"
+      "sha256": "6d4e724604c0efd9fa56d79240401c31d13d6e1cc87f49553b5c0955e8e4d668"
     },
     {
       "path": "packages/alphatab/src/model/Note.ts",
-      "sha256": "2e959a11f9f6c88280c8e647551756fb0f9b92cb4166cf4201295d1382622e7d"
+      "sha256": "2d84b2504d00da403c810e04a95d7b7ebb2a5fd8d4ca8291fe80c67563f1da30"
     },
     {
       "path": "packages/alphatab/src/model/Score.ts",
-      "sha256": "12069085ba20f4754e1c3c53a6162871354c628de3f3517662f331dd6e51b972"
+      "sha256": "9f8e1891c7d8493a71d6e81335a9bb9aab1f82bdffbf428f7a2a6816f6a5f482"
     },
     {
       "path": "packages/alphatab/src/model/Staff.ts",
-      "sha256": "3111038544a233246b853af02787b623aa47f94d793dbcd3565b26d92157d42c"
+      "sha256": "490b192207827c5fb630716f37f78a83898da65a5a647be3b17643a242f40ed2"
     },
     {
       "path": "packages/alphatab/src/model/Track.ts",
-      "sha256": "97ee0f41de9a3e01142901852196bd6c25ebac693a59fef6fd0c0a1f43cef111"
+      "sha256": "aee24a5b669015421c710d4e8497f403a41efe909c13b4e3a21085bc2df4ab70"
     },
     {
       "path": "packages/alphatab/src/model/Voice.ts",
@@ -48,7 +48,7 @@
     },
     {
       "path": "packages/alphatab/test/importer/GpImporterTestHelper.ts",
-      "sha256": "83874a9b604baa4b829904e1b66c6c188aff1daff446a14634ec2cc4b9ae0cd0"
+      "sha256": "2676f079238134bc4915485d0c0a4ee4760a7935e54443a7e78ad84c1e3f2328"
     },
     {
       "path": "packages/alphatab/test/importer/Gp3Importer.test.ts",
@@ -56,23 +56,23 @@
     },
     {
       "path": "packages/alphatab/test/importer/Gp4Importer.test.ts",
-      "sha256": "899ae077c532dbbc996b097f18fc5c5e5a8373a9f3870e63c3fbf9699f6ae158"
+      "sha256": "82a514d4af50a99a98b0f3899cb0517a656950d2a83e1552e73f9ace3533a226"
     },
     {
       "path": "packages/alphatab/test/importer/Gp5Importer.test.ts",
-      "sha256": "f59db9e2536bfa0c6e7a464f756b1e2af69725fbeb4306c380e1cc037a5c3920"
+      "sha256": "f72742de498c9ee6a35c326bca772413f6d33fce5cdc89deeb85c3f62b64e7db"
     },
     {
       "path": "packages/alphatab/test/importer/GpxImporter.test.ts",
-      "sha256": "53dab93b5eccff631c4eb49a7111a019241794d6227b418bc37b0ccb2469eace"
+      "sha256": "a4f1f4bc8b2e9ca92c6ae39238b739e7debc26708ce9c0be95bf68169bbcccf2"
     },
     {
       "path": "packages/alphatab/test/importer/Gp7Importer.test.ts",
-      "sha256": "3f679eaefbf1b118614455c22cc9c24a10a496e50ae0997b978f8082e0981a4d"
+      "sha256": "47e9e2b7408ef1a67ca678964faff557c2d24664a84bcd98236c340e05deca3b"
     },
     {
       "path": "packages/alphatab/test/importer/Gp8Importer.test.ts",
-      "sha256": "c36e856b6670ecff29cdc877170496288f4a45e09ad888d7021f08675e88ccf9"
+      "sha256": "3dc09ae5680b6add4e9edfd27ad18468a0e8536d8de923ee016eaf377007c6b0"
     }
   ],
   "testCases": [
@@ -486,10 +486,17 @@
     },
     {
       "name": "Bar.barNumberDisplay",
-      "kind": "field",
+      "kind": "get",
       "disposition": "partial",
       "feature": "staff-ownership",
-      "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
+    },
+    {
+      "name": "Bar.barNumberDisplay",
+      "kind": "set",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
     },
     {
       "name": "Bar.calculateDuration",
@@ -625,6 +632,13 @@
       "reason": "Derived identity, navigation, grouping, or playback state is separated from authored semantics."
     },
     {
+      "name": "Bar.numberedDisplay",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
+    },
+    {
       "name": "Bar.previousBar",
       "kind": "field",
       "disposition": "derived",
@@ -639,6 +653,13 @@
       "reason": "Callable model behavior is inventoried; semantic output fields are compared instead."
     },
     {
+      "name": "Bar.scoreDisplay",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
+    },
+    {
       "name": "Bar.shortestDuration",
       "kind": "field",
       "disposition": "partial",
@@ -651,6 +672,13 @@
       "disposition": "partial",
       "feature": "staff-ownership",
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
+    },
+    {
+      "name": "Bar.slashDisplay",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
     },
     {
       "name": "Bar.staff",
@@ -672,6 +700,13 @@
       "disposition": "partial",
       "feature": "staff-ownership",
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
+    },
+    {
+      "name": "Bar.tabDisplay",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
     },
     {
       "name": "Bar.voices",
@@ -1224,7 +1259,7 @@
       "kind": "field",
       "disposition": "out-of-scope",
       "feature": "rhythm",
-      "reason": "MusicXML uses Beat.overrideDisplayDuration for display placeholders. GP3-GP8 have no authored mapping at the pin. Authored duration, dots, tuplets and exact timing retain their existing rhythm contracts. Reviewed against AlphaTab 022a45c8e42370f9e12e68949d11eada370da83d. See capability display-duration-override for exact source references."
+      "reason": "MusicXML uses Beat.overrideDisplayDuration for display placeholders. GP3-GP8 have no authored mapping at the pin. Authored duration, dots, tuplets and exact timing retain their existing rhythm contracts. Reviewed against AlphaTab 9f1aa10460df1b326123d28a2222f7b20d081e61. See capability display-duration-override for exact source references."
     },
     {
       "name": "Beat.pickStroke",
@@ -1295,6 +1330,27 @@
       "disposition": "derived",
       "feature": "note-and-beat-semantics",
       "reason": "Callable model behavior is inventoried; semantic output fields are compared instead."
+    },
+    {
+      "name": "Beat.restDisplayOctave",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "note-and-beat-semantics",
+      "reason": "Rest position and dynamic visibility are distinct from the authored duration and dynamic value."
+    },
+    {
+      "name": "Beat.restDisplayTone",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "note-and-beat-semantics",
+      "reason": "Rest position and dynamic visibility are distinct from the authored duration and dynamic value."
+    },
+    {
+      "name": "Beat.showDynamics",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "note-and-beat-semantics",
+      "reason": "Rest position and dynamic visibility are distinct from the authored duration and dynamic value."
     },
     {
       "name": "Beat.showTimer",
@@ -1465,6 +1521,13 @@
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
     },
     {
+      "name": "MasterBar._realBarNumber",
+      "kind": "field",
+      "disposition": "derived",
+      "feature": "staff-ownership",
+      "reason": "AlphaTab computes displayed bar numbers from pickup and numbering state."
+    },
+    {
       "name": "MasterBar.actualBeamingRules",
       "kind": "field",
       "disposition": "derived",
@@ -1500,6 +1563,27 @@
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
     },
     {
+      "name": "MasterBar.anacrusisOffset",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Custom numbering and pickup offsets have no independent public value in Go."
+    },
+    {
+      "name": "MasterBar.barNumber",
+      "kind": "get",
+      "disposition": "derived",
+      "feature": "staff-ownership",
+      "reason": "AlphaTab computes displayed bar numbers from pickup and numbering state."
+    },
+    {
+      "name": "MasterBar.barNumberText",
+      "kind": "get",
+      "disposition": "derived",
+      "feature": "staff-ownership",
+      "reason": "AlphaTab computes displayed bar numbers from pickup and numbering state."
+    },
+    {
       "name": "MasterBar.beamingRules",
       "kind": "field",
       "disposition": "derived",
@@ -1512,6 +1596,20 @@
       "disposition": "derived",
       "feature": "rhythm",
       "reason": "Callable model behavior is inventoried; semantic output fields are compared instead."
+    },
+    {
+      "name": "MasterBar.customBarNumber",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Custom numbering and pickup offsets have no independent public value in Go."
+    },
+    {
+      "name": "MasterBar.customBarNumberText",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Custom numbering and pickup offsets have no independent public value in Go."
     },
     {
       "name": "MasterBar.directions",
@@ -1721,7 +1819,7 @@
       "kind": "field",
       "disposition": "out-of-scope",
       "feature": "staff-ownership",
-      "reason": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter. Reviewed against AlphaTab 022a45c8e42370f9e12e68949d11eada370da83d. See capability common-time for exact source references."
+      "reason": "Common-time and cut-time glyphs come from MusicXML, Capella and AlphaTex. GP3-GP8 importers and the GPIF writer use numeric meter. Numeric 4/4 and 2/2 belong to meter. Reviewed against AlphaTab 9f1aa10460df1b326123d28a2222f7b20d081e61. See capability common-time for exact source references."
     },
     {
       "name": "MasterBar.timeSignatureDenominator",
@@ -1764,6 +1862,13 @@
       "disposition": "derived",
       "feature": "note-and-beat-semantics",
       "reason": "Callable model behavior is inventoried; semantic output fields are compared instead."
+    },
+    {
+      "name": "Note.afterFromJson",
+      "kind": "method",
+      "disposition": "derived",
+      "feature": "note-and-beat-semantics",
+      "reason": "AlphaTab model helper. The ledger compares resulting values."
     },
     {
       "name": "Note.beat",
@@ -1864,6 +1969,13 @@
       "reason": "Derived identity, navigation, grouping, or playback state is separated from authored semantics."
     },
     {
+      "name": "Note.effectSlurSegment",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "legato-slurs",
+      "reason": "The public legato contract does not expose AlphaTab's effect slur segment object."
+    },
+    {
       "name": "Note.element",
       "kind": "get",
       "disposition": "partial",
@@ -1890,6 +2002,13 @@
       "disposition": "supported",
       "feature": "note-and-beat-semantics",
       "reason": "Represented directly in the normalized authored-semantic contract."
+    },
+    {
+      "name": "Note.getStringCount",
+      "kind": "method",
+      "disposition": "derived",
+      "feature": "note-and-beat-semantics",
+      "reason": "AlphaTab model helper. The ledger compares resulting values."
     },
     {
       "name": "Note.getStringTuning",
@@ -2130,11 +2249,18 @@
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
     },
     {
+      "name": "Note.isTrillStart",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "note-and-beat-semantics",
+      "reason": "Go carries trill parameters without a separate start flag."
+    },
+    {
       "name": "Note.isVisible",
       "kind": "field",
       "disposition": "out-of-scope",
       "feature": "note-and-beat-semantics",
-      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 022a45c8e42370f9e12e68949d11eada370da83d. See capability note-display for exact source references."
+      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 9f1aa10460df1b326123d28a2222f7b20d081e61. See capability note-display for exact source references."
     },
     {
       "name": "Note.leftHandFinger",
@@ -2295,7 +2421,7 @@
       "kind": "field",
       "disposition": "out-of-scope",
       "feature": "note-and-beat-semantics",
-      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 022a45c8e42370f9e12e68949d11eada370da83d. See capability note-display for exact source references."
+      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 9f1aa10460df1b326123d28a2222f7b20d081e61. See capability note-display for exact source references."
     },
     {
       "name": "Note.tieDestination",
@@ -2421,14 +2547,14 @@
       "kind": "field",
       "disposition": "out-of-scope",
       "feature": "note-and-beat-semantics",
-      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 022a45c8e42370f9e12e68949d11eada370da83d. See capability note-display for exact source references."
+      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 9f1aa10460df1b326123d28a2222f7b20d081e61. See capability note-display for exact source references."
     },
     {
       "name": "NoteStyle.noteHeadCenterOnStem",
       "kind": "field",
       "disposition": "out-of-scope",
       "feature": "note-and-beat-semantics",
-      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 022a45c8e42370f9e12e68949d11eada370da83d. See capability note-display for exact source references."
+      "reason": "Pitched visibility and NoteStyle overrides come from MusicXML, AlphaTex or derived rendering state. GP3-GP8 have no authored pitched override at the pin. GPIF articulation noteheads remain under percussion. Reviewed against AlphaTab 9f1aa10460df1b326123d28a2222f7b20d081e61. See capability note-display for exact source references."
     },
     {
       "name": "HeaderFooterStyle.buildText",
@@ -2760,6 +2886,20 @@
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
     },
     {
+      "name": "Staff.numberedConfig",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
+    },
+    {
+      "name": "Staff.scoreConfig",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
+    },
+    {
       "name": "Staff.showNumbered",
       "kind": "field",
       "disposition": "partial",
@@ -2788,6 +2928,13 @@
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
     },
     {
+      "name": "Staff.slashConfig",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
+    },
+    {
       "name": "Staff.standardNotationLineCount",
       "kind": "field",
       "disposition": "supported",
@@ -2800,6 +2947,13 @@
       "disposition": "partial",
       "feature": "staff-ownership",
       "reason": "Inventoried in the pinned model; complete semantic mapping is tracked by the feature ledger."
+    },
+    {
+      "name": "Staff.tabConfig",
+      "kind": "field",
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Per-notation display configuration is not independently round-tripped by Go."
     },
     {
       "name": "Staff.track",
@@ -2877,6 +3031,13 @@
       "disposition": "derived",
       "feature": "staff-ownership",
       "reason": "Callable model behavior is inventoried; semantic output fields are compared instead."
+    },
+    {
+      "name": "Track.getOrRegisterPercussionArticulation",
+      "kind": "method",
+      "disposition": "derived",
+      "feature": "percussion-articulations",
+      "reason": "AlphaTab model helper. The ledger compares resulting values."
     },
     {
       "name": "Track.index",
@@ -3447,6 +3608,30 @@
       "reason": "Upstream importer fixture guitarpro4/harmonic-types.gp4 is mapped to harmonics; Go coverage is recorded by the feature ledger."
     },
     {
+      "name": "Gp4Importer.negative-and-missing-fret",
+      "fixture": "guitarpro4/fade-to-black.gp4",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "note-and-beat-semantics",
+      "reason": "Upstream negative-and-missing-fret exercises note-and-beat-semantics. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp4Importer.percussion-grace-notes",
+      "fixture": "guitarpro4/fade-to-black.gp4",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream percussion-grace-notes exercises percussion-articulations. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp4Importer.drum-tablature-hidden",
+      "fixture": "guitarpro4/fade-to-black.gp4",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream drum-tablature-hidden exercises percussion-articulations. The feature ledger records the scope of Go evidence."
+    },
+    {
       "name": "Gp5Importer.score-info",
       "fixture": "guitarpro5/score-info.gp5",
       "assertions": [],
@@ -3643,6 +3828,14 @@
       "reason": "Upstream importer fixture guitarpro5/serenade.gp5 is mapped to score-core; Go coverage is recorded by the feature ledger."
     },
     {
+      "name": "Gp5Importer.empty-voice-placeholder",
+      "fixture": "guitarpro5/serenade.gp5",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "rhythm",
+      "reason": "Upstream empty-voice-placeholder exercises rhythm. The feature ledger records the scope of Go evidence."
+    },
+    {
       "name": "Gp5Importer.strings",
       "fixture": "guitarpro5/strings.gp5",
       "assertions": [
@@ -3697,6 +3890,22 @@
       "disposition": "partial",
       "feature": "score-core",
       "reason": "Upstream importer fixture guitarpro5/canon.gp5 is mapped to score-core; Go coverage is recorded by the feature ledger."
+    },
+    {
+      "name": "Gp5Importer.note-duration-percent",
+      "fixture": "guitarpro5/other-effects.gp5",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "rhythm",
+      "reason": "Upstream note-duration-percent exercises rhythm. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp5Importer.percussion-grace-notes",
+      "fixture": "guitarpro5/canon.gp5",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream percussion-grace-notes exercises percussion-articulations. The feature ledger records the scope of Go evidence."
     },
     {
       "name": "Gp5Importer.beat-text-lyrics",
@@ -3787,6 +3996,22 @@
       "disposition": "partial",
       "feature": "score-core",
       "reason": "Upstream importer fixture guitarpro5/bank.gp5 is mapped to score-core; Go coverage is recorded by the feature ledger."
+    },
+    {
+      "name": "Gp5Importer.out-of-range-midi-port-and-channel",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream out-of-range-midi-port-and-channel exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp5Importer.drum-tablature-follows-staff-flags",
+      "fixture": "guitarpro5/percussion-all.gp5",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream drum-tablature-follows-staff-flags exercises percussion-articulations. The feature ledger records the scope of Go evidence."
     },
     {
       "name": "Gp5Importer.tuning-bass-clef",
@@ -3891,6 +4116,78 @@
       "disposition": "partial",
       "feature": "score-core",
       "reason": "Upstream importer behavior without a fixture reference is mapped to score-core; Go coverage is recorded by the feature ledger."
+    },
+    {
+      "name": "GpxImporter.file-system-sector-before-entry",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-sector-before-entry exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-negative-sector",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-negative-sector exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-sector-past-end",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-sector-past-end exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-unterminated-sector-list",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-unterminated-sector-list exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-negative-file-size",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-negative-file-size exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-file-size-exceeds-container",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-file-size-exceeds-container exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-decompressed-size-exceeds-limit",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-decompressed-size-exceeds-limit exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.file-system-decompressed-size-below-header",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream file-system-decompressed-size-below-header exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.score-loader-malformed-gpx-terminates",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream score-loader-malformed-gpx-terminates exercises score-core. The feature ledger records the scope of Go evidence."
     },
     {
       "name": "GpxImporter.score-info",
@@ -4143,6 +4440,22 @@
       "disposition": "partial",
       "feature": "score-core",
       "reason": "Upstream importer fixture guitarpro6/slash.gpx is mapped to score-core; Go coverage is recorded by the feature ledger."
+    },
+    {
+      "name": "GpxImporter.synthesized-fingering-keeps-ties",
+      "fixture": "conversion/full-song.gpx",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "note-and-beat-semantics",
+      "reason": "Upstream synthesized-fingering-keeps-ties exercises note-and-beat-semantics. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "GpxImporter.drum-tablature-follows-part-configuration",
+      "fixture": "conversion/full-song.gpx",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream drum-tablature-follows-part-configuration exercises percussion-articulations. The feature ledger records the scope of Go evidence."
     },
     {
       "name": "Gp7Importer.score-info",
@@ -4457,20 +4770,20 @@
       "reason": "Upstream importer fixture guitarpro7/beat-lyrics.gp is mapped to score-core; Go coverage is recorded by the feature ledger."
     },
     {
-      "name": "Gp7Importer.track-volume",
-      "fixture": "guitarpro7/track-volume.gp",
-      "assertions": [],
-      "disposition": "partial",
-      "feature": "tempo-automations",
-      "reason": "Upstream importer fixture guitarpro7/track-volume.gp is mapped to tempo-automations; Go coverage is recorded by the feature ledger."
-    },
-    {
-      "name": "Gp7Importer.track-balance",
-      "fixture": "guitarpro7/track-balance.gp",
+      "name": "Gp7Importer.track-mixer-roundtrip",
+      "fixture": null,
       "assertions": [],
       "disposition": "partial",
       "feature": "score-core",
-      "reason": "Upstream importer fixture guitarpro7/track-balance.gp is mapped to score-core; Go coverage is recorded by the feature ledger."
+      "reason": "Upstream track-mixer-roundtrip exercises score-core. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp7Importer.track-mixer-channel-strip",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "score-core",
+      "reason": "Upstream track-mixer-channel-strip exercises score-core. The feature ledger records the scope of Go evidence."
     },
     {
       "name": "Gp7Importer.program-change",
@@ -4515,6 +4828,30 @@
       "disposition": "partial",
       "feature": "rhythm",
       "reason": "Upstream importer fixture guitarpro7/beaming-mode.gp is mapped to rhythm; Go coverage is recorded by the feature ledger."
+    },
+    {
+      "name": "Gp7Importer.drum-tabs-preserves-percussion-tab-data",
+      "fixture": "guitarpro7/drum-tabs.gp",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream drum-tabs-preserves-percussion-tab-data exercises percussion-articulations. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp7Importer.drum-tablature-follows-part-configuration",
+      "fixture": null,
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream drum-tablature-follows-part-configuration exercises percussion-articulations. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp7Importer.drum-custom-lines-preserves-string-assignments",
+      "fixture": "guitarpro7/drum-custom-lines.gp",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream drum-custom-lines-preserves-string-assignments exercises percussion-articulations. The feature ledger records the scope of Go evidence."
     },
     {
       "name": "Gp8Importer.layout-configuration",
@@ -4729,14 +5066,37 @@
       "disposition": "partial",
       "feature": "tempo-automations",
       "reason": "Upstream importer fixture guitarpro8/orphan-tempo-automation.gp is mapped to tempo-automations; Go coverage is recorded by the feature ledger."
+    },
+    {
+      "name": "Gp8Importer.percussion-strings-out-of-range",
+      "fixture": "guitarpro8/faulty.gp",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "percussion-articulations",
+      "reason": "Upstream percussion-strings-out-of-range exercises percussion-articulations. The feature ledger records the scope of Go evidence."
+    },
+    {
+      "name": "Gp8Importer.tuning-before-staff",
+      "fixture": "guitarpro8/tuning-before-staff.gp",
+      "assertions": [],
+      "disposition": "partial",
+      "feature": "staff-ownership",
+      "reason": "Upstream tuning-before-staff exercises staff-ownership. The feature ledger records the scope of Go evidence."
     }
   ],
   "modelSymbolMigration": {
     "previous": 384,
-    "current": 384,
-    "unchanged": 356,
+    "current": 407,
+    "unchanged": 355,
+    "kindChanges": [
+      {
+        "name": "Bar.barNumberDisplay",
+        "from": "field",
+        "to": "get"
+      }
+    ],
     "renamed": 28,
-    "added": 0,
+    "added": 23,
     "removed": 0,
     "unexplainedRemovals": [],
     "renames": [

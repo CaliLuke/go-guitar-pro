@@ -240,3 +240,22 @@ func projectMixTableLevels(song, result *Song, target int, event legacyMixEvent)
 // volume byte in the GP3 regression and saving it with native Guitar Pro.
 // See conformance/capabilities/evidence/guitar-pro-repair.json.
 var legacyVolumeGain = [...]float64{0, .05, .10, .14, .20, .25, .31, .37, .43, .48, .50, .53, .56, .58, .61, .64, .66}
+
+// Retain an exact hidden channel-strip level until its MIDI controller is edited.
+type mixOpening struct {
+	controller int8
+	value      float64
+	present    bool
+}
+
+func legacyControllerLevel(controller int8, kind string) float64 {
+	for index, gain := range legacyVolumeGain {
+		if normalizeBinaryMixerValue(int8(index)) == controller {
+			if kind == "DSPParam_12" {
+				return gain
+			}
+			return float64(index) / 16
+		}
+	}
+	return float64(controller) / 127
+}

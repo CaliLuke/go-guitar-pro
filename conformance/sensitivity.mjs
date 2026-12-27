@@ -46,7 +46,7 @@ const mutations = [
     contract: 'semantic-obligation-shape',
     category: 'capability-closure',
     file: 'conformance/feature-ledger.json',
-    before: '{"capability":"repeat-count","stage":"import","case":"M07-MASTER-BARS","source":{"kind":"matrix-scenario","id":"M07-MASTER-BARS/repeat-count/repeat-counts-1-6-and-128"},"value":"repeat counts 1, 6, and 128","assertionStage":"import","obligation":"field:MeasureHeader.RepeatCount","reportNotApplicable":"not-applicable-non-export-stage","independentLimit":{"id":"limit-repeat-count-import","kind":"no-claim-specific-consumer","oracle":"@coderline/alphatab@1.8.4","source":"TestConformanceMasterBars","obligation":"field:MeasureHeader.RepeatCount","reason":"The pinned consumer registry has no claim-specific import callback for repeat-count; TestConformanceMasterBars supplies the exact field:MeasureHeader.RepeatCount matrix assertion."}},',
+    before: '{"capability":"repeat-count","stage":"import","case":"M07-MASTER-BARS","source":{"kind":"matrix-scenario","id":"M07-MASTER-BARS/repeat-count/repeat-counts-1-6-and-128"},"value":"repeat counts 1, 6, and 128","assertionStage":"import","obligation":"field:MeasureHeader.RepeatCount","reportNotApplicable":"not-applicable-non-export-stage","independentLimit":{"id":"limit-repeat-count-import","kind":"no-claim-specific-consumer","oracle":"@coderline/alphatab@1.9.0","source":"TestConformanceMasterBars","obligation":"field:MeasureHeader.RepeatCount","reason":"The pinned consumer registry has no claim-specific import callback for repeat-count; TestConformanceMasterBars supplies the exact field:MeasureHeader.RepeatCount matrix assertion."}},',
     after: '',
     command: 'ledger-test', test: '^TestSemanticMatrixInventory$',
     want: 'supported capability stage repeat-count:import has 0 executable closure claims'
@@ -89,8 +89,8 @@ const mutations = [
   {
     id: 'supported-capability-synchronized-scenario-redirect', contract: 'semantic-obligation-shape', category: 'capability-closure',
     file: 'conformance/feature-ledger.json',
-    before: '{"capability":"repeat-count","stage":"import","case":"M07-MASTER-BARS","source":{"kind":"matrix-scenario","id":"M07-MASTER-BARS/repeat-count/repeat-counts-1-6-and-128"},"value":"repeat counts 1, 6, and 128","assertionStage":"import","obligation":"field:MeasureHeader.RepeatCount","reportNotApplicable":"not-applicable-non-export-stage","independentLimit":{"id":"limit-repeat-count-import","kind":"no-claim-specific-consumer","oracle":"@coderline/alphatab@1.8.4","source":"TestConformanceMasterBars","obligation":"field:MeasureHeader.RepeatCount","reason":"The pinned consumer registry has no claim-specific import callback for repeat-count; TestConformanceMasterBars supplies the exact field:MeasureHeader.RepeatCount matrix assertion."}}',
-    after: '{"capability":"repeat-count","stage":"import","case":"M07-MASTER-BARS","source":{"kind":"matrix-scenario","id":"M07-MASTER-BARS/repeat-count/meter-endpoints"},"value":"meter endpoints","assertionStage":"import","obligation":"field:MeasureHeader.TimeSignature","reportNotApplicable":"not-applicable-non-export-stage","independentLimit":{"id":"limit-repeat-count-import","kind":"no-claim-specific-consumer","oracle":"@coderline/alphatab@1.8.4","source":"TestConformanceMasterBars","obligation":"field:MeasureHeader.TimeSignature","reason":"The pinned consumer registry has no claim-specific import callback for repeat-count; TestConformanceMasterBars supplies the exact field:MeasureHeader.TimeSignature matrix assertion."}}',
+    before: '{"capability":"repeat-count","stage":"import","case":"M07-MASTER-BARS","source":{"kind":"matrix-scenario","id":"M07-MASTER-BARS/repeat-count/repeat-counts-1-6-and-128"},"value":"repeat counts 1, 6, and 128","assertionStage":"import","obligation":"field:MeasureHeader.RepeatCount","reportNotApplicable":"not-applicable-non-export-stage","independentLimit":{"id":"limit-repeat-count-import","kind":"no-claim-specific-consumer","oracle":"@coderline/alphatab@1.9.0","source":"TestConformanceMasterBars","obligation":"field:MeasureHeader.RepeatCount","reason":"The pinned consumer registry has no claim-specific import callback for repeat-count; TestConformanceMasterBars supplies the exact field:MeasureHeader.RepeatCount matrix assertion."}}',
+    after: '{"capability":"repeat-count","stage":"import","case":"M07-MASTER-BARS","source":{"kind":"matrix-scenario","id":"M07-MASTER-BARS/repeat-count/meter-endpoints"},"value":"meter endpoints","assertionStage":"import","obligation":"field:MeasureHeader.TimeSignature","reportNotApplicable":"not-applicable-non-export-stage","independentLimit":{"id":"limit-repeat-count-import","kind":"no-claim-specific-consumer","oracle":"@coderline/alphatab@1.9.0","source":"TestConformanceMasterBars","obligation":"field:MeasureHeader.TimeSignature","reason":"The pinned consumer registry has no claim-specific import callback for repeat-count; TestConformanceMasterBars supplies the exact field:MeasureHeader.TimeSignature matrix assertion."}}',
     command: 'ledger-test', test: '^TestSemanticMatrixInventory$', want: 'does not match assertion-site receipt'
   },
   {
@@ -297,7 +297,7 @@ const mutations = [
         before: '    {\n      "declaration": "Score.title",\n      "formats": [\n        "gp3",\n        "gp4",\n        "gp5",\n        "gp6",\n        "gp7",\n        "gp8"\n      ],\n      "disposition": "authored",\n      "reason": "A reviewed Guitar Pro importer assignment or enum reference reaches this model declaration.",\n      "primary_capability": "metadata",\n      "secondary_capabilities": []\n    },\n',
         after: ''
       },
-      { before: '"reviewed_model_declarations": 312', after: '"reviewed_model_declarations": 311' }
+      { before: '"reviewed_model_declarations": 315', after: '"reviewed_model_declarations": 314' }
     ],
     command: 'capability-check',
     want: 'inferred authored assignment has no model declaration link Score.title'
@@ -316,7 +316,7 @@ const mutations = [
         before: '    {\n      "declaration": "SyncPointData.barOccurence",\n      "formats": [\n        "gp6",\n        "gp7",\n        "gp8"\n      ],\n      "disposition": "authored",\n      "reason": "A reviewed Guitar Pro importer assignment or enum reference reaches this model declaration.",\n      "primary_capability": "automation-detail",\n      "secondary_capabilities": [\n        "sync-points"\n      ]\n    },\n',
         after: ''
       },
-      { before: '"reviewed_model_declarations": 312', after: '"reviewed_model_declarations": 311' }
+      { before: '"reviewed_model_declarations": 315', after: '"reviewed_model_declarations": 314' }
     ],
     command: 'capability-check',
     want: 'inferred authored assignment has no model declaration link SyncPointData.barOccurence'
@@ -428,7 +428,7 @@ const mutations = [
     id: 'inspected-note-duration-percent',
     category: 'loss-report',
     file: 'gp8_builder.go',
-    before: '\tif note.DurationPercent != 1 {\n\t\tbuilder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 has no note duration-percent field")\n\t}\n',
+    before: '\tif duration := note.playbackDuration(); duration != 1 {\n\t\treason := "GPIF retains Duration but the pinned AlphaTab importer ignores this playback ratio"\n\t\tif duration == 0 {\n\t\t\treason = "GP8 note playback duration requires a positive ratio"\n\t\t} else if note.Effect.LetRing {\n\t\t\treason = "GP8 let ring takes precedence over custom playback duration"\n\t\t}\n\t\tbuilder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, reason)\n\t}\n',
     after: '',
     test: '^TestGP8StrictExportCoversInspectedSemanticFields$',
     want: 'note_duration_percent'

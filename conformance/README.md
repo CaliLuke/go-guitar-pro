@@ -42,7 +42,8 @@ python3 -B conformance/capabilities/sync_upstream_ownership.py
 
 New symbols are emitted as `unclassified`, which fails the gate until each one is
 given an explicit disposition, feature, and reason. The class-aware canonical
-scan preserves its 384-symbol surface and records reviewed owner migrations.
+scan tracks 407 symbols, including the reviewed owner migrations and the
+transition from a bar number field to a getter and setter.
 The expanded capability scan also records explicit importer assignments. Exact
 reviews in `capabilities/upstream-ownership.json` give reachable GP importer and
 configuration constructs their source formats, disposition, capability owner,

@@ -138,9 +138,6 @@ func normalizeGoStaves(song *Song, trackIndex int) []any {
 		staff := staves[staffIndex]
 		staff.PercussionTrack = staff.PercussionTrack || track.PercussionTrack
 		tuning := normalizeGoTuning(staff.Strings)
-		if staff.PercussionTrack {
-			tuning = []any{}
-		}
 		result = append(result, map[string]any{
 			"index":                     staffIndex,
 			"capo":                      track.CapoFret,
@@ -172,11 +169,11 @@ func normalizeGoBars(song *Song, track *Track, staff *Staff) []any {
 					pendingGrace = append(pendingGrace, beat)
 					continue
 				}
+				beats = append(beats, normalizeGoBeat(song, measureIndex, track, staff, beat, links, pendingGrace))
 				pendingGrace = pendingGrace[:0]
-				beats = append(beats, normalizeGoBeat(song, measureIndex, track, staff, beat, links))
 			}
 			for _, grace := range pendingGrace {
-				beats = append(beats, normalizeGoBeat(song, measureIndex, track, staff, grace, links))
+				beats = append(beats, normalizeGoBeat(song, measureIndex, track, staff, grace, links, nil))
 			}
 			voices = append(voices, map[string]any{"index": voiceIndex, "beats": beats})
 		}
@@ -210,7 +207,7 @@ func goVoiceHasContent(voice *Voice) bool {
 	})
 }
 
-func normalizeGoBeat(song *Song, measureIndex int, track *Track, staff *Staff, beat *Beat, links map[*Note]goNoteLinkProjection) any {
+func normalizeGoBeat(song *Song, measureIndex int, track *Track, staff *Staff, beat *Beat, links map[*Note]goNoteLinkProjection, pending []*Beat) any {
 	start := any(nil)
 	if beat.Start != nil {
 		start = *beat.Start - song.MeasureHeaders[measureIndex].Start
@@ -218,7 +215,12 @@ func normalizeGoBeat(song *Song, measureIndex int, track *Track, staff *Staff, b
 	notes := make([]any, 0, len(beat.Notes))
 	for noteIndex := range beat.Notes {
 		note := &beat.Notes[noteIndex]
-		notes = append(notes, normalizeGoNoteWithLinks(track, staff, note, links[note]))
+		normalized := normalizeGoNoteWithLinks(track, staff, note, links[note])
+		if len(pending) > 0 {
+			graces := normalized["graces"].([]any)
+			normalized["graces"] = append(goStandaloneGraceFacts(pending, staff.PercussionTrack, note.String, noteIndex), graces...)
+		}
+		notes = append(notes, normalized)
 	}
 	return map[string]any{
 		"start":          start,
@@ -337,14 +339,37 @@ func normalizeGoNote(track *Track, staff *Staff, note *Note) any {
 	return normalizeGoNoteWithLinks(track, staff, note, goNoteLinkProjection{slides: note.Effect.Slides, hammerOrigin: note.Effect.Hammer})
 }
 
-func normalizeGoNoteWithLinks(track *Track, staff *Staff, note *Note, links goNoteLinkProjection) any {
+// The oracle addresses a preceding grace by the recipient string or percussion
+// ordinal. Include retained source beats as well as note-local GraceEffects.
+func goStandaloneGraceFacts(beats []*Beat, percussion bool, targetString int8, ordinal int) []any {
+	facts := make([]any, 0)
+	for _, beat := range beats {
+		for i, grace := range beat.Notes {
+			if percussion && i != ordinal || !percussion && grace.String != targetString {
+				continue
+			}
+			transition := "none"
+			if len(grace.Effect.Slides) > 0 {
+				transition = "slide"
+			} else if grace.Effect.Hammer {
+				transition = "hammer"
+			}
+			facts = append(facts, map[string]any{
+				"rawFret": grace.Value, "dead": grace.Kind == NoteTypeDead, "onBeat": beat.graceOnBeat,
+				"dynamic": goDynamic(grace.Velocity), "transition": transition, "staffPercussion": percussion,
+			})
+		}
+	}
+	return facts
+}
+
+func normalizeGoNoteWithLinks(track *Track, staff *Staff, note *Note, links goNoteLinkProjection) map[string]any {
 	fret := any(note.Value)
 	stringNumber := note.String
 	articulation := any(nil)
 	midi := int(note.Value)
 	if staff.PercussionTrack {
 		fret = nil
-		stringNumber = -1
 		if note.HasPercussionArticulation {
 			articulation = note.PercussionArticulation
 			if note.PercussionArticulation >= 0 && note.PercussionArticulation < len(track.PercussionArticulations) {

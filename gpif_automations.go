@@ -387,7 +387,7 @@ func gpifReadSyncPoints(automations []gpifAutomation, song *Song) {
 }
 
 func gpifReadTempoAutomations(automations []gpifAutomation, song *Song, context *parseContext) {
-	earliest := -1
+	openingFound := false
 	for index, auto := range automations {
 		if auto.Type != "Tempo" {
 			continue
@@ -419,16 +419,26 @@ func gpifReadTempoAutomations(automations []gpifAutomation, song *Song, context 
 			})
 			continue
 		}
+		if auto.Bar < 0 || len(song.MeasureHeaders) > 0 && auto.Bar >= len(song.MeasureHeaders) {
+			context.add(gpifTempoAutomationInvalidSource, ParseDiagnostic{
+				SourcePath: fmt.Sprintf("/GPIF/MasterTrack/Automations/Automation[%d]/Bar", index),
+				Feature:    "tempo",
+				Reason:     fmt.Sprintf("tempo automation references missing bar %d", auto.Bar),
+			})
+			continue
+		}
 		change := TempoAutomation{
 			Bar: auto.Bar, Position: auto.Position, Tempo: tempo,
 			Linear: auto.Linear, Text: auto.Text, Hidden: !gpifAutomationVisible(auto.Visible),
 		}
 		song.TempoAutomations = append(song.TempoAutomations, change)
-		if earliest < 0 || gpifAutomationIsBefore(change, song.TempoAutomations[earliest]) {
-			earliest = len(song.TempoAutomations) - 1
+		if !openingFound && change.Bar == 0 && change.Position == 0 {
+			openingFound = true
+			song.importedOpeningTempo = bpm
 			song.InitialTempo = KnownSourceValue(bpm)
 			legacyTempo, legacyErr := bpm.LegacyTempo()
 			if legacyErr != nil {
+				song.Tempo = 0
 				context.add(diagnosticSource("GPIF.MasterTrack.Automation.Tempo.LegacyOverflow", "tempo-automations", ParseDiagnosticLossyProjection), ParseDiagnostic{
 					SourcePath: fmt.Sprintf("/GPIF/MasterTrack/Automations/Automation[%d]/Value", index),
 					Feature:    "tempo",
@@ -438,9 +448,7 @@ func gpifReadTempoAutomations(automations []gpifAutomation, song *Song, context 
 				song.Tempo = legacyTempo
 			}
 			song.TempoName = auto.Text
-			if change.Bar == 0 && change.Position == 0 {
-				song.HideTempo = change.Hidden
-			}
+			song.HideTempo = change.Hidden
 		}
 	}
 }
@@ -474,9 +482,25 @@ func gpifTempoReferenceFactor(parts []string) float64 {
 	return [...]float64{0, 0.5, 1, 1.5, 2, 3}[reference]
 }
 
-func gpifAutomationIsBefore(a, b TempoAutomation) bool {
-	if a.Bar != b.Bar {
-		return a.Bar < b.Bar
+// Peel off only the hidden opening step paired with a subsequent change.
+// Visible points at zero, linear ramps, and standalone events are authored.
+func readMixOpening(events []gpifAutomation, kind string, controller int8, opening *mixOpening) []gpifAutomation {
+	for i, event := range events {
+		if event.Type != kind {
+			continue
+		}
+		if event.Visible != "false" || event.Linear || event.Position != 0 || event.Bar != 0 {
+			break
+		}
+		value, err := strconv.ParseFloat(strings.TrimSpace(event.Value.Text), 64)
+		if err != nil || !(value >= 0 && value <= 1) || (math.Round(value*127) != float64(controller) && value != legacyControllerLevel(controller, kind)) {
+			break
+		}
+		if slices.ContainsFunc(events[i+1:], func(next gpifAutomation) bool { return next.Type == kind }) {
+			*opening = mixOpening{controller: controller, value: value, present: true}
+			return slices.Delete(slices.Clone(events), i, i+1)
+		}
+		break
 	}
-	return a.Position < b.Position
+	return events
 }

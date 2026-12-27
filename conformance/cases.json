@@ -19,7 +19,8 @@
     {
       "id": "gp5-percussion-grace",
       "fixture": "testdata/gp5/motherload-percussion-grace.gp5",
-      "features": ["grace-relationships"]
+      "features": ["grace-relationships"],
+      "issues": [40]
     },
     {
       "id": "gp5-tuplets",

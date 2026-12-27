@@ -120,6 +120,9 @@ func ValidateSong(song *Song) []ScoreDiagnostic {
 		if header.TimeSignature.Numerator <= 0 {
 			add("score.measure.time-signature", ScoreDiagnosticValue, location, "time-signature numerator %d must be positive", header.TimeSignature.Numerator)
 		}
+		if d := header.TimeSignature.Denominator; d.Dotted || d.DoubleDotted || d.TupletEnters > 1 || d.TupletTimes > 1 {
+			add("score.measure.time-signature", ScoreDiagnosticValue, location, "meter denominator cannot have dots or tuplets")
+		}
 		if _, err := header.TimeSignature.Denominator.MusicalDuration(); err != nil {
 			add("score.measure.time-signature", ScoreDiagnosticValue, location, "time-signature denominator: %v", err)
 		}
@@ -207,7 +210,7 @@ func ValidateSong(song *Song) []ScoreDiagnostic {
 				}
 			}
 			validatePartialCapo(&staves[staffIndex], ScoreLocation{Track: trackIndex, Staff: staffIndex}, &diagnostics)
-			tiedNotes := make(map[int]map[int8]int16)
+			tiedNotes := make(map[int]map[int8]tiePitch)
 			pedalDown := false
 			if len(staves[staffIndex].Measures) != len(song.MeasureHeaders) {
 				add("score.staff.measure-count", ScoreDiagnosticStructural, ScoreLocation{Track: trackIndex, Staff: staffIndex}, "measure count %d does not match header count %d", len(staves[staffIndex].Measures), len(song.MeasureHeaders))
@@ -238,6 +241,9 @@ func ValidateSong(song *Song) []ScoreDiagnostic {
 				if measure.StaffIndex != staffIndex {
 					add("score.measure.staff-ownership", ScoreDiagnosticStructural, location, "staff index %d does not match owner %d", measure.StaffIndex, staffIndex)
 				}
+				if measure.Clef < MeasureClefTreble || measure.Clef > MeasureClefAlto {
+					add("score.measure.clef", ScoreDiagnosticValue, location, "clef %d is not defined", measure.Clef)
+				}
 				if measure.SimileMark < SimileMarkNone || measure.SimileMark > SimileMarkSecondOfDouble {
 					add("score.measure.simile-mark", ScoreDiagnosticValue, location, "simile mark %d is not defined", measure.SimileMark)
 				}
@@ -260,8 +266,8 @@ func ValidateSong(song *Song) []ScoreDiagnostic {
 					}
 					switch marker.Type {
 					case SustainPedalTypeDown:
-						if enteringDown {
-							add("score.measure.sustain-pedal.down", ScoreDiagnosticValue, location, "down marker %d cannot occur in a bar entered with the pedal down because GPIF consumers reinterpret it as hold", markerIndex)
+						if pedalDown {
+							add("score.measure.sustain-pedal.down", ScoreDiagnosticValue, location, "down marker %d requires a release before pressing the pedal again", markerIndex)
 						}
 						pedalDown = true
 					case SustainPedalTypeHold:
@@ -362,10 +368,10 @@ func authoredScoreDiagnostics(song *Song) []ScoreDiagnostic {
 	return authored
 }
 
-func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base ScoreLocation, tiedNotes map[int]map[int8]int16, diagnostics *[]ScoreDiagnostic) {
+func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base ScoreLocation, tiedNotes map[int]map[int8]tiePitch, diagnostics *[]ScoreDiagnostic) {
 	for voiceIndex := range measure.Voices {
 		if tiedNotes[voiceIndex] == nil {
-			tiedNotes[voiceIndex] = make(map[int8]int16)
+			tiedNotes[voiceIndex] = make(map[int8]tiePitch)
 		}
 		expected := scoreTimeOrLegacy(measure.ExactStart, measure.Start)
 		for beatIndex := range measure.Voices[voiceIndex].Beats {
@@ -378,6 +384,9 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 			}
 			if beat.ExactStart != nil && beat.ExactStart.Compare(expected) != 0 {
 				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.beat.exact-start", Kind: ScoreDiagnosticTiming, Location: location, Reason: fmt.Sprintf("exact start %d/%d does not match finalized start %d/%d", beat.ExactStart.Numerator(), beat.ExactStart.Denominator(), expected.Numerator(), expected.Denominator())})
+			}
+			if beat.Status > BeatStatusRest || beat.Status == BeatStatusRest && len(beat.Notes) > 0 {
+				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.beat.status", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("invalid beat status %d with %d notes", beat.Status, len(beat.Notes))})
 			}
 			if beat.Dynamics < 0 || beat.Dynamics > 127 {
 				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.beat.dynamics", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("beat dynamics %d must be absent (0) or within MIDI velocity 1..127", beat.Dynamics)})
@@ -461,7 +470,7 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 			if beat.Timer != nil && beat.Timer.Milliseconds != nil && (*beat.Timer.Milliseconds < 0 || *beat.Timer.Milliseconds > maxBeatTimerMilliseconds) {
 				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.beat.timer", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("timer milliseconds %d is outside 0..%d", *beat.Timer.Milliseconds, maxBeatTimerMilliseconds)})
 			}
-			validateGraceTimers(beat, location, diagnostics)
+			validateGraceBeatSettings(beat, location, diagnostics)
 			if beat.Effect.Golpe > GolpeTypeFinger {
 				*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.beat.golpe", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("beat golpe %d is not defined", beat.Effect.Golpe)})
 			}
@@ -480,6 +489,12 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 				validateBendEffect(note.Effect.Bend, "score.note.bend", noteLocation, diagnostics)
 				validateHarmonicEffect(note.Effect.Harmonic, noteLocation, diagnostics)
 				validateNoteAccidental(staff, measure, beat, &note, percussion, noteLocation, diagnostics)
+				for _, grace := range note.Effect.Graces {
+					if grace.AccidentalMode != NoteAccidentalDefault {
+						pitched := grace.pitchedNote(note.String)
+						validateNoteAccidental(staff, measure, &Beat{}, &pitched, percussion, noteLocation, diagnostics)
+					}
+				}
 				if note.Effect.LeftHandFinger < FingeringOpen || note.Effect.LeftHandFinger > FingeringLittle {
 					*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.left-hand-fingering", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("left-hand fingering %d is not defined", note.Effect.LeftHandFinger)})
 				}
@@ -519,59 +534,16 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 				if !percussion && (note.String < 0 || int(note.String) > len(staff.Strings)) {
 					*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.string", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("string %d is outside 0..%d", note.String, len(staff.Strings))})
 				}
-				if !percussion && note.String > 0 && note.Value < 0 {
-					*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.fret", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("fret %d on string %d must be non-negative", note.Value, note.String)})
-				}
-				if !percussion && note.String > 0 {
-					for graceIndex, grace := range note.Effect.Graces {
-						graceFret := int16(grace.Fret)
-						if grace.ExactFret != nil {
-							graceFret = int16(*grace.ExactFret)
-						}
-						if graceFret < 0 && !isLegacyDeadGraceSentinel(grace) {
-							*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.grace.fret", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("grace %d fret %d must be non-negative", graceIndex, graceFret)})
-						}
-					}
-				}
-				if !percussion {
-					validatePartialCapoPitches(staff, &note, noteLocation, diagnostics)
-				}
 				if !percussion && note.String >= 0 && int(note.String) <= len(staff.Strings) {
-					if partialCapoOffset(staff, &note) == 0 {
-						midi := soundingNoteMIDI(staff, &note)
-						if midi < 0 || midi > 127 {
-							*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.sounding-midi", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("sounding MIDI value %d after staff transposition %d is outside 0..127", midi, staff.TranspositionPitch)})
-						}
-					}
-					for graceIndex, grace := range note.Effect.Graces {
-						if isLegacyDeadGraceSentinel(grace) {
-							continue
-						}
-						graceFret := int16(grace.Fret)
-						if grace.ExactFret != nil {
-							graceFret = int16(*grace.ExactFret)
-						}
-						graceNote := Note{String: note.String, Value: graceFret}
-						// Open-string grace notes with an active partial capo are
-						// already checked by validatePartialCapoPitches, which keeps
-						// its established, more specific diagnostic code.
-						if graceFret == 0 && partialCapoOffset(staff, &graceNote) != 0 {
-							continue
-						}
-						graceMIDI := soundingNoteMIDI(staff, &graceNote)
-						if graceMIDI < 0 || graceMIDI > 127 {
-							graceLocation := noteLocation
-							*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.grace.sounding-midi", Kind: ScoreDiagnosticValue, Location: graceLocation, Reason: fmt.Sprintf("grace %d sounding MIDI value %d after staff transposition %d is outside 0..127", graceIndex, graceMIDI, staff.TranspositionPitch)})
-						}
-					}
+					validateSoundingPitches(staff, &note, noteLocation, diagnostics)
 				}
 				if !percussion && note.Kind == NoteTypeTie {
 					previous, ok := tiedNotes[voiceIndex][note.String]
-					if !ok || previous != note.Value {
+					if !ok || previous.value != note.Value || base.Measure-previous.measure > tieLookbackBars {
 						*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.tie-destination", Kind: ScoreDiagnosticStructural, Location: noteLocation, Reason: fmt.Sprintf("tie destination on string %d with value %d has no matching earlier note", note.String, note.Value)})
 					}
 				}
-				tiedNotes[voiceIndex][note.String] = note.Value
+				tiedNotes[voiceIndex][note.String] = tiePitch{note.Value, base.Measure}
 			}
 		}
 	}
@@ -579,6 +551,14 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 
 func validateChordDiagramStructure(chord *Chord) error {
 	stringCount := len(chord.Strings)
+	if stringCount > math.MaxUint8 {
+		return fmt.Errorf("chord string count %d exceeds %d", stringCount, math.MaxUint8)
+	}
+	for index, fret := range chord.Strings {
+		if fret < -1 {
+			return fmt.Errorf("invalid chord fret %d at string position %d", fret, index+1)
+		}
+	}
 	if chord.Fingerings != nil && len(chord.Fingerings) != stringCount {
 		return fmt.Errorf("chord fingering count %d does not match string count %d", len(chord.Fingerings), stringCount)
 	}
@@ -601,7 +581,7 @@ func validateChordDiagramStructure(chord *Chord) error {
 	return nil
 }
 
-func validateGP8ChordDiagram(chord *Chord) error {
+func validateGP8FingerPositions(chord *Chord) error {
 	if err := validateChordDiagramStructure(chord); err != nil {
 		return err
 	}
@@ -615,6 +595,13 @@ func validateGP8ChordDiagram(chord *Chord) error {
 		if finger != FingeringOpen && chord.Strings[index] <= 0 {
 			return fmt.Errorf("muted or open string position %d cannot use finger %d", index+1, finger)
 		}
+	}
+	return nil
+}
+
+func validateGP8ChordDiagram(chord *Chord) error {
+	if err := validateGP8FingerPositions(chord); err != nil {
+		return err
 	}
 	if chord.Fingerings == nil && len(chord.Barres) > 5 {
 		return fmt.Errorf("%d chord barres need more than five distinct GPIF fingers", len(chord.Barres))
@@ -645,39 +632,57 @@ func validateGP8ChordDiagram(chord *Chord) error {
 		}
 		barresByKey[key] = barre
 	}
-	if chord.Fingerings != nil {
-		groups := make(map[gpifChordBarreKey][]int)
-		for index, finger := range chord.Fingerings {
-			if finger == FingeringUnknown || finger == FingeringOpen {
+	return validateGP8FingerRanges(chord, true)
+}
+
+// Legacy barres can extend over muted strings or higher frets. GPIF infers
+// the range from the outermost matching finger positions. Even in permissive
+// mode, repeated positions must belong to a barre the author supplied.
+func validateGP8FingerRanges(chord *Chord, exact bool) error {
+	groups := make(map[gpifChordBarreKey][2]int)
+	for index, finger := range chord.Fingerings {
+		if finger == FingeringUnknown || finger == FingeringOpen {
+			continue
+		}
+		key := gpifChordBarreKey{finger: finger, fret: chord.Strings[index]}
+		span, ok := groups[key]
+		if !ok {
+			span[0] = index + 1
+		}
+		span[1] = index + 1
+		groups[key] = span
+	}
+	keys := make([]gpifChordBarreKey, 0, len(groups))
+	for key := range groups {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].finger != keys[j].finger {
+			return keys[i].finger < keys[j].finger
+		}
+		return keys[i].fret < keys[j].fret
+	})
+	for _, key := range keys {
+		span := groups[key]
+		if span[0] == span[1] {
+			continue
+		}
+		matched := false
+		for _, barre := range chord.Barres {
+			if barre.Fret != key.fret {
 				continue
 			}
-			key := gpifChordBarreKey{finger: finger, fret: chord.Strings[index]}
-			groups[key] = append(groups[key], index+1)
+			if exact {
+				matched = int(barre.Start) == span[0] && int(barre.End) == span[1]
+			} else {
+				matched = int(barre.Start) <= span[0] && int(barre.End) >= span[1]
+			}
+			if matched {
+				break
+			}
 		}
-		keys := make([]gpifChordBarreKey, 0, len(groups))
-		for key := range groups {
-			keys = append(keys, key)
-		}
-		sort.Slice(keys, func(i, j int) bool {
-			if keys[i].finger != keys[j].finger {
-				return keys[i].finger < keys[j].finger
-			}
-			return keys[i].fret < keys[j].fret
-		})
-		for _, key := range keys {
-			positions := groups[key]
-			if len(positions) < 2 {
-				continue
-			}
-			start, end := positions[0], positions[0]
-			for _, position := range positions[1:] {
-				start = min(start, position)
-				end = max(end, position)
-			}
-			barre, exists := barresByKey[key]
-			if !exists || barre.Start != int8(start) || barre.End != int8(end) {
-				return fmt.Errorf("repeated finger %d at fret %d requires an exact matching barre range", key.finger, key.fret)
-			}
+		if !matched {
+			return fmt.Errorf("repeated finger %d at fret %d requires an exact matching barre range", key.finger, key.fret)
 		}
 	}
 	return nil
@@ -748,4 +753,37 @@ func scoreTimeOrLegacy(exact ScoreTime, legacy int64) ScoreTime {
 // Ordered comparisons also reject NaN and both infinities.
 func validSoundAutomationPosition(bar int, position float64) bool {
 	return position <= 1 && (position >= 0 || bar == 0 && position >= -0.125)
+}
+
+func validateSoundingPitches(staff *Staff, note *Note, location ScoreLocation, diagnostics *[]ScoreDiagnostic) {
+	check := func(candidate *Note, kind string, index int) {
+		midi := soundingNoteMIDI(staff, candidate)
+		if candidate.Value >= 0 && midi >= 0 && midi <= 127 {
+			return
+		}
+		code := "score." + kind + ".sounding-midi"
+		label := kind
+		if index >= 0 {
+			label = fmt.Sprintf("grace %d", index)
+		}
+		reason := fmt.Sprintf("%s sounding MIDI value %d is outside 0..127", label, midi)
+		switch {
+		case candidate.Value < 0:
+			code = "score." + kind + ".fret"
+			reason = label + " fret or absolute pitch must be non-negative"
+		case partialCapoOffset(staff, candidate) != 0:
+			code = "score." + kind + ".partial-capo-midi"
+			reason = fmt.Sprintf("%s sounding MIDI value %d after partial capo is outside 0..127", label, midi)
+		case staff.TranspositionPitch != 0:
+			reason = fmt.Sprintf("%s sounding MIDI value %d after staff transposition %d is outside 0..127", label, midi, staff.TranspositionPitch)
+		}
+		*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: code, Kind: ScoreDiagnosticValue, Location: location, Reason: reason})
+	}
+	check(note, "note", -1)
+	for i, grace := range note.Effect.Graces {
+		if isLegacyDeadGraceSentinel(grace) {
+			continue
+		}
+		check(&Note{String: note.String, Value: grace.resolvedFret()}, "grace", i)
+	}
 }

@@ -83,6 +83,24 @@ func runConformancePickStroke(run *conformanceRun) {
 	if !reflect.DeepEqual(song.Tracks[0].Measures[0].Voices[0].Beats, before) {
 		t.Fatal("export mutated beats")
 	}
+
+	legend := parseTestFixture(t, "testdata/gp7/notation-legend.gp")
+	encoded, err := Export(legend, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Parse(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, score := range []*Song{legend, reopened} {
+		sequence := score.Tracks[0].Measures[123].Voices[0].Beats
+		if len(sequence) != 7 || !sequence[3].isGrace {
+			t.Fatal("expected the authored grace before the fourth regular beat")
+		}
+		run.Field("BeatEffects.PickStroke", sequence[3].Effect.PickStroke, BeatStrokeDirectionDown)
+		run.Field("BeatEffects.PickStroke", sequence[4].Effect.PickStroke, BeatStrokeDirectionNone)
+	}
 }
 
 func pickStrokeConformanceSong(t *testing.T) *Song {

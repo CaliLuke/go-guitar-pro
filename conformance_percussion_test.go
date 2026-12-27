@@ -7,7 +7,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"io"
-	"os"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -267,6 +267,8 @@ func TestConformanceNativePercussionFallbacks(t *testing.T) {
 }
 
 func runConformanceNativePercussionFallbacks(run *conformanceRun) {
+	assertGP6DrumPair(run)
+	assertDrumStaffPosition(run)
 	t := run.t
 	for _, test := range conformanceNativePercussionCases() {
 		t.Run(test.name, func(t *testing.T) {
@@ -422,11 +424,10 @@ func TestGP5NativePercussionFallbackFixtures(t *testing.T) {
 		})
 	}
 
-	const upstream = "references/alphaTab/packages/alphatab/test-data/guitarpro5/percussion-all.gp5"
-	if _, err := os.Stat(upstream); err != nil {
-		t.Skip("pinned AlphaTab source checkout is unavailable")
+	song, err := Parse(pinnedAlphaTabFixture(t, "guitarpro5/percussion-all.gp5"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	song := parseTestFixture(t, upstream)
 	got := conformancePercussionValues(song)
 	want := make([]int16, 0, 61)
 	for value := int16(27); value <= 87; value++ {
@@ -796,4 +797,204 @@ func conformancePercussionWireNoteMIDIs(notes []conformancePercussionWireNote) [
 		}
 	}
 	return result
+}
+
+func assertGP6DrumPair(run *conformanceRun) {
+	var properties gpifProperties
+	err := xml.Unmarshal([]byte(`<Properties><Property name="Variation"><Variation>2</Variation></Property><Property name="Element"><Element>15</Element></Property></Properties>`), &properties)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	run.Wire("gpifProperty.Variation", *properties.Properties[0].Variation, 2)
+	run.Wire("gpifProperty.Element", *properties.Properties[1].Element, 15)
+	note, err := gpifNoteToNote(&gpifNote{Properties: properties}, 0, true)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	run.Dispatch("gpifDrumInput:p.Name", note.PercussionArticulation, 53)
+}
+
+func TestGP6RejectsInvalidDrumPairs(t *testing.T) {
+	e := gpifProperty{Name: "Element", Element: ptrTo(10)}
+	v := gpifProperty{Name: "Variation", Variation: ptrTo(2)}
+	for _, conflict := range []gpifProperty{{Name: "Midi", Number: ptrTo(41)}, {Name: "Fret", Fret: ptrTo(41)}} {
+		n := gpifNote{Properties: gpifProperties{Properties: []gpifProperty{e, conflict, v}}}
+		if _, err := gpifNoteToNote(&n, 0, true); err == nil {
+			t.Fatal("accepted contradictory GP6 drum input")
+		}
+	}
+	for _, properties := range [][]gpifProperty{
+		{e}, {v}, {v, e, e}, {v, v, e}, {e, {Name: "Variation"}}, {e, {Name: "Variation", Variation: ptrTo(-1)}},
+		{e, {Name: "Variation", Variation: ptrTo(3)}}, {v, {Name: "Element", Element: ptrTo(17)}},
+	} {
+		if _, _, err := gpifDrumInput(properties); err == nil {
+			t.Fatal("accepted incomplete or invalid GP6 percussion pair")
+		}
+	}
+}
+
+func TestAlphaTabGP6DrumOccurrences(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp6/full-song.gpx"
+	type hit struct {
+		Track, Bar, Voice, Beat, Note int
+		PercussionMIDI                *int
+	}
+	read := func(path string) []hit {
+		var all []hit
+		readAlphaTabOracleFacts(t, "--accidental-facts", path, &all)
+		return slices.DeleteFunc(all, func(h hit) bool { return h.Track != 10 })
+	}
+	before := read(path)
+	after := read(writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))))
+	if len(before) != 1106 || len(before) != len(after) {
+		t.Fatalf("GP6 hits: source %d output %d", len(before), len(after))
+	}
+	// Guitar Pro 8's GP6 conversion maps kick and ride bell differently from
+	// the source reader. Verify every occurrence against those native sounds.
+	kicks, bells := 0, 0
+	for i, h := range before {
+		got := after[i]
+		if h.PercussionMIDI != nil {
+			switch *h.PercussionMIDI {
+			case 35:
+				h.PercussionMIDI = ptrTo(36)
+				kicks++
+			case 59:
+				h.PercussionMIDI = ptrTo(53)
+				bells++
+			}
+		}
+		if h.Bar != got.Bar || h.Beat != got.Beat || h.Note != got.Note || h.Voice != got.Voice || (h.PercussionMIDI == nil) != (got.PercussionMIDI == nil) || h.PercussionMIDI != nil && *h.PercussionMIDI != *got.PercussionMIDI {
+			t.Fatalf("drum occurrence %d changed between GP6 and GP8: %+v to %+v", i, h, got)
+		}
+	}
+	if kicks != 180 || bells != 43 {
+		t.Fatalf("GP6 kick and ride bell counts = %d, %d", kicks, bells)
+	}
+}
+
+const gp8StaffPositionFixture = "guitarpro8/orphan-tempo-automation.gp"
+
+func TestGP8PercussionStaffCoordinates(t *testing.T) {
+	data := pinnedAlphaTabFixture(t, gp8StaffPositionFixture)
+	parsed, err := ParseWithOptions(data, ParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, diag := range parsed.Diagnostics {
+		if diag.Code == "GPIF.Note.Property.String.Invalid" {
+			t.Fatal("drum coordinate treated as a fractional string")
+		}
+	}
+	song := parsed.Song
+	if !slices.ContainsFunc(parsed.Diagnostics, func(d ParseDiagnostic) bool {
+		return d.Code == "GPIF.MasterTrack.Automation.Tempo.Invalid" && strings.HasSuffix(d.SourcePath, "/Bar")
+	}) || len(song.TempoAutomations) != 9 {
+		t.Fatalf("orphan tempo must be diagnosed separately from the valid tempo changes, got %d valid changes", len(song.TempoAutomations))
+	}
+	if _, strictErr := ParseWithOptions(data, ParseOptions{Strict: true}); strictErr == nil {
+		t.Fatal("strict import accepted orphan tempo")
+	}
+	encoded, err := Export(song, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(data []byte, want float64) {
+		t.Helper()
+		doc := conformanceWireDocument(t, data)
+		coords := map[float64]int{}
+		for _, n := range doc.Notes.Notes {
+			if !gpifPercussionPlaceholder(n.Properties.Properties) {
+				continue
+			}
+			for _, p := range n.Properties.Properties {
+				if p.Name == "String" && p.String != nil {
+					coords[*p.String]++
+				}
+			}
+		}
+		if !maps.Equal(coords, map[float64]int{want: 337, -4.5: 337, 0: 114, -0.5: 493, -1: 20}) {
+			t.Fatalf("staff coordinates: %v", coords)
+		}
+	}
+	check(encoded, -2.5)
+	reopened, err := Parse(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened.Tracks[2].PercussionArticulations[0].StaffLine = 5
+	check(mustStringNumberExport(t, reopened), -3.5)
+	bad := rewriteConformanceGPIF(t, data, func(xml string) string {
+		return strings.Replace(xml, "<String>-2.5</String>", "<String>-2.25</String>", 1)
+	})
+	if _, err := Parse(bad); err == nil {
+		t.Fatal("invalid drum staff coordinate accepted")
+	}
+}
+
+func TestAlphaTabPercussionStaffCoordinates(t *testing.T) {
+	requireAlphaTabConformance(t)
+	data := pinnedAlphaTabFixture(t, gp8StaffPositionFixture)
+	s, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type hit struct{ Track, Staff, Bar, Voice, Beat, Note, Articulation, PercussionMIDI int }
+	read := func(data []byte) []hit {
+		var hits []hit
+		readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, data), &hits)
+		return slices.DeleteFunc(hits, func(h hit) bool { return h.Track != 2 })
+	}
+	before, after := read(data), read(mustStringNumberExport(t, s))
+	if len(before) != 1301 || !slices.Equal(before, after) {
+		t.Fatalf("drum hits changed from %d to %d", len(before), len(after))
+	}
+}
+
+func TestGP7PercussionHalfLines(t *testing.T) {
+	song := parseTestFixture(t, "testdata/gp7/faulty.gp")
+	doc := conformanceWireDocument(t, mustStringNumberExport(t, song))
+	seen := map[int]bool{}
+	for _, n := range doc.Notes.Notes {
+		if !gpifPercussionPlaceholder(n.Properties.Properties) || n.InstrumentArticulation == nil {
+			continue
+		}
+		id := *n.InstrumentArticulation
+		want, ok := map[int]float64{6: -0.5, 0: 3.5, 8: 0.5, 3: 5.5}[id]
+		if !ok {
+			continue
+		}
+		for _, p := range n.Properties.Properties {
+			if p.Name == "String" && p.String != nil {
+				if *p.String != want {
+					t.Fatalf("articulation %d moved to %v", id, *p.String)
+				}
+				seen[id] = true
+			}
+		}
+	}
+	if len(seen) != 4 {
+		t.Fatalf("missing half-line coordinates: %v", seen)
+	}
+}
+
+func assertDrumStaffPosition(run *conformanceRun) {
+	pitch := &gpifPitch{Step: "C", Accidental: ptrTo(""), Octave: -1}
+	source := gpifNote{InstrumentArticulation: ptrTo(0), Properties: gpifProperties{Properties: []gpifProperty{
+		{Name: "ConcertPitch", Pitch: pitch}, {Name: "TransposedPitch", Pitch: pitch},
+		{Name: "String", String: ptrTo(-2.5)}, {Name: "Fret", Fret: ptrTo(38)},
+	}}}
+	track := Track{PercussionArticulations: []PercussionArticulation{{StaffLine: 3}}}
+	note, err := gpifNoteForStaff(&source, &Staff{PercussionTrack: true}, &track)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	run.Dispatch("gpifDrumPositionCandidate:p.Name", note.percussionStaffPosition.atLine(5), -3.5)
+	source.Properties.Properties[2].String = ptrTo(1.0)
+	slot, err := gpifNoteForStaff(&source, &Staff{PercussionTrack: true}, &track)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	run.Dispatch("gpifDrumPositionCandidate:p.Name", slot.String, int8(2))
 }

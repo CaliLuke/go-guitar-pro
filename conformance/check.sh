@@ -22,7 +22,7 @@ if [[ ! -d "$REFERENCE/.git" ]]; then
 fi
 if ! git -C "$REFERENCE" rev-parse --verify "$SOURCE_REF^{commit}" >/dev/null 2>&1 ||
   ! git -C "$REFERENCE" cat-file -e "$SOURCE_REVISION^{commit}" 2>/dev/null; then
-  git -C "$REFERENCE" fetch --quiet --filter=blob:none --depth=1 origin "$SOURCE_REF"
+  git -C "$REFERENCE" fetch --quiet --filter=blob:none --depth=1 origin "refs/tags/$SOURCE_REF:refs/tags/$SOURCE_REF"
 fi
 if [[ "$(git -C "$REFERENCE" rev-parse "$SOURCE_REF^{commit}")" != "$SOURCE_REVISION" ]]; then
   echo "AlphaTab source ref does not resolve to the pinned revision" >&2

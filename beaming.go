@@ -316,15 +316,18 @@ func gp8BeamingRules(rules *BeamingRules) *gpifXProperties {
 	return &gpifXProperties{Properties: properties}
 }
 
-func gp8BeatBeaming(beat *Beat, target *gpifBeat) {
-	if beat.PreferredBeamDirection != VoiceDirectionNone {
+func gp8StemDirection(direction VoiceDirection, target *gpifBeat) {
+	if direction != VoiceDirectionNone {
 		orientation := "Upward"
-		if beat.PreferredBeamDirection == VoiceDirectionDown {
+		if direction == VoiceDirectionDown {
 			orientation = "Downward"
 		}
 		target.TransposedPitchStemOrientation = orientation
 		target.UserTransposedPitchStemOrientation = orientation
 	}
+}
+func gp8BeatBeaming(beat *Beat, target *gpifBeat) {
+	gp8StemDirection(beat.PreferredBeamDirection, target)
 	var properties []gpifXProperty
 	switch beat.BeamingMode {
 	case BeatBeamingForceSplit:

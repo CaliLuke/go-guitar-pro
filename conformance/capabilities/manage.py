@@ -271,7 +271,7 @@ def infer_assignment_model_declaration(construct, declarations):
     return None
 
 
-def validate_upstream_ownership(ownership, sources, constructs, capability_ids, baseline_constructs=4365,
+def validate_upstream_ownership(ownership, sources, constructs, capability_ids, baseline_constructs=6656, expected_removals=224,
                                 exact_catalog_owners=None):
     oracle = read_json(ROOT / "conformance/oracle.json")
     if ownership.get("source_revision") != oracle["sourceRevision"]:
@@ -322,7 +322,7 @@ def validate_upstream_ownership(ownership, sources, constructs, capability_ids, 
         model = review.get("model_declaration")
         if model:
             matches = [candidate for candidate in constructs
-                       if candidate["name"] == model and candidate["kind"] in ("field", "enum-member")
+                       if candidate["name"] == model and candidate["kind"] in ("field", "set", "enum-member")
                        and "/model/" in candidate["path"]]
             if not matches:
                 raise ValueError(f"Upstream review links an unknown model declaration {model}: {construct_id}")
@@ -338,7 +338,7 @@ def validate_upstream_ownership(ownership, sources, constructs, capability_ids, 
         raise ValueError(f"Upstream review is outside its path policy: {extra[0]}")
 
     declarations = {construct["name"]: construct for construct in constructs
-                    if construct["kind"] in ("field", "enum-member") and "/model/" in construct["path"]}
+                    if construct["kind"] in ("field", "set", "enum-member") and "/model/" in construct["path"]}
     expected_model = set()
     for construct_id, review in review_by_id.items():
         if review["disposition"] != "authored":
@@ -447,10 +447,11 @@ def validate_upstream_ownership(ownership, sources, constructs, capability_ids, 
     migration = ownership.get("migration", {})
     previous = migration.get("previous_constructs")
     retained = migration.get("retained_constructs")
-    added = migration.get("added_assignments")
-    if (previous != baseline_constructs or retained != previous or added != len(constructs) - previous
+    added = migration.get("added_constructs")
+    removed = migration.get("removed_constructs")
+    if (previous != baseline_constructs or retained != previous - expected_removals
+            or removed != expected_removals or added != len(constructs) - retained
             or migration.get("current_constructs") != len(constructs)
-            or migration.get("removed_constructs") != 0
             or migration.get("unexplained_removals") != []
             or migration.get("source_files") != len(sources)
             or migration.get("reviewed_gp_constructs") != len(required)
@@ -523,7 +524,7 @@ def build(path):
             con.execute("INSERT INTO upstream_secondary_capability VALUES (?,?)", (construct_id, capability))
             con.execute("INSERT OR IGNORE INTO construct_capability VALUES (?,?)", (construct_id, capability))
     model_constructs = {construct["name"]: construct for construct in constructs
-                        if construct["kind"] in ("field", "enum-member") and "/model/" in construct["path"]}
+                        if construct["kind"] in ("field", "set", "enum-member") and "/model/" in construct["path"]}
     for declaration, review in model_reviews.items():
         construct_id = model_constructs[declaration]["id"]
         con.execute("INSERT INTO upstream_model_review VALUES (?,?,?,?,?,?)", (

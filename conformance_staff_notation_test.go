@@ -19,6 +19,8 @@ const staffNotationFixture = "testdata/gp8/staff-notation-settings.gp"
 func TestConformanceStaffNotation(t *testing.T) { runConformanceStaffNotation(newConformanceRun(t)) }
 
 func runConformanceStaffNotation(run *conformanceRun) {
+	legacy := parseTestFixture(run.t, "testdata/gp5/colors.gp5")
+	run.Preserved("Track.Visible", legacy.Tracks[0].Visible, true)
 	t := run.t
 	for flags := byte(0); flags < 16; flags++ {
 		source := notationSourceWithFlags(t, flags)
@@ -277,7 +279,10 @@ func TestPartConfigurationReaderBounds(t *testing.T) {
 	song := notationSong(t)
 	song.Tracks[1].Staves[0].NotationSettings = nil
 	partial := []byte{0, 0, 0, 1, 0, 0, 0, 0, 1, 5, 0, 0, 0, 0}
-	if err := applyPartConfiguration(song, partial); err != nil {
+	if err := applyPartConfiguration(song, partial, make([]byte, 6)); err == nil {
+		t.Fatal("accepted truncated layout")
+	}
+	if err := applyPartConfiguration(song, partial, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !song.Tracks[0].Staves[0].NotationSettings.Slash || song.Tracks[1].Staves[0].NotationSettings != nil {
@@ -285,15 +290,38 @@ func TestPartConfigurationReaderBounds(t *testing.T) {
 	}
 }
 
+func TestAlphaTabLayoutVisibility(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp6/layout-configuration-multi-track-1-3.gpx", "testdata/gp7/multibar-rest.gp", "testdata/gp8/faulty.gp"} {
+		t.Run(path, func(t *testing.T) {
+			var source, output []notationTrackFact
+			readAlphaTabOracleFacts(t, "--staff-notation", path, &source)
+			song := parseTestFixture(t, path)
+			readAlphaTabOracleFacts(t, "--staff-notation", writeConformanceFixture(t, mustStringNumberExport(t, song)), &output)
+			if len(source) != len(output) || len(source) != len(song.Tracks) {
+				t.Fatal("track count changed")
+			}
+			for i, track := range source {
+				if song.Tracks[i].Visible != track.Visible || output[i].Visible != track.Visible {
+					t.Fatalf("track %d visibility changed", i)
+				}
+			}
+		})
+	}
+}
+
 func TestAlphaTabLegacyPartConfiguration(t *testing.T) {
 	requireAlphaTabConformance(t)
-	for _, path := range []string{"testdata/gp6/slash.gpx", "testdata/gp7/slash.gp", "testdata/gp7/colors.gp"} {
+	for _, path := range []string{"testdata/gp5/colors.gp5", "testdata/gp6/slash.gpx", "testdata/gp7/slash.gp", "testdata/gp7/colors.gp", "testdata/gp7/canon-audio-track.gp", "testdata/gp8/canon-audio-track.gp"} {
 		t.Run(path, func(t *testing.T) {
 			var source, output []notationTrackFact
 			readAlphaTabOracleFacts(t, "--staff-notation", path, &source)
 			song := parseTestFixture(t, path)
 			readAlphaTabOracleFacts(t, "--staff-notation", writeConformanceFixture(t, mustStringNumberExport(t, song)), &output)
 			for ti, track := range source {
+				if track.Visible != output[ti].Visible || song.Tracks[ti].Visible != track.Visible {
+					t.Fatalf("track %d visibility changed", ti)
+				}
 				for si, staff := range track.Staves {
 					want := StaffNotationSettings{Standard: staff.Standard, Tablature: staff.Tablature, Slash: staff.Slash, Numbered: staff.Numbered}
 					got := output[ti].Staves[si]
@@ -308,46 +336,17 @@ func TestAlphaTabLegacyPartConfiguration(t *testing.T) {
 }
 
 func TestStaffNotationTargetDefaults(t *testing.T) {
-	for _, test := range []struct {
-		name, code string
-		edit       func(*Song)
-	}{
-		{"empty flags", "gp8.normalize.track-view", func(song *Song) {
-			for i := range song.Tracks[0].Staves {
-				*song.Tracks[0].Staves[i].NotationSettings = StaffNotationSettings{}
-			}
-			song.Tracks[0].Staves = song.Tracks[0].Staves[:1]
-		}},
-		{"percussion tablature", "gp8.omit.percussion-tablature", func(song *Song) {
-			song.Tracks[0].PercussionTrack = true
-			song.Tracks[0].Staves = song.Tracks[0].Staves[:1]
-			song.Tracks[0].Staves[0].PercussionTrack = true
-			song.Tracks[0].Staves[0].NotationSettings.Tablature = true
-			song.Tracks[0].Staves[0].Measures[0].Voices[0].Beats[0].Notes[0].Value = 38
-		}},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			song := notationSong(t)
-			test.edit(song)
-			before := conformanceContractSnapshot(song, false)
-			data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true}})
-			var loss *ExportLossError
-			if !errors.As(err, &loss) || len(data) != 0 {
-				t.Fatalf("strict result: bytes=%d error=%v", len(data), err)
-			}
-			found := false
-			for _, entry := range report.Entries {
-				if entry.Code == test.code {
-					found = true
-				}
-			}
-			if !found {
-				t.Fatalf("missing %s: %#v", test.code, report)
-			}
-			if conformanceContractSnapshot(song, false) != before {
-				t.Fatal("notation target handling mutated source")
-			}
-		})
+	song := notationSong(t)
+	song.Tracks[0].Staves = song.Tracks[0].Staves[:1]
+	*song.Tracks[0].Staves[0].NotationSettings = StaffNotationSettings{}
+	before := conformanceContractSnapshot(song, false)
+	data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true}})
+	var loss *ExportLossError
+	if !errors.As(err, &loss) || len(data) != 0 || !hasExportCode(report, "gp8.normalize.track-view") {
+		t.Fatalf("strict result: bytes=%d error=%v report=%#v", len(data), err, report)
+	}
+	if conformanceContractSnapshot(song, false) != before {
+		t.Fatal("notation target handling mutated source")
 	}
 }
 

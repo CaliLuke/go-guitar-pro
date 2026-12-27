@@ -4,7 +4,6 @@ package goguitarpro
 
 import (
 	"errors"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -121,18 +120,14 @@ func runConformanceMIDIBank(run *conformanceRun) {
 
 func TestAlphaTabPreservesMIDIBanks(t *testing.T) {
 	requireAlphaTabConformance(t)
-	root := "references/alphaTab/packages/alphatab/test-data"
 	for _, test := range []struct {
 		path      string
 		wantBanks []int32
 	}{
-		{path: root + "/guitarpro5/bank.gp5", wantBanks: []int32{0, 77}},
-		{path: root + "/guitarpro8/bank.gp", wantBanks: []int32{0, 77, 256}},
+		{path: "guitarpro5/bank.gp5", wantBanks: []int32{0, 77}},
+		{path: "guitarpro8/bank.gp", wantBanks: []int32{0, 77, 256}},
 	} {
-		data, err := os.ReadFile(test.path)
-		if err != nil {
-			t.Fatal(err)
-		}
+		data := pinnedAlphaTabFixture(t, test.path)
 		song, err := Parse(data)
 		if err != nil {
 			t.Fatal(err)
@@ -146,10 +141,7 @@ func TestAlphaTabPreservesMIDIBanks(t *testing.T) {
 		}
 	}
 
-	data, err := os.ReadFile(root + "/guitarpro8/bank-change.gp")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := pinnedAlphaTabFixture(t, "guitarpro8/bank-change.gp")
 	song, err := Parse(data)
 	if err != nil {
 		t.Fatal(err)

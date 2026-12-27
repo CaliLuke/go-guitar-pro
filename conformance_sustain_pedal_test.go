@@ -177,12 +177,9 @@ func runConformanceSustainPedals(run *conformanceRun) {
 			song.Tracks[0].Measures[0].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeDown}}
 			song.Tracks[0].Measures[1].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeHold, Position: 0.25}}
 		}, code: "score.measure.sustain-pedal.hold"},
-		{name: "down after release in entered-down bar", set: func(song *Song) {
+		{name: "down without release", set: func(song *Song) {
 			song.Tracks[0].Measures[0].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeDown}}
-			song.Tracks[0].Measures[1].SustainPedals = []SustainPedalMarker{
-				{Type: SustainPedalTypeRelease, Position: 0.25},
-				{Type: SustainPedalTypeDown, Position: 0.5},
-			}
+			song.Tracks[0].Measures[1].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeDown, Position: 0.5}}
 		}, code: "score.measure.sustain-pedal.down"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -240,21 +237,16 @@ func TestAlphaTabPreservesSustainPedals(t *testing.T) {
 		t.Fatalf("AlphaTab edited sustain marker = %#v", got)
 	}
 
-	// AlphaTab decides whether a Down is a Hold from the bar-entry state. It
-	// therefore changes even a Down preceded by a same-bar Release into Hold.
 	consumerCase := semanticValidPitchedGP8Song(t)
 	consumerCase.Tracks[0].Settings.Notation = true
 	consumerCase.Tracks[0].Measures[0].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeDown}}
-	consumerCase.Tracks[0].Measures[1].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeRelease, Position: 0.25}}
+	consumerCase.Tracks[0].Measures[1].SustainPedals = []SustainPedalMarker{{Type: SustainPedalTypeRelease, Position: 0.25}, {Type: SustainPedalTypeDown, Position: 0.5}}
 	consumerData, err := Export(consumerCase, ExportFormatGP8)
 	if err != nil {
 		t.Fatal(err)
 	}
-	consumerData = conformanceAppendSustainWire(t, consumerData, 0, gpifAutomation{
-		Type: "SustainPedal", Value: gpifAutomationValue{Text: "0 1"}, Visible: "true", Bar: 1, Position: 0.5,
-	})
 	readAlphaTabOracleFacts(t, "--sustain-pedals", writeConformanceFixture(t, consumerData), &outputFacts)
-	if got, want := outputFacts[1].Markers, []conformanceSustainPedalMarkerFact{{Position: 0.25, Type: "release"}, {Position: 0.5, Type: "hold"}}; !slices.Equal(got, want) {
+	if got, want := outputFacts[1].Markers, []conformanceSustainPedalMarkerFact{{Position: 0.25, Type: "release"}, {Position: 0.5, Type: "down"}}; !slices.Equal(got, want) {
 		t.Fatalf("AlphaTab entered-down bar marker types = %#v, want %#v", got, want)
 	}
 	conformanceIndependentClaim(t, "field:Measure.SustainPedals", claimSite("sustain-pedal", "import", "M17-SUSTAIN-PEDALS", "down, hold, and release"), claimSite("sustain-pedal", "model", "M17-SUSTAIN-PEDALS", "down, hold, and release"), claimSite("sustain-pedal", "export", "M17-SUSTAIN-PEDALS", "down, hold, and release"))

@@ -126,7 +126,10 @@ func TestAlphaTabWah(t *testing.T) {
 		} else if value >= 0 {
 			state = 1
 		}
-		want[9].Wah = state
+		if len(want) != 9 || want[8].Bar != 1 || want[8].Voice != 0 || want[8].Beat != 0 {
+			t.Fatalf("unexpected source wah address: %#v", want)
+		}
+		want[8].Wah = state
 		if !reflect.DeepEqual(raw, want) {
 			t.Fatalf("binary value %d source=%#v want=%#v", value, raw, want)
 		}
@@ -140,18 +143,8 @@ func TestAlphaTabWah(t *testing.T) {
 		}
 		var target []beatTechniqueFact
 		readAlphaTabOracleFacts(t, "--beat-techniques", writeConformanceFixture(t, output), &target)
-		// GP5 has two voices here; GPIF fills voices 2 and 3 with empty beats.
-		wantTarget := []beatTechniqueFact{}
-		for i, fact := range want {
-			wantTarget = append(wantTarget, fact)
-			if i == len(want)-1 || want[i+1].Bar != fact.Bar {
-				for voice := 2; voice < 4; voice++ {
-					wantTarget = append(wantTarget, beatTechniqueFact{Bar: fact.Bar, Voice: voice, LeftHandTapped: []bool{}})
-				}
-			}
-		}
-		if !reflect.DeepEqual(target, wantTarget) {
-			t.Fatalf("binary value %d target=%#v want=%#v", value, target, wantTarget)
+		if !reflect.DeepEqual(target, want) {
+			t.Fatalf("binary value %d target=%#v want=%#v", value, target, want)
 		}
 	}
 }

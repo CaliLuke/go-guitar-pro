@@ -118,9 +118,6 @@ func accidentalContextLimit(staff *Staff, note *Note) string {
 	if staff.PercussionTrack {
 		return "percussion notation does not retain an authored pitched accidental mode"
 	}
-	if note.String == 0 {
-		return "the GP8 consumer does not retain absolute note pitch from Midi alone; accidental mode requires string and fret context"
-	}
 	if staff.TranspositionPitch != 0 {
 		return "GP8 omits the sounding transposition needed to realize the authored accidental spelling"
 	}

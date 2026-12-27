@@ -16,6 +16,9 @@ func parseGPIF(data []byte) (*Song, error) {
 }
 
 func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
+	if len(data) > maxGPIFXMLSize {
+		return nil, fmt.Errorf("score.gpif exceeds %d-byte limit", maxGPIFXMLSize)
+	}
 	if err := gpifAuditXML(data, context); err != nil {
 		return nil, fmt.Errorf("parsing GPIF XML: %w", err)
 	}
@@ -30,6 +33,9 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 		case strings.HasPrefix(doc.GPVersion, "8"):
 			context.setFormat("GP8")
 		}
+	}
+	if err := checkGPIFStructure(&doc); err != nil {
+		return nil, fmt.Errorf("reading GPIF: %w", err)
 	}
 	gpifAuditDiagnostics(doc, context)
 
@@ -75,7 +81,6 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 	gpifReadBackingTrack(doc, song)
 	gpifAuditMasterAutomations(doc.MasterTrack.Automations.Automations, context)
 	gpifReadSyncPoints(doc.MasterTrack.Automations.Automations, song)
-	gpifReadTempoAutomations(doc.MasterTrack.Automations.Automations, song, context)
 
 	// Build rhythm lookup
 	rhythmMap := make(map[string]*gpifRhythm)
@@ -135,6 +140,9 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 				}
 				track.PercussionTrack = t.isPercussionTrack()
 				if track.PercussionTrack {
+					// A drum kit has no implicit six-string guitar tuning.
+					// Explicit track and staff tunings are applied below.
+					track.Strings = nil
 					track.PercussionArticulations = gpifReadPercussionArticulations(t.InstrumentSet, t.NotationPatch)
 				}
 				if t.Lyrics != nil {
@@ -162,10 +170,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 						}
 					}
 				}
-				staffCount := max(1, len(t.Staves.Staff))
-				if t.Instrument != nil && (strings.HasSuffix(t.Instrument.Ref, "-gs") || strings.HasSuffix(t.Instrument.Ref, "GrandStaff")) {
-					staffCount = max(2, staffCount)
-				}
+				staffCount := t.staffCount()
 				capos, capoErr := gpifResolveStaffCapos(t, staffCount)
 				if capoErr != nil {
 					return nil, fmt.Errorf("track %s capo: %w", trackID, capoErr)
@@ -244,14 +249,18 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 				if chordErr != nil {
 					return nil, fmt.Errorf("track %q chord collection: %w", t.ID, chordErr)
 				}
-				// Parse color
 				if t.Color != "" {
 					parts := splitIDs(t.Color)
-					if len(parts) >= 3 {
-						r, _ := strconv.Atoi(parts[0])
-						g, _ := strconv.Atoi(parts[1])
-						b, _ := strconv.Atoi(parts[2])
-						track.Color = int32(r)*65536 + int32(g)*256 + int32(b)
+					if len(parts) < 3 {
+						return nil, fmt.Errorf("track %q: incomplete RGB color %q", t.ID, t.Color)
+					}
+					track.Color = 0
+					for _, component := range parts[:3] {
+						value, err := strconv.ParseUint(component, 10, 8)
+						if err != nil {
+							return nil, fmt.Errorf("track %q: invalid RGB color %q", t.ID, t.Color)
+						}
+						track.Color = track.Color<<8 | int32(value)
 					}
 				}
 				ch := defaultMidiChannel()
@@ -271,12 +280,11 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 				if t.RSE != nil {
 					gpifApplyChannelStrip(t.RSE.ChannelStrip.Parameters, &ch)
 					gpifAuditChannelStripAutomations(t.RSE.ChannelStrip.Automations.Automations, t.ID, context)
-					gpifReadPanAutomations(t.RSE.ChannelStrip.Automations.Automations, len(song.Tracks), song)
-					gpifReadVolumeAutomations(
-						t.RSE.ChannelStrip.Automations.Automations,
-						len(song.Tracks),
-						song,
-					)
+					events := t.RSE.ChannelStrip.Automations.Automations
+					events = readMixOpening(events, "DSPParam_11", ch.Balance, &track.panOpening)
+					events = readMixOpening(events, "DSPParam_12", ch.Volume, &track.volumeOpening)
+					gpifReadPanAutomations(events, len(song.Tracks), song)
+					gpifReadVolumeAutomations(events, len(song.Tracks), song)
 				}
 				song.Channels = append(song.Channels, ch)
 				track.ChannelIndex = len(song.Channels) - 1
@@ -489,7 +497,6 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 								}
 								beat := defaultBeat()
 								isGrace := false
-								var sourceNoteIDs []string
 								graceOnBeat := false
 								if b, ok := beatMap[beatID]; ok {
 									if r, ok := rhythmMap[b.Rhythm.Ref]; ok {
@@ -522,7 +529,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 											continue
 										}
 										if n, ok := noteMap[noteID]; ok {
-											note, noteErr := gpifNoteToNote(n, len(staff.Strings), staff.PercussionTrack)
+											note, noteErr := gpifNoteForStaff(n, staff, track)
 											if noteErr != nil {
 												return nil, fmt.Errorf("note %q: %w", n.ID, noteErr)
 											}
@@ -530,7 +537,6 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 											gpifAuditNoteSpelling(context, n, &note, staff, &m, &beat)
 											note.Velocity = velocity
 											beat.Notes = append(beat.Notes, note)
-											sourceNoteIDs = append(sourceNoteIDs, noteID)
 										}
 									}
 									beat.importGPIFTechniques()
@@ -540,19 +546,19 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 									}
 								}
 								if isGrace {
-									pendingGrace = append(pendingGrace, gpifPendingGrace{beat: beat, onBeat: graceOnBeat, noteIDs: sourceNoteIDs})
+									pendingGrace = append(pendingGrace, gpifPendingGrace{beat: beat, onBeat: graceOnBeat})
 									continue
 								}
 								voice.Beats = append(
 									voice.Beats,
-									gpifApplyPendingGrace(&beat, pendingGrace, staff.PercussionTrack, context)...,
+									gpifApplyPendingGrace(&beat, pendingGrace, staff.PercussionTrack)...,
 								)
 								pendingGrace = nil
 								voice.Beats = append(voice.Beats, beat)
 							}
 							voice.Beats = append(
 								voice.Beats,
-								gpifApplyPendingGrace(nil, pendingGrace, staff.PercussionTrack, context)...,
+								gpifApplyPendingGrace(nil, pendingGrace, staff.PercussionTrack)...,
 							)
 						}
 						m.Voices = append(m.Voices, voice)
@@ -566,6 +572,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 			track.Strings = track.Staves[0].Strings
 		}
 	}
+	gpifReadTempoAutomations(doc.MasterTrack.Automations.Automations, song, context)
 	gpifReadSustainPedals(doc.Tracks.Tracks, trackIDs, song)
 
 	if err := song.finalizeTiming(); err != nil {

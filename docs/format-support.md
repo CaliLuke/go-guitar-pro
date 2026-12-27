@@ -2,7 +2,7 @@
 
 Generated from [`conformance/feature-ledger.json`](../conformance/feature-ledger.json). Do not edit these tables by hand.
 
-AlphaTab oracle: `@coderline/alphatab@1.8.4`, source `022a45c8e42370f9e12e68949d11eada370da83d`.
+AlphaTab oracle: `@coderline/alphatab@1.9.0`, source `9f1aa10460df1b326123d28a2222f7b20d081e61`.
 
 | Feature | Formats | Status | Issues | Reason |
 | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.ChannelStrip.Automation.Volume.Value.Invalid` | `score-core` | `invalid-data` | The volume automation value must be finite. |
 | `GPIF.ChannelStrip.Automation.Unsupported` | `score-core` | `unsupported-feature` | The channel-strip automation has no Song destination. |
 | `GPIF.MasterTrack.Automation.Type.Unknown` | `score-core` | `unknown-syntax` | The master-track automation type is not recognized. |
-| `GPIF.MasterTrack.Automation.Tempo.Invalid` | `tempo-automations` | `invalid-data` | The opening tempo must be finite and positive. |
+| `GPIF.MasterTrack.Automation.Tempo.Invalid` | `tempo-automations` | `invalid-data` | Tempo changes must reference a bar in the score and carry a finite positive tempo. |
 | `GPIF.MasterTrack.Automation.Tempo.LegacyOverflow` | `tempo-automations` | `lossy-projection` | The exact opening BPM is preserved but cannot be projected into the legacy int16 field. |
 | `GPIF.MasterTrack.Automation.Tempo.Reference.Invalid` | `tempo-automations` | `invalid-data` | Applying the authored tempo reference unit must produce a finite positive BPM. |
 | `GPIF.MasterTrack.Automation.SyncPoint.Value.Invalid` | `score-core` | `invalid-data` | A sync point must contain a valid non-negative frame offset and score location. |
@@ -179,10 +179,11 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.Note.Property.HarmonicType.MissingPayload` | `harmonics` | `invalid-data` | The property must contain its required typed payload. |
 | `GPIF.Note.Property.HarmonicType.Unsupported` | `harmonics` | `unsupported-feature` | Song has no lossless destination for this recognized source construct. |
 | `GPIF.Note.Property.Midi.MissingPayload` | `percussion-articulations` | `invalid-data` | The property must contain its required typed payload. |
-| `GPIF.Note.Property.Octave` | `note-and-beat-semantics` | `unsupported-feature` | Song has no lossless destination for this recognized source construct. |
+| `GPIF.Note.Property.Octave` | `note-and-beat-semantics` | `invalid-data` | The pitch property requires its named numeric payload. |
 | `GPIF.Note.Property.Slide.MissingPayload` | `note-and-beat-semantics` | `invalid-data` | The property must contain its required typed payload. |
+| `GPIF.Note.Property.String.Invalid` | `note-and-beat-semantics` | `invalid-data` | A fractional string index is invalid for pitched strings. Native drum positions resolve against the referenced staff line. |
 | `GPIF.Note.Property.String.MissingPayload` | `note-and-beat-semantics` | `invalid-data` | The property must contain its required typed payload. |
-| `GPIF.Note.Property.Tone` | `note-and-beat-semantics` | `unsupported-feature` | Song has no lossless destination for this recognized source construct. |
+| `GPIF.Note.Property.Tone` | `note-and-beat-semantics` | `invalid-data` | The pitch property requires its named numeric payload. |
 | `GPIF.Note.Property.Unknown` | `note-and-beat-semantics` | `unknown-syntax` | The GPIF audit does not recognize this source construct. |
 | `GPIF.Note.Property.Variation` | `percussion-articulations` | `invalid-data` | The GP6 percussion property requires its integer payload. |
 | `GPIF.Note.LeftFingering.InvalidValue` | `note-and-beat-semantics` | `unsupported-feature` | The source left-hand fingering token is not one of P, I, M, A, or C. |
@@ -219,6 +220,7 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.Track.AudioEngineState.InvalidValue` | `score-core` | `unknown-syntax` | The source audio-engine state must be MIDI or RSE. |
 | `GPIF.Track.Property.ConflictingDuplicate` | `staff-ownership` | `invalid-data` | Repeated track properties must not provide conflicting authored values. |
 | `GPIF.Track.Sound.Channel` | `score-core` | `unsupported-feature` | The public sound model has no destination for a per-sound MIDI channel. |
+| `GPIF.Score.Empty` | `score-core` | `invalid-data` | The GPIF root contains no score data. |
 | `GPIF.Track.Sound.MIDI.Bank.Invalid` | `midi-bank` | `invalid-data` | Each GPIF bank-select component must fit the seven-bit MIDI MSB or LSB range. |
 | `GPIF.Note.Ornament.InvalidValue` | `note-and-beat-semantics` | `unsupported-feature` | Only Turn, InvertedTurn, UpperMordent and LowerMordent are defined source ornament spellings. |
 | `GPIF.Beat.Property.Rasgueado.MissingPattern` | `note-and-beat-semantics` | `invalid-data` | A named rasgueado property requires its pattern payload. |
@@ -232,7 +234,6 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.Note.Pitch.Authority` | `note-and-beat-semantics` | `lossy-projection` | TransposedPitch takes precedence over a distinct ConcertPitch accidental mode. |
 | `GPIF.Note.Pitch.Context` | `note-and-beat-semantics` | `unsupported-feature` | The note spelling has a contextual distinction outside the compact accidental-mode representation. |
 | `GPIF.Note.Pitch.Invalid` | `note-and-beat-semantics` | `invalid-data` | Pitch syntax or authored step/accidental/octave contradicts its numeric note context. |
-| `GPIF.Note.HammerDestination.Grace` | `note-and-beat-semantics` | `unsupported-feature` | Matched source grace becomes an ordered GraceEffect with no independent authored destination marker. |
 | `GPIF.Staff.PartialCapo.InactiveFlags.Normalized` | `staff-ownership` | `lossy-projection` | An all-zero bitset with zero partial offset may retain the native six-string placeholder on another tuning. Import reports normalization to an all-false selection matching the actual string count; active mismatched masks remain errors. |
 
 ## Public model inventory
@@ -277,7 +278,7 @@ The inventory starts at `Song`. Unlisted roles are authored values. Compatibilit
 | `NoteEffect` | `note-and-beat-semantics` | 24 authored, 0 compatibility, 0 derived, 0 out-of-scope | The note effect record contains authored note techniques and explicit fingering presence. |
 | `BendEffect` | `note-and-beat-semantics` | 3 authored, 0 compatibility, 0 derived, 0 out-of-scope | The bend effect contains authored bend data. |
 | `BendPoint` | `note-and-beat-semantics` | 3 authored, 1 compatibility, 0 derived, 0 out-of-scope | The bend point preserves authored curve data. Position is the legacy note-offset view when ExactOffset is present. |
-| `GraceEffect` | `grace-relationships` | 11 authored, 1 compatibility, 0 derived, 0 out-of-scope | The grace effect contains authored occurrence data. Fret is a legacy view of ExactFret. |
+| `GraceEffect` | `grace-relationships` | 13 authored, 1 compatibility, 0 derived, 0 out-of-scope | The grace effect contains authored occurrence data. Fret is a legacy view of ExactFret. |
 | `HarmonicEffect` | `harmonics` | 4 authored, 1 compatibility, 0 derived, 0 out-of-scope | The harmonic effect preserves authored kind and pitch data. Fret is a legacy view. |
 | `TremoloPickingEffect` | `tremolo-picking` | 2 authored, 0 compatibility, 0 derived, 0 out-of-scope | The effect preserves the authored tremolo subdivision and independently classifies its notation style. |
 | `TrillEffect` | `note-and-beat-semantics` | 2 authored, 0 compatibility, 0 derived, 0 out-of-scope | The trill effect contains authored fret and duration data. |
@@ -309,9 +310,9 @@ Every field also has one target conversion disposition. The gate compares this p
 
 | Target disposition | Fields |
 | --- | --- |
-| `preserved` | 292 |
+| `preserved` | 295 |
 | `normalized` | 70 |
-| `omitted` | 93 |
+| `omitted` | 92 |
 | `rejected` | 0 |
 | `derived` | 14 |
 | `out-of-scope` | 0 |
@@ -320,7 +321,7 @@ Each public field has disposition-bearing runtime evidence in the semantic matri
 
 ## Semantic matrix obligations
 
-The matrix traces formats, stages, value shapes, evidence roles, and typed evidence sources. Structural schema evidence cannot satisfy a semantic leaf or behavior obligation. The current ledger has 149 behavior cases, 1 structural cases, 31 justified structural wire wrappers, and 214 discovered public enum members.
+The matrix traces formats, stages, value shapes, evidence roles, and typed evidence sources. Structural schema evidence cannot satisfy a semantic leaf or behavior obligation. The current ledger has 151 behavior cases, 1 structural cases, 31 justified structural wire wrappers, and 214 discovered public enum members.
 
 ## Wire inventory
 
@@ -328,7 +329,7 @@ The schema inventory records every decoded GPIF field and each explicitly tagged
 
 | Wire role | Fields |
 | --- | --- |
-| `schema` | 281 |
+| `schema` | 283 |
 
 ## Source dispatch inventory
 
@@ -336,7 +337,6 @@ The gate compares these cases with the source switches. Each default has an expl
 
 | Dispatch | Feature | Cases | Evidence | Default | Reason |
 | --- | --- | --- | --- | --- | --- |
-| `gpifApplyPercussionElement:property.Name` | `percussion-articulations` | 2 | `gp6-percussion-elements` | `delegated-to-audit` | Resolve the GP6 kit element and variation into the canonical builtin input identity before creating a track-local articulation. |
 | `buildTrack:track.Name` | `score-core` | 1 | `section-track-names` | `unsupported-feature` | An authored empty short name remains empty in the final consumer only when the full name is also empty; a nonempty full name produces a scoped consumer-loss report. |
 | `gpifAuditOwnedStaffProperty:property.Name` | `staff-ownership` | 6 | `tuning-label-preservation` | `unknown-syntax` | The audit classifies each track and staff property before import. |
 | `gpifAuditBeatProperty:property.Name` | `note-and-beat-semantics` | 19 | `gpif-property-dispatch` | `unknown-syntax` | The audit classifies each named beat property before import. |
@@ -366,6 +366,8 @@ The gate compares these cases with the source switches. Each default has an expl
 | `gpifAuditChordIDs:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The audit checks IDs in both supported chord collection spellings. |
 | `gpifReadChordProperties:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The importer maps both supported chord collection spellings. |
 | `isPercussionTrack:t.InstrumentSet.Type` | `percussion-articulations` | 3 | `percussion-identity` | `delegated-to-audit` | Known instrument-set spellings map to one percussion-track value. |
+| `gpifDrumPositionCandidate:p.Name` | `percussion-articulations` | 1 | `native-percussion-fallbacks` | `delegated-to-audit` | Drum staff coordinates are resolved against the track articulation and retained independently of guitar string numbering. |
+| `gpifDrumInput:p.Name` | `percussion-articulations` | 2 | `native-percussion-fallbacks` | `delegated-to-audit` | GP6 drum elements and variations select the native articulation input. |
 | `gpifNormalizePercussionArticulation:element.Type` | `percussion-articulations` | 1 | `percussion-identity` | `delegated-to-audit` | Percussion elements use their authored articulation identity. |
 | `gpifRhythmToDuration:r.NoteValue` | `rhythm` | 8 | `timing-finalization` | `unsupported-feature` | The importer maps each supported GPIF note value to one public duration. |
 | `gpifReadCapo:property.Name` | `staff-ownership` | 1 | `capo-precedence` | `delegated-to-audit` | The importer maps the classified capo property to Track.CapoFret. |
@@ -385,11 +387,12 @@ The gate compares these cases with the source switches. Each default has an expl
 | `gpifAuditChannelStripAutomations:automation.Type` | `score-core` | 4 | `automation-dispatch-diagnostic` | `unknown-syntax` | Volume and pan have authored destinations; other recognized channel-strip automation remains omitted. |
 | `gpifNoteOrnament:n.Ornament` | `note-and-beat-semantics` | 4 | `note-ornaments` | `unsupported-feature` | The four GPIF spellings retain exact variants. Absence maps to None; the source audit reports unknown strings before conversion. |
 | `gpifApplyBeatEffects:p.Name` | `note-and-beat-semantics` | 8 | `gpif-property-dispatch` | `delegated-to-audit` | The importer maps represented beat properties after the audit classifies all names. |
+| `gpifPercussionPlaceholder:property.Name` | `note-and-beat-semantics` | 2 | `pitch-spelling-context-limits` | `delegated-to-audit` | Only a matching pair of native C/-1 records is a percussion placeholder. |
 | `gpifAuthoredAccidental:p.Name` | `note-and-beat-semantics` | 2 | `pitch-spelling-preservation` | `delegated-to-audit` | TransposedPitch takes precedence over ConcertPitch independent of property order. |
-| `gpifAuditNoteSpelling:property.Name` | `note-and-beat-semantics` | 3 | `pitch-spelling-preservation` | `delegated-to-audit` | Source pitch spelling is checked against the owning staff and beat context; TransposedPitch is the accidental-mode authority. |
+| `gpifAuditNoteSpelling:property.Name` | `note-and-beat-semantics` | 2 | `pitch-spelling-preservation` | `delegated-to-audit` | Source pitch spelling is checked against the owning staff and beat context; TransposedPitch is the accidental-mode authority. |
 | `applyBinaryStylesheet:record.key` | `score-core` | 2 | `score-barlines` | `opaque-preserved` | Validated binary record key/type/payload triples remain unchanged unless an owned public field is edited or cleared. |
 | `gpifAuditNoteProperty:property.Name` | `note-and-beat-semantics` | 28 | `gpif-property-dispatch` | `unknown-syntax` | The audit classifies each named note property before import. |
-| `gpifNoteToNote:p.Name` | `note-and-beat-semantics` | 21 | `gpif-property-dispatch` | `delegated-to-audit` | The importer maps represented note properties after the audit classifies all names. |
+| `gpifNoteToNote:p.Name` | `note-and-beat-semantics` | 23 | `gpif-property-dispatch` | `delegated-to-audit` | The importer maps represented note properties after the audit classifies all names. |
 | `applyScoreDisplayRecord:record.key` | `score-core` | 3 | `score-display` | `opaque-preserved` | Recognized enum payloads are checked before narrowing; other validated records are retained by the shared codec. |
 | `gpifReadPartialCapo:property.Name` | `staff-ownership` | 2 | `partial-capo-native` | `delegated-to-audit` | The paired native payload retains a checked relative offset and reversed high-first selection. |
 | `gpifReadPartialCapoWithContext:property.Name` | `staff-ownership` | 1 | `partial-capo-native` | `delegated-to-audit` | The reader reports native inactive all-zero placeholder masks whose length differs from the current tuning. |
@@ -465,7 +468,7 @@ Each represented feature has a public-API test and pinned independent-consumer e
 | `brush-preservation` | `brush` | `TestConformanceBrush` | `TestAlphaTabPreservesBrush` | yes | Binary stroke codes and GPIF Brush or Arpeggio spellings retain exact authored timing, source absence, occurrence isolation, and deterministic compatibility edits through GP8 output and pinned-consumer loading. |
 | `beat-lyrics-preservation` | `beat-lyrics` | `TestConformanceBeatLyrics` | `TestAlphaTabPreservesBeatLyrics` | yes | Ordered beat-scoped lyric lines, including empty and Unicode values, survive as independently editable occurrences with exact absent-versus-empty GPIF representation and remain distinct from FreeText and score or track lyrics. |
 | `beaming-preservation` | `beaming` | `TestConformanceBeaming` | `TestAlphaTabPreservesBeaming` | yes | Authored master-bar groups, beam connection modes, inverted stems, and explicit up/down directions survive binary or GPIF import, public edits, exact GP8 wire output, and pinned-consumer loading. |
-| `sustain-pedal-preservation` | `sustain-pedal` | `TestConformanceSustainPedals` | `TestAlphaTabPreservesSustainPedals` | no | Ordered staff-0 down and release markers survive import, public editing, and GP8 export while empty continuing bars receive one derived hold marker that is skipped on the wire. Validation rejects a Down in a bar entered with the pedal down because consumers reinterpret it as Hold from bar-entry state. |
+| `sustain-pedal-preservation` | `sustain-pedal` | `TestConformanceSustainPedals` | `TestAlphaTabPreservesSustainPedals` | no | Ordered staff-0 down and release markers survive import, public editing, and GP8 export while empty continuing bars receive one derived hold marker that is skipped on the wire. Validation tracks pedal state after each marker, including a new press after release in the same bar. |
 | `unclassified-public-enum-member` | `note-and-beat-semantics` | `TestSemanticMatrixInventory` | none | yes | A new public enum member must have focused behavioral evidence. |
 | `whammy-owner-context` | `note-and-beat-semantics` | `TestParseBinaryWhammyPreservesDipsAndHolds` | none | yes | Beat whammy dips and holds must not pass through note-bend canonicalization or discard negative controls. |
 | `whammy-corpus-projection` | `note-and-beat-semantics` | `TestWhammyProjectionAdaptersExposeBeatCurves` | `TestAlphaTabWhammyCorpusConformance` | yes | Both corpus adapters must expose whammy curves so semantic comparison can detect regressions. |
@@ -481,10 +484,10 @@ Each represented feature has a public-API test and pinned independent-consumer e
 | `isolated-midi-controller-report` | `score-core` | `TestConformancePlaybackRouting` | none | yes | Each grouped MIDI-effect loss condition is exercised with only one controller set. |
 | `isolated-harmonic-member-report` | `harmonics` | `TestConformanceHarmonicVariants` | none | yes | Pitch and octave each trigger the shared harmonic omission report in isolation. |
 | `isolated-chord-legacy-report` | `note-and-beat-semantics` | `TestConformanceChordDefinitions` | none | yes | Every legacy chord field triggers the shared omission report in isolation. |
-| `section-track-names` | `score-core` | `TestConformanceSectionTrackNames` | `TestAlphaTabSectionTrackNames` | yes | Distinct authored values, empty and absent records, post-parse authority, exact XML and final consumer results, with scoped empty-name and boundary-whitespace reports. |
+| `section-track-names` | `score-core` | `TestConformanceSectionTrackNames` | `TestAlphaTabSectionTrackNames` | yes | Distinct authored values, empty and absent records, post-parse authority, exact XML and final consumer results, including preserved boundary whitespace and scoped empty-name reports. |
 | `bend-control-roles` | `note-and-beat-semantics` | `TestConformanceBendControlRoles` | `TestAlphaTabBendControlRoles` | no | Named roles retain exact offsets; pinned consumer retains the same standard-gesture controls from source and output. |
 | `grace-bend-omission` | `note-and-beat-semantics` | `TestConformanceGraceBendPolicy` | `TestAlphaTabGraceBendPolicy` | no | Real binary transition2 survives Parse; strict export requires the exact reported omission and never invents a bend curve. The independent consumer limitation is explicit. |
-| `duration-percent-target-loss` | `note-and-beat-semantics` | `TestConformanceNoteDurationPercentLoss` | `TestAlphaTabNoteDurationPercentLoss` | no | Exact authored0.5/0.75 omit with selective strict refusal; consumer1 leaves rhythm, ties and let-ring intact. |
+| `duration-percent-target-loss` | `note-and-beat-semantics` | `TestConformanceNoteDurationPercentLoss` | `TestAlphaTabNoteDurationPercentLoss` | no | Positive Duration ratios preserve beat rhythm and ties. Let ring retains full playback length. |
 | `trill-speed-target-limit-16` | `note-and-beat-semantics` | `TestConformanceTrillSixteenth` | `TestAlphaTabTrillSpeeds` | no | Authored trill duration16 retains target fret7 and unrelated rhythm/effects; pinned consumer speed is16 and the exact policy reflects this boundary. |
 | `trill-speed-target-limit-32` | `note-and-beat-semantics` | `TestConformanceTrillThirtySecond` | `TestAlphaTabTrillSpeeds` | no | Authored trill duration32 retains target fret7 and unrelated rhythm/effects; pinned consumer speed is16 and the exact policy reflects this boundary. |
 | `trill-speed-target-limit-64` | `note-and-beat-semantics` | `TestConformanceTrillSixtyFourth` | `TestAlphaTabTrillSpeeds` | no | Authored trill duration64 retains target fret7 and unrelated rhythm/effects; pinned consumer speed is16 and the exact policy reflects this boundary. |

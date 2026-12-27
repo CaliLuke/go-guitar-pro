@@ -27,54 +27,33 @@ func textContractSong(t *testing.T) *gp.Song {
 	for i := range song.Tracks {
 		song.Tracks[i].Settings = gp.TrackSettings{Notation: true, Tablature: true}
 	}
-	if r := gp.PreflightExport(song, gp.ExportFormatGP8, gp.ExportOptions{}); len(r.Entries) != 0 {
+	if r := gp.PreflightExport(song, gp.ExportFormatGP8, gp.ExportOptions{LossPolicy: gp.ExportLossPolicy{RequirePreservation: true}}); len(r.Entries) != 0 {
 		t.Fatal(r)
 	}
 	return song
 }
 
 func TestMetadataTextPublicContract(t *testing.T) {
-	for _, test := range []struct {
-		text string
-		loss bool
-	}{
-		{"line\nnext\t<&> 日本語", false}, {" \n\tboundary\t\n ", false}, {"A<&]]>B", false}, {"\n\tA<&]]>B\t\n", true}, {"carriage\rreturn", false}, {"\rboundary\r\n", true},
-	} {
-		t.Run(test.text, func(t *testing.T) {
+	for _, value := range []string{"line\nnext\t<&> 日本語", " \n\tboundary\t\n ", "A<&]]>B", "\n\tA<&]]>B\t\n", "carriage\rreturn", "\rboundary\r\n"} {
+		t.Run(value, func(t *testing.T) {
 			song := textContractSong(t)
-			song.Author = "author:" + test.text
-			song.Transcriber = "tabber:" + test.text
-			song.Instructions = test.text
+			song.Author = "author:" + value
+			song.Transcriber = "tabber:" + value
+			song.Instructions = value
 			before := *song
-			data, report, err := gp.ExportWithReport(song, gp.ExportFormatGP8, gp.ExportOptions{})
+			data, report, err := gp.ExportWithReport(song, gp.ExportFormatGP8, gp.ExportOptions{LossPolicy: gp.ExportLossPolicy{RequirePreservation: true}})
 			if err != nil {
 				t.Fatal(err)
 			}
-			wantCodes := []string(nil)
-			if test.loss {
-				wantCodes = []string{"gp8.normalize.metadata-text-consumer"}
-			}
-			if got := textReportCodes(report); !slices.Equal(got, wantCodes) {
-				t.Fatalf("codes=%v want%v", got, wantCodes)
+			if len(report.Entries) != 0 {
+				t.Fatalf("unexpected reports: %v", report)
 			}
 			parsed, err := gp.Parse(data)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if parsed.Author != song.Author || parsed.Transcriber != song.Transcriber || parsed.Instructions != test.text || !reflect.DeepEqual(*song, before) {
+			if parsed.Author != song.Author || parsed.Transcriber != song.Transcriber || parsed.Instructions != value || !reflect.DeepEqual(*song, before) {
 				t.Fatal("metadata changed or input mutated")
-			}
-			if test.loss {
-				for _, allowed := range [][]string{nil, {"unrelated"}, wantCodes} {
-					output, _, exportErr := gp.ExportWithReport(song, gp.ExportFormatGP8, gp.ExportOptions{LossPolicy: gp.ExportLossPolicy{RequirePreservation: true, AllowedCodes: allowed}})
-					if slices.Equal(allowed, wantCodes) {
-						if exportErr != nil || len(output) == 0 {
-							t.Fatal(exportErr)
-						}
-					} else if exportErr == nil || len(output) != 0 {
-						t.Fatal("strict policy accepted consumer loss")
-					}
-				}
 			}
 		})
 	}

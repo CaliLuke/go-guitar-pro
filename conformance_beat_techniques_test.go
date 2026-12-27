@@ -118,18 +118,8 @@ func TestAlphaTabBeatTechniques(t *testing.T) {
 	}
 	var target []beatTechniqueFact
 	readAlphaTabOracleFacts(t, "--beat-techniques", writeConformanceFixture(t, output), &target)
-	// GPIF export fills the three unused voices with one empty beat per bar.
-	expectedOriginal := []beatTechniqueFact{}
-	for i, fact := range original {
-		expectedOriginal = append(expectedOriginal, fact)
-		if i == len(original)-1 || original[i+1].Bar != fact.Bar {
-			for voice := 1; voice < 4; voice++ {
-				expectedOriginal = append(expectedOriginal, beatTechniqueFact{Track: fact.Track, Staff: fact.Staff, Bar: fact.Bar, Voice: voice, LeftHandTapped: []bool{}})
-			}
-		}
-	}
-	if !reflect.DeepEqual(expectedOriginal, target) {
-		t.Fatalf("original=%#v target=%#v", expectedOriginal, target)
+	if !reflect.DeepEqual(original, target) {
+		t.Fatalf("original=%#v target=%#v", original, target)
 	}
 	// These literal source properties exercise independent import and source order.
 	for _, properties := range []string{`<Property name="Slapped"><Enable/></Property><Property name="Popped"><Enable/></Property>`, `<Property name="Popped"><Enable/></Property><Property name="Slapped"><Enable/></Property>`} {

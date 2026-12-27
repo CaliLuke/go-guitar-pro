@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "source_revision": "022a45c8e42370f9e12e68949d11eada370da83d",
+  "source_revision": "9f1aa10460df1b326123d28a2222f7b20d081e61",
   "migration": {
-    "previous_constructs": 4365,
-    "retained_constructs": 4365,
-    "added_assignments": 2291,
-    "removed_constructs": 0,
+    "previous_constructs": 6656,
+    "retained_constructs": 6432,
+    "added_constructs": 654,
+    "removed_constructs": 224,
     "unexplained_removals": [],
-    "current_constructs": 6656,
-    "reviewed_gp_constructs": 1227,
-    "source_files": 119,
-    "reviewed_model_declarations": 312
+    "current_constructs": 7086,
+    "reviewed_gp_constructs": 1248,
+    "source_files": 127,
+    "reviewed_model_declarations": 315
   },
   "path_policies": [
     {
@@ -625,6 +625,34 @@
       "model_declaration": "RenderStylesheet.singleTrackTrackNamePolicy"
     },
     {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::assignment::BinaryStylesheet.apply:score.stylesheet.tuningDisplayMode::1",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "Global/TuningDisplayMode controls where the score displays tunings.",
+      "primary_capability": "stylesheet",
+      "secondary_capabilities": [],
+      "model_declaration": "RenderStylesheet.tuningDisplayMode"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::assignment::BinaryStylesheet.apply:score.stylesheet.tuningDisplayMode::2",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "Global/TuningDisplayMode controls where the score displays tunings.",
+      "primary_capability": "stylesheet",
+      "secondary_capabilities": [],
+      "model_declaration": "RenderStylesheet.tuningDisplayMode"
+    },
+    {
       "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::assignment::BinaryStylesheet.apply:score.stylesheet.useSystemSignSeparator::1",
       "source_scope": "guitar-pro-configuration",
       "formats": [
@@ -877,6 +905,20 @@
       "model_declaration": null
     },
     {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.apply:0::4",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "Global/TuningDisplayMode controls where the score displays tunings.",
+      "primary_capability": "stylesheet",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
       "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.apply:1::1",
       "source_scope": "guitar-pro-configuration",
       "formats": [
@@ -956,6 +998,20 @@
       ],
       "disposition": "authored",
       "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "stylesheet",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.apply:2::4",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "Global/TuningDisplayMode controls where the score displays tunings.",
       "primary_capability": "stylesheet",
       "secondary_capabilities": [],
       "model_declaration": null
@@ -1069,6 +1125,20 @@
       "disposition": "authored",
       "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
       "primary_capability": "chord-diagram",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.apply:Global/TuningDisplayMode::1",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "Global/TuningDisplayMode controls where the score displays tunings.",
+      "primary_capability": "stylesheet",
       "secondary_capabilities": [],
       "model_declaration": null
     },
@@ -1983,6 +2053,34 @@
       "model_declaration": null
     },
     {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.writeForScore:TuningDisplayMode.Score::1",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "excluded",
+      "reason": "This branch writes the binary stylesheet rather than importing it.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.writeForScore:TuningDisplayMode.Staff::1",
+      "source_scope": "guitar-pro-configuration",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "excluded",
+      "reason": "This branch writes the binary stylesheet rather than importing it.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
       "construct_id": "packages/alphatab/src/importer/BinaryStylesheet.ts::dispatch::BinaryStylesheet.writeTo:DataType.Boolean::1",
       "source_scope": "guitar-pro-configuration",
       "formats": [
@@ -2090,6 +2188,146 @@
       ],
       "disposition": "excluded",
       "reason": "This construct belongs to a configuration writer, not the importer path.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._fretToPercussionArticulation:note.fret::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "absolute-pitch",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.fret"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._fretToPercussionArticulation:note.percussionArticulation::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "percussion",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.percussionArticulation"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._readFret:note.fret::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "absolute-pitch",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.fret"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._readFret:note.fret::2",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "absolute-pitch",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.fret"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._readFret:note.isDead::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "Negative frets on pitched staves denote dead notes.",
+      "primary_capability": "dead-ghost",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.isDead"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._resetPlaceholderRhythm:beat.dots::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Empty voice placeholder handling resets synthetic rhythm and the reader cursor.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._resetPlaceholderRhythm:beat.duration::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Empty voice placeholder handling resets synthetic rhythm and the reader cursor.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._resetPlaceholderRhythm:beat.tupletDenominator::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Empty voice placeholder handling resets synthetic rhythm and the reader cursor.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._resetPlaceholderRhythm:beat.tupletNumerator::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Empty voice placeholder handling resets synthetic rhythm and the reader cursor.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer._skipEmptyVoice:this.data.position::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Empty voice placeholder handling resets synthetic rhythm and the reader cursor.",
       "primary_capability": null,
       "secondary_capabilities": [],
       "model_declaration": null
@@ -3427,20 +3665,6 @@
       "model_declaration": "Note.dynamics"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readGrace:graceNote.fret::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "absolute-pitch",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.fret"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readGrace:graceNote.isDead::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -4187,34 +4411,6 @@
       "model_declaration": "Note.dynamics"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.fret::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "absolute-pitch",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.fret"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.fret::2",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "absolute-pitch",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.fret"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.isDead::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -4273,20 +4469,6 @@
       "model_declaration": "Note.leftHandFinger"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.percussionArticulation::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "percussion",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.percussionArticulation"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.rightHandFinger::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -4302,20 +4484,6 @@
     },
     {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.string::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "absolute-pitch",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.string"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readNote:newNote.string::2",
       "source_scope": "guitar-pro-importer",
       "formats": [
         "gp3",
@@ -4417,77 +4585,7 @@
       "model_declaration": "Note.vibrato"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:info.balance::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "pan-automation",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.balance"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:info.primaryChannel::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.primaryChannel"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:info.program::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.program"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:info.secondaryChannel::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.secondaryChannel"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:info.volume::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "volume-automation",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.volume"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:this._playbackInfos::1",
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readPlaybackInfos:this._midiChannelInfo::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
         "gp3",
@@ -4495,7 +4593,7 @@
         "gp5"
       ],
       "disposition": "derived",
-      "reason": "This assignment maintains importer lookup or container state and does not populate an authored model declaration.",
+      "reason": "The parser allocates a channel table before reading MIDI records.",
       "primary_capability": null,
       "secondary_capabilities": [],
       "model_declaration": null
@@ -4600,6 +4698,34 @@
       ],
       "disposition": "derived",
       "reason": "This assignment maintains importer lookup or container state and does not populate an authored model declaration.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readScore:this._stringEncoding::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Importer settings choose the legacy text decoder.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readScore:this._stringEncoding::2",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "derived",
+      "reason": "Importer settings choose the legacy text decoder.",
       "primary_capability": null,
       "secondary_capabilities": [],
       "model_declaration": null
@@ -4943,62 +5069,6 @@
       "model_declaration": "Note.slideOutType"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:info.isMute::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.isMute"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:info.isSolo::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.isSolo"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:info.port::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.port"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:info.secondaryChannel::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp3",
-        "gp4",
-        "gp5"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.secondaryChannel"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:mainStaff.capo::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -5056,6 +5126,20 @@
     },
     {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:mainStaff.showTablature::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "notation-visibility",
+      "secondary_capabilities": [],
+      "model_declaration": "Staff.showTablature"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:mainStaff.showTablature::2",
       "source_scope": "guitar-pro-importer",
       "formats": [
         "gp3",
@@ -5179,6 +5263,118 @@
       "primary_capability": "tuning",
       "secondary_capabilities": [],
       "model_declaration": "RenderStylesheet.perTrackDisplayTuning"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.balance::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "pan-automation",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.balance"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.isMute::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "midi-routing",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.isMute"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.isSolo::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "midi-routing",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.isSolo"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.port::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "midi-routing",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.port"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.primaryChannel::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "midi-routing",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.primaryChannel"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.program::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "midi-routing",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.program"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.secondaryChannel::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "midi-routing",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.secondaryChannel"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTrack:trackPlaybackInfo.volume::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "volume-automation",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.volume"
     },
     {
       "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::assignment::Gp3To5Importer.readTremoloBarEffect:point.offset::1",
@@ -5307,6 +5503,76 @@
       "disposition": "derived",
       "reason": "This assignment maintains importer lookup or container state and does not populate an authored model declaration.",
       "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::dispatch::Gp3To5Importer._toFinger:0::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The legacy finger codes select a named finger.",
+      "primary_capability": "fingering",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::dispatch::Gp3To5Importer._toFinger:1::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The legacy finger codes select a named finger.",
+      "primary_capability": "fingering",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::dispatch::Gp3To5Importer._toFinger:2::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The legacy finger codes select a named finger.",
+      "primary_capability": "fingering",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::dispatch::Gp3To5Importer._toFinger:3::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The legacy finger codes select a named finger.",
+      "primary_capability": "fingering",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/Gp3To5Importer.ts::dispatch::Gp3To5Importer._toFinger:4::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp3",
+        "gp4",
+        "gp5"
+      ],
+      "disposition": "authored",
+      "reason": "The legacy finger codes select a named finger.",
+      "primary_capability": "fingering",
       "secondary_capabilities": [],
       "model_declaration": null
     },
@@ -6356,6 +6622,160 @@
       "model_declaration": null
     },
     {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._assignFingeringForGp6:staff.stringTuning.name::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "GP6 fingering synthesis supplies fallback tunings when strings are unavailable.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._assignFingeringForGp6:staff.stringTuning.tunings::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "GP6 fingering synthesis supplies fallback tunings when strings are unavailable.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._assignFingeringForGp6:staff.stringTuning.tunings::2",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "GP6 fingering synthesis supplies fallback tunings when strings are unavailable.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachBeatToVoice:beat.dots::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "duration",
+      "secondary_capabilities": [],
+      "model_declaration": "Beat.dots"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachBeatToVoice:beat.duration::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "duration",
+      "secondary_capabilities": [],
+      "model_declaration": "Beat.duration"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachBeatToVoice:beat.tupletDenominator::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "tuplets",
+      "secondary_capabilities": [],
+      "model_declaration": "Beat.tupletDenominator"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachBeatToVoice:beat.tupletNumerator::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "tuplets",
+      "secondary_capabilities": [],
+      "model_declaration": "Beat.tupletNumerator"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachNoteToBeat:beat.tap::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "tap-slap-pop",
+      "secondary_capabilities": [],
+      "model_declaration": "Beat.tap"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachNoteToBeat:note.fret::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "absolute-pitch",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.fret"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachNoteToBeat:note.percussionArticulation::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "percussion",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.percussionArticulation"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._attachNoteToBeat:note.percussionArticulation::2",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "percussion",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.percussionArticulation"
+    },
+    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:bar.barLineRight::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -6412,104 +6832,6 @@
       "model_declaration": "Bar.sustainPedals"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.dots::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "duration",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.dots"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.duration::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "duration",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.duration"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.duration::2",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "duration",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.duration"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.isEmpty::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "rests",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.isEmpty"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.tap::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "tap-slap-pop",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.tap"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.tupletDenominator::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "tuplets",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.tupletDenominator"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:beat.tupletNumerator::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "tuplets",
-      "secondary_capabilities": [],
-      "model_declaration": "Beat.tupletNumerator"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:lastMasterBar.isDoubleBar::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -6524,48 +6846,6 @@
       "model_declaration": "MasterBar.isDoubleBar"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:note.fret::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "absolute-pitch",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.fret"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:note.percussionArticulation::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "percussion",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.percussionArticulation"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:note.string::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "absolute-pitch",
-      "secondary_capabilities": [],
-      "model_declaration": "Note.string"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._buildModel:track.percussionArticulations::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -6578,6 +6858,20 @@
       "primary_capability": "percussion",
       "secondary_capabilities": [],
       "model_declaration": "Track.percussionArticulations"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._fitPercussionStrings:note.string::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "absolute-pitch",
+      "secondary_capabilities": [],
+      "model_declaration": "Note.string"
     },
     {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseArticulation:articulation.elementType::1",
@@ -8492,34 +8786,6 @@
       "model_declaration": "Beat.invertBeamDirection"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseChannelStripParameters:track.playbackInfo.balance::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "pan-automation",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.balance"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseChannelStripParameters:track.playbackInfo.volume::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "volume-automation",
-      "secondary_capabilities": [],
-      "model_declaration": "PlaybackInformation.volume"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseConcertPitch:note.accidentalMode::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -8712,6 +8978,34 @@
       "primary_capability": "chord-diagram",
       "secondary_capabilities": [],
       "model_declaration": "Chord.strings"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseDom:this.isGp6::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "The source format selects GP6 compatibility behavior.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseDom:this.isGp6::2",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "The source format selects GP6 compatibility behavior.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
     },
     {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseDom:this.score::1",
@@ -10086,6 +10380,34 @@
       "model_declaration": "Staff.displayTranspositionPitch"
     },
     {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseRSE:track.playbackInfo.balance::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "pan-automation",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.balance"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseRSE:track.playbackInfo.volume::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "volume-automation",
+      "secondary_capabilities": [],
+      "model_declaration": "PlaybackInformation.volume"
+    },
+    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseRhythm:rhythm.dots::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -10604,20 +10926,6 @@
       "model_declaration": "Staff.capo"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseStaffProperty:staff.showTablature::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "notation-visibility",
-      "secondary_capabilities": [],
-      "model_declaration": "Staff.showTablature"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseStaffProperty:staff.stringTuning.name::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -10644,20 +10952,6 @@
       "primary_capability": "tuning",
       "secondary_capabilities": [],
       "model_declaration": "Tuning.tunings"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseTrack:staff.showStandardNotation::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "notation-visibility",
-      "secondary_capabilities": [],
-      "model_declaration": "Staff.showStandardNotation"
     },
     {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseTrack:this._articulationByName::1",
@@ -10800,34 +11094,6 @@
       "model_declaration": "Staff.capo"
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseTrackProperty:staff.showStandardNotation::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "notation-visibility",
-      "secondary_capabilities": [],
-      "model_declaration": "Staff.showStandardNotation"
-    },
-    {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseTrackProperty:staff.showTablature::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "notation-visibility",
-      "secondary_capabilities": [],
-      "model_declaration": "Staff.showTablature"
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser._parseTrackProperty:staff.stringTuning.tunings::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -10854,6 +11120,20 @@
       "primary_capability": "transposition",
       "secondary_capabilities": [],
       "model_declaration": "Staff.displayTranspositionPitch"
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser.parseXml:staff.showTablature::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
+      "primary_capability": "notation-visibility",
+      "secondary_capabilities": [],
+      "model_declaration": "Staff.showTablature"
     },
     {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::assignment::GpifParser.parseXml:this._automationsPerTrackIdAndBarIndex::1",
@@ -13320,20 +13600,6 @@
       "model_declaration": null
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::dispatch::GpifParser._parseChannelStrip:Parameters::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "rse",
-      "secondary_capabilities": [],
-      "model_declaration": null
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::dispatch::GpifParser._parseConcertPitch:#::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -13974,6 +14240,34 @@
       "disposition": "authored",
       "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
       "primary_capability": "ownership",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::dispatch::GpifParser._parseDom:Encoding::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "The source format selects GP6 compatibility behavior.",
+      "primary_capability": null,
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::dispatch::GpifParser._parseDom:GPVersion::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "derived",
+      "reason": "The source format selects GP6 compatibility behavior.",
+      "primary_capability": null,
       "secondary_capabilities": [],
       "model_declaration": null
     },
@@ -15672,20 +15966,6 @@
       "model_declaration": null
     },
     {
-      "construct_id": "packages/alphatab/src/importer/GpifParser.ts::dispatch::GpifParser._parseRSE:ChannelStrip::1",
-      "source_scope": "guitar-pro-importer",
-      "formats": [
-        "gp6",
-        "gp7",
-        "gp8"
-      ],
-      "disposition": "authored",
-      "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
-      "primary_capability": "midi-routing",
-      "secondary_capabilities": [],
-      "model_declaration": null
-    },
-    {
       "construct_id": "packages/alphatab/src/importer/GpifParser.ts::dispatch::GpifParser._parseRhythm:128th::1",
       "source_scope": "guitar-pro-importer",
       "formats": [
@@ -17192,6 +17472,18 @@
       "disposition": "authored",
       "reason": "The containing Guitar Pro importer or configuration reader can reach this authored syntax or model assignment.",
       "primary_capability": "container",
+      "secondary_capabilities": [],
+      "model_declaration": null
+    },
+    {
+      "construct_id": "packages/alphatab/src/importer/GpxImporter.ts::assignment::GpxImporter.readScore:gpifParser.isGp6::1",
+      "source_scope": "guitar-pro-importer",
+      "formats": [
+        "gp6"
+      ],
+      "disposition": "derived",
+      "reason": "The source format selects GP6 compatibility behavior.",
+      "primary_capability": null,
       "secondary_capabilities": [],
       "model_declaration": null
     },
@@ -20857,6 +21149,18 @@
       "secondary_capabilities": []
     },
     {
+      "declaration": "RenderStylesheet.tuningDisplayMode",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The binary stylesheet selects score or staff tuning display.",
+      "primary_capability": "stylesheet",
+      "secondary_capabilities": []
+    },
+    {
       "declaration": "RenderStylesheet.useSystemSignSeparator",
       "formats": [
         "gp6",
@@ -21742,6 +22046,30 @@
       "disposition": "authored",
       "reason": "A reviewed Guitar Pro importer assignment or enum reference reaches this model declaration.",
       "primary_capability": "tuning",
+      "secondary_capabilities": []
+    },
+    {
+      "declaration": "TuningDisplayMode.Score",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The binary stylesheet selects score or staff tuning display.",
+      "primary_capability": "stylesheet",
+      "secondary_capabilities": []
+    },
+    {
+      "declaration": "TuningDisplayMode.Staff",
+      "formats": [
+        "gp6",
+        "gp7",
+        "gp8"
+      ],
+      "disposition": "authored",
+      "reason": "The binary stylesheet selects score or staff tuning display.",
+      "primary_capability": "stylesheet",
       "secondary_capabilities": []
     },
     {

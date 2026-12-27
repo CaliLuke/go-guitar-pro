@@ -16,6 +16,12 @@ func TestConformancePlaybackRouting(t *testing.T) {
 
 func runConformancePlaybackRouting(run *conformanceRun) {
 	t := run.t
+	for _, path := range []string{"testdata/gp4/colors.gp4", "testdata/gp5/colors.gp5"} {
+		legacy := parseTestFixture(t, path)
+		for index, primary := range []uint8{0, 2, 4, 6} {
+			run.Preserved("MidiChannel.Channel", legacy.Channels[legacy.Tracks[index].ChannelIndex].Channel, primary)
+		}
+	}
 	song := semanticValidPitchedGP8Song(t)
 	track := &song.Tracks[0]
 	track.Settings.Notation = true
@@ -224,5 +230,26 @@ func assertPlaybackRSEFields(run *conformanceRun, master RseMasterEffect, track 
 		probe.Tracks[0].Rse.AutoAccentuation = value
 		probeReport := PreflightExport(probe, ExportFormatGP8, ExportOptions{})
 		run.Enum([]string{"Accentuation.AccentuationNone", "Accentuation.AccentuationVerySoft", "Accentuation.AccentuationSoft", "Accentuation.AccentuationMedium", "Accentuation.AccentuationStrong", "Accentuation.AccentuationVeryStrong"}[index], hasExportCode(probeReport, "gp8.omit.track-rse"), value != AccentuationNone)
+	}
+}
+
+func TestAlphaTabLegacyChannelBindings(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp4/colors.gp4", "testdata/gp5/colors.gp5", "testdata/gp5/Demo v5.gp5"} {
+		t.Run(path, func(t *testing.T) {
+			var source, target []struct{ PrimaryChannel, SecondaryChannel int }
+			readAlphaTabOracleFacts(t, "--legacy-instrument", path, &source)
+			song := parseTestFixture(t, path)
+			readAlphaTabOracleFacts(t, "--legacy-instrument", writeConformanceFixture(t, mustStringNumberExport(t, song)), &target)
+			if len(source) != len(song.Tracks) || !slices.Equal(source, target) {
+				t.Fatalf("routing changed: %v -> %v", source, target)
+			}
+			for i, tr := range song.Tracks {
+				ch := song.Channels[tr.ChannelIndex]
+				if int(ch.Channel) != source[i].PrimaryChannel || int(ch.EffectChannel) != source[i].SecondaryChannel {
+					t.Fatalf("track %d channel pair differs from source: %v", i, source[i])
+				}
+			}
+		})
 	}
 }

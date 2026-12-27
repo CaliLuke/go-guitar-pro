@@ -229,7 +229,7 @@ export class MusicXmlImporter {
         inventory = manage.read_json(manage.ROOT / "conformance/upstream-inventory.json")
         migration = inventory["modelSymbolMigration"]
         self.assertEqual((migration["previous"], migration["current"], migration["renamed"]),
-                         (384, 384, 28))
+                         (384, 407, 28))
         self.assertEqual(migration["unexplainedRemovals"], [])
 
     def test_reviewed_decoder_and_stylesheet_owners_are_semantic(self):
@@ -279,18 +279,18 @@ export class MusicXmlImporter {
         pin = manage.read_json(manage.ROOT / "conformance/oracle.json")["sourceRevision"]
         cases = {
             "common-time": (["MasterBar.timeSignatureCommon"], [
-                "importer/MusicXmlImporter.ts#L1960", "importer/CapellaParser.ts#L486",
-                "importer/alphaTex/AlphaTex1LanguageHandler.ts#L641",
-                "importer/GpifParser.ts#L1359", "exporter/GpifWriter.ts#L1614"]),
+                "importer/MusicXmlImporter.ts#L2097", "importer/CapellaParser.ts#L486",
+                "importer/alphaTex/AlphaTex1LanguageHandler.ts#L674",
+                "importer/GpifParser.ts#L1372", "exporter/GpifWriter.ts#L1615"]),
             "display-duration-override": (["Beat.overrideDisplayDuration"], [
-                "importer/MusicXmlImporter.ts#L2511", "importer/MusicXmlImporter.ts#L3155",
-                "importer/MusicXmlImporter.ts#L3271"]),
+                "importer/MusicXmlImporter.ts#L3016", "importer/MusicXmlImporter.ts#L3535",
+                "importer/MusicXmlImporter.ts#L3651"]),
             "note-display": (["Note.isVisible", "Note.style", "NoteStyle.noteHead",
                               "NoteStyle.noteHeadCenterOnStem"], [
-                "importer/MusicXmlImporter.ts#L2783", "importer/MusicXmlImporter.ts#L2838",
-                "importer/MusicXmlImporter.ts#L3931",
-                "importer/alphaTex/AlphaTex1LanguageHandler.ts#L2322",
-                "model/Note.ts#L885", "importer/GpifParser.ts#L795"]),
+                "importer/MusicXmlImporter.ts#L2675", "importer/MusicXmlImporter.ts#L3216",
+                "importer/MusicXmlImporter.ts#L4403",
+                "importer/alphaTex/AlphaTex1LanguageHandler.ts#L2573",
+                "model/Note.ts#L850", "importer/GpifParser.ts#L818"]),
         }
         con = self.database()
         for item in catalog["capabilities"]:
@@ -312,7 +312,7 @@ export class MusicXmlImporter {
                     self.assertEqual(symbols[name]["disposition"], "out-of-scope")
                     self.assertIn("GP3-GP8", symbols[name]["reason"])
                     self.assertIn(pin, symbols[name]["reason"])
-        self.assertEqual(len(inventory["modelSymbols"]), 384)
+        self.assertEqual(len(inventory["modelSymbols"]), 407)
         for name in ("meter", "duration", "tuplets", "percussion"):
             self.assertEqual(capabilities[name]["scope"], "guitar-pro")
         self.assertEqual(catalog["website_mapping"]["Time Signatures"], ["meter"])
@@ -427,12 +427,12 @@ export class MusicXmlImporter {
             ],
             "model_reviews": [],
             "migration": {
-                "previous_constructs": 2, "retained_constructs": 2, "added_assignments": 2,
+                "previous_constructs": 2, "retained_constructs": 2, "added_constructs": 2,
                 "current_constructs": 4, "removed_constructs": 0, "unexplained_removals": [],
                 "source_files": 1, "reviewed_gp_constructs": 2, "reviewed_model_declarations": 0,
             },
         }
-        manage.validate_upstream_ownership(ownership, sources, constructs, {"brush"}, baseline_constructs=2)
+        manage.validate_upstream_ownership(ownership, sources, constructs, {"brush"}, baseline_constructs=2, expected_removals=0)
 
 
 if __name__ == "__main__":

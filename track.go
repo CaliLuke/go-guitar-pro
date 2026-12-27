@@ -95,6 +95,7 @@ type Track struct {
 	PercussionTrack           bool
 	Visible                   bool
 	Solo                      bool
+	volumeOpening, panOpening mixOpening
 	notationCompatibility     [2]bool
 	notationCompatibilitySet  bool
 	capoFretCompatibility     int32
@@ -276,27 +277,9 @@ func (s *Song) readTrack(c *cursor, number int) error {
 	}
 	track.Name = name
 
-	stringCount, err := c.readInt()
-	if err != nil {
-		return err
+	if err = readBinaryTuning(c, &track); err != nil {
+		return fmt.Errorf("track %d tuning: %w", number+1, err)
 	}
-	track.Strings = nil
-	for i := int8(0); i < 7; i++ {
-		tuning, tuningErr := c.readInt()
-		if tuningErr != nil {
-			return tuningErr
-		}
-		if int8(stringCount) > i {
-			track.Strings = append(track.Strings, GuitarString{Number: i + 1, Value: int8(tuning)})
-		}
-	}
-
-	port, err := c.readInt()
-	if err != nil {
-		return err
-	}
-	track.Port = uint8(port)
-
 	if channelErr := s.readChannel(c, &track); channelErr != nil {
 		return channelErr
 	}
@@ -351,8 +334,9 @@ func (s *Song) readTrackV5(c *cursor, number int) error {
 		return err
 	}
 	track.PercussionTrack = (flags1 & 0x01) == 0x01
-	track.BanjoTrack = (flags1 & 0x02) == 0x02
-	track.Visible = (flags1 & 0x04) == 0x04
+	track.TwelveStringedGuitarTrack = flags1&0x02 != 0
+	track.BanjoTrack = flags1&0x04 != 0
+	track.Visible = flags1&0x08 != 0
 	track.Solo = (flags1 & 0x10) == 0x10
 	track.Mute = (flags1 & 0x20) == 0x20
 	track.UseRse = (flags1 & 0x40) == 0x40
@@ -364,27 +348,9 @@ func (s *Song) readTrackV5(c *cursor, number int) error {
 	}
 	track.Name = name
 
-	stringCount, err := c.readInt()
-	if err != nil {
-		return err
+	if err = readBinaryTuning(c, &track); err != nil {
+		return fmt.Errorf("track %d tuning: %w", number+1, err)
 	}
-	track.Strings = nil
-	for i := int8(0); i < 7; i++ {
-		tuning, tuningErr := c.readInt()
-		if tuningErr != nil {
-			return tuningErr
-		}
-		if int8(stringCount) > i {
-			track.Strings = append(track.Strings, GuitarString{Number: i + 1, Value: int8(tuning)})
-		}
-	}
-
-	port, err := c.readInt()
-	if err != nil {
-		return err
-	}
-	track.Port = uint8(port)
-
 	if channelErr := s.readChannel(c, &track); channelErr != nil {
 		return channelErr
 	}
@@ -454,4 +420,38 @@ func readTrackFretCount(c *cursor, number int) (uint8, error) {
 		return 0, fmt.Errorf("reading track %d fret count: value %d is outside public uint8 range 0..255", number, value)
 	}
 	return uint8(value), nil
+}
+
+func readBinaryTuning(c *cursor, track *Track) error {
+	stringCount, err := c.readInt()
+	if err != nil {
+		return err
+	}
+	if stringCount < 0 || stringCount > 7 {
+		return fmt.Errorf("invalid string count %d", stringCount)
+	}
+	track.Strings = nil
+	for i := int8(0); i < 7; i++ {
+		tuning, tuningErr := c.readInt()
+		if tuningErr != nil {
+			return tuningErr
+		}
+		if stringCount > int32(i) {
+			if tuning < 0 || tuning > 127 {
+				return fmt.Errorf("string %d tuning %d outside MIDI range", i+1, tuning)
+			}
+			track.Strings = append(track.Strings, GuitarString{Number: i + 1, Value: int8(tuning)})
+		}
+	}
+
+	port, err := c.readInt()
+	if err != nil {
+		return err
+	}
+	if port < 0 || port > 255 {
+		return fmt.Errorf("port %d outside 0..255", port)
+	}
+	track.Port = uint8(port)
+
+	return nil
 }

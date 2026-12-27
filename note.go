@@ -2,14 +2,19 @@
 
 package goguitarpro
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // Note represents a note.
 type Note struct {
 	// Ornament is the authored note ornament. Direct edits control GP8 output.
-	Ornament        NoteOrnament
-	Effect          NoteEffect
+	Ornament NoteOrnament
+	Effect   NoteEffect
+	// DurationPercent scales playback independently of the beat. One is the full duration.
 	DurationPercent float32
+	sourceDuration  float64
 	// Value retains the source fret or MIDI value. For GPIF percussion,
 	// PercussionArticulation identifies the track-local definition separately.
 	Value int16
@@ -27,7 +32,7 @@ type Note struct {
 
 	// AccidentalMode is the authored spelling preference. GPIF TransposedPitch
 	// takes precedence over ConcertPitch. Default requests automatic spelling.
-	// GP8 resolves Default to concrete pitch records; reimport returns that mode.
+	// GP8 keeps in-key naturals automatic and spells altered pitches explicitly.
 	// Set Default after a pitch-context edit to request automatic respelling.
 	// This field does not rewrite Value or reinterpret SwapAccidentals.
 	// Imported spelling retains its source coordinates until the mode or numeric
@@ -35,10 +40,34 @@ type Note struct {
 	AccidentalMode NoteAccidentalMode
 	// TieOrigin marks this note as the start of a tie in formats that model
 	// tie direction explicitly, such as GPIF.
-	TieOrigin        bool
-	Kind             NoteType
-	velocityExplicit bool
-	accidentalSource *noteAccidentalSource
+	TieOrigin                  bool
+	Kind                       NoteType
+	velocityExplicit           bool
+	accidentalSource           *noteAccidentalSource
+	percussionPitchPlaceholder bool
+	percussionStaffPosition    drumPosition
+	unassignedPercussion       bool
+}
+
+// Preserve the original double for ratios such as 2/3 until the public
+// value is edited.
+func (note *Note) setPlaybackDuration(value float64) error {
+	if math.IsNaN(value) || value < 0 || value > math.MaxFloat32 || (value != 0 && float32(value) == 0) {
+		return fmt.Errorf("note duration percent %g is outside the non-negative float32 range", value)
+	}
+	note.DurationPercent = float32(value)
+	note.sourceDuration = 0
+	if float64(note.DurationPercent) != value {
+		note.sourceDuration = value
+	}
+	return nil
+}
+
+func (note *Note) playbackDuration() float64 {
+	if note.sourceDuration != 0 && float32(note.sourceDuration) == note.DurationPercent {
+		return note.sourceDuration
+	}
+	return float64(note.DurationPercent)
 }
 
 func defaultNote() Note {
@@ -50,7 +79,7 @@ func defaultNote() Note {
 	}
 }
 
-func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, duration *Duration, noteEffect NoteEffect) error {
+func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, noteEffect NoteEffect) error {
 	flags, err := c.readByte()
 	if err != nil {
 		return err
@@ -58,35 +87,54 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, duration *Durati
 	for i := 0; i < len(s.Tracks[trackIndex].Strings); i++ {
 		str := s.Tracks[trackIndex].Strings[i]
 		if (flags & (1 << (7 - str.Number))) > 0 {
+			noteFlags, readErr := c.readByte()
+			if readErr != nil {
+				return readErr
+			}
 			note := defaultNote()
-			note.Effect = noteEffect // Clone the shared note effect
+			note.Effect = noteEffect
+			note.Effect.Harmonic = cloneSemanticPointer(noteEffect.Harmonic)
 			if versionLessThan(s.Version.Number, [3]byte{5, 0, 0}) {
-				if err := s.readNote(c, &note, str, trackIndex); err != nil {
+				if err := s.readNote(c, &note, str, trackIndex, noteFlags); err != nil {
 					return err
 				}
 			} else {
-				if err := s.readNoteV5(c, &note, str, trackIndex); err != nil {
+				if err := s.readNoteV5(c, &note, str, trackIndex, noteFlags); err != nil {
 					return err
 				}
+			}
+			if note.velocityExplicit {
+				beat.Dynamics = note.Velocity
+			}
+			// A GP3–5 string slot may carry effects without a type or fret.
+			// Keep its grace at the same time without adding a spurious note.
+			if noteFlags&0x20 == 0 {
+				for _, grace := range note.Effect.Graces {
+					graceBeat := defaultBeat()
+					graceBeat.isGrace, graceBeat.graceOnBeat = true, grace.IsOnBeat
+					graceBeat.Duration.Value = uint16(grace.Duration)
+					graceBeat.Dynamics = grace.Velocity
+					graceBeat.Notes = []Note{grace.pitchedNote(note.String)}
+					voice.Beats = append(voice.Beats, graceBeat)
+				}
+				continue
 			}
 			if note.Effect.Harmonic != nil && note.Effect.Harmonic.FretFloat == nil {
 				setLegacyHarmonicFret(note.Effect.Harmonic, int(note.Value))
 			}
-			beat.Notes = append(beat.Notes, note)
-			if note.velocityExplicit {
-				beat.Dynamics = note.Velocity
+			if beat.Status != BeatStatusEmpty && note.Kind != NoteTypeRest {
+				if c.frets == nil {
+					c.frets = make(map[[3]int]tiePitch)
+				}
+				c.frets[[3]int{trackIndex, c.voice, int(note.String)}] = tiePitch{note.Value, len(s.Tracks[trackIndex].Measures)}
 			}
+			beat.Notes = append(beat.Notes, note)
 		}
-		beat.Duration = *duration
 	}
 	return nil
 }
 
-func (s *Song) readNote(c *cursor, note *Note, guitarString GuitarString, trackIndex int) error {
-	flags, err := c.readByte()
-	if err != nil {
-		return err
-	}
+func (s *Song) readNote(c *cursor, note *Note, guitarString GuitarString, trackIndex int, flags byte) error {
 	note.String = guitarString.Number
 	note.Effect.GhostNote = (flags & 0x04) == 0x04
 	note.Effect.HeavyAccentuatedNote = (flags & 0x02) == 0x02
@@ -128,13 +176,7 @@ func (s *Song) readNote(c *cursor, note *Note, guitarString GuitarString, trackI
 		if fretErr != nil {
 			return fretErr
 		}
-		var value int16
-		if note.Kind == NoteTypeTie {
-			value = s.getTiedNoteValue(guitarString.Number, trackIndex)
-		} else {
-			value = int16(fret)
-		}
-		note.Value = clampI16(value, 0, 99)
+		note.Value = s.binaryFret(c, trackIndex, note, fret)
 	}
 	if (flags & 0x80) == 0x80 {
 		lf, err := c.readSignedByte()
@@ -164,11 +206,7 @@ func (s *Song) readNote(c *cursor, note *Note, guitarString GuitarString, trackI
 	return nil
 }
 
-func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trackIndex int) error {
-	flags, err := c.readByte()
-	if err != nil {
-		return err
-	}
+func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trackIndex int, flags byte) error {
 	note.String = guitarString.Number
 	note.Effect.HeavyAccentuatedNote = (flags & 0x02) == 0x02
 	note.Effect.GhostNote = (flags & 0x04) == 0x04
@@ -200,13 +238,7 @@ func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trac
 		if fretErr != nil {
 			return fretErr
 		}
-		var value int16
-		if note.Kind == NoteTypeTie {
-			value = s.getTiedNoteValue(guitarString.Number, trackIndex)
-		} else {
-			value = int16(fret)
-		}
-		note.Value = clampI16(value, 0, 99)
+		note.Value = s.binaryFret(c, trackIndex, note, fret)
 	}
 	if (flags & 0x80) == 0x80 {
 		lf, leftFingerErr := c.readSignedByte()
@@ -227,7 +259,9 @@ func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trac
 		if durationPercentErr != nil {
 			return durationPercentErr
 		}
-		note.DurationPercent = float32(dp)
+		if err := note.setPlaybackDuration(dp); err != nil {
+			return err
+		}
 	}
 	// Second set of flags
 	flags2, err := c.readByte()
@@ -241,7 +275,7 @@ func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trac
 			return effectErr
 		}
 	}
-	if s.Tracks[trackIndex].PercussionTrack {
+	if flags&0x20 != 0 && s.Tracks[trackIndex].PercussionTrack {
 		for index := range note.Effect.Graces {
 			note.Effect.Graces[index].Fret = int8(note.Value)
 		}
@@ -404,7 +438,7 @@ func (s *Song) readHarmonic(c *cursor, note *Note) (HarmonicEffect, error) {
 		setLegacyHarmonicFret(&he, 7)
 		if s.currentTrack != nil {
 			rv := s.realNoteValue(note, *s.currentTrack)
-			pitch := pitchClassFrom(rv, nil, nil)
+			pitch := pitchClassFrom(int8(rv%12), nil, nil)
 			he.Pitch = &pitch
 		}
 		oct := OctaveQuindicesima
@@ -414,7 +448,7 @@ func (s *Song) readHarmonic(c *cursor, note *Note) (HarmonicEffect, error) {
 		setLegacyHarmonicFret(&he, 12)
 		if s.currentTrack != nil {
 			rv := s.realNoteValue(note, *s.currentTrack)
-			pitch := pitchClassFrom(rv, nil, nil)
+			pitch := pitchClassFrom(int8(rv%12), nil, nil)
 			he.Pitch = &pitch
 		}
 		oct := OctaveOttava
@@ -425,40 +459,34 @@ func (s *Song) readHarmonic(c *cursor, note *Note) (HarmonicEffect, error) {
 	return he, nil
 }
 
-func (s *Song) realNoteValue(note *Note, trackIndex int) int8 {
-	if note.String > 0 && trackIndex < len(s.Tracks) {
+func (s *Song) realNoteValue(note *Note, trackIndex int) int {
+	if note.String > 0 && trackIndex >= 0 && trackIndex < len(s.Tracks) {
 		idx := int(note.String) - 1
 		if idx < len(s.Tracks[trackIndex].Strings) {
-			return int8(note.Value) + s.Tracks[trackIndex].Strings[idx].Value
+			return int(note.Value) + int(s.Tracks[trackIndex].Strings[idx].Value)
 		}
 	}
-	return int8(note.Value)
+	return int(note.Value)
 }
 
-func (s *Song) getTiedNoteValue(stringIndex int8, trackIndex int) int16 {
-	for m := len(s.Tracks[trackIndex].Measures) - 1; m >= 0; m-- {
-		for v := len(s.Tracks[trackIndex].Measures[m].Voices) - 1; v >= 0; v-- {
-			for b := 0; b < len(s.Tracks[trackIndex].Measures[m].Voices[v].Beats); b++ {
-				beat := &s.Tracks[trackIndex].Measures[m].Voices[v].Beats[b]
-				if beat.Status != BeatStatusEmpty {
-					for n := 0; n < len(beat.Notes); n++ {
-						if beat.Notes[n].String == stringIndex {
-							return beat.Notes[n].Value
-						}
-					}
-				}
-			}
+const tieLookbackBars = 3
+
+type tiePitch struct {
+	value   int16
+	measure int
+}
+
+// The pinned reader looks back up to three bars. Retain the recorded
+// destination fret for an excerpt or a tie beyond that window.
+func (s *Song) binaryFret(c *cursor, trackIndex int, note *Note, fret int8) int16 {
+	if note.Kind == NoteTypeTie {
+		if prev, ok := c.frets[[3]int{trackIndex, c.voice, int(note.String)}]; ok && len(s.Tracks[trackIndex].Measures)-prev.measure <= tieLookbackBars {
+			return prev.value
 		}
 	}
-	return -1
-}
-
-func clampI16(v, lo, hi int16) int16 {
-	if v < lo {
-		return lo
+	// Muted notes can use -1 for an unspecified fret.
+	if note.Kind == NoteTypeDead && fret == -1 {
+		return 0
 	}
-	if v > hi {
-		return hi
-	}
-	return v
+	return int16(fret)
 }

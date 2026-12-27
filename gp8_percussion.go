@@ -120,7 +120,7 @@ func gp8PercussionElements(track *Track, options GP8ExportOptions) []gpifElement
 				for beatIndex := range staff.Measures[measureIndex].Voices[voiceIndex].Beats {
 					for noteIndex := range staff.Measures[measureIndex].Voices[voiceIndex].Beats[beatIndex].Notes {
 						note := &staff.Measures[measureIndex].Voices[voiceIndex].Beats[beatIndex].Notes[noteIndex]
-						if _, ok := gp8PercussionArticulationIndex(track, note); !ok {
+						if _, ok := gp8PercussionArticulationIndex(track, note); !ok && !note.isUnassignedDrum() {
 							addFallback(note.Value)
 						}
 						for graceIndex := range note.Effect.Graces {
@@ -437,8 +437,26 @@ func gp8DrumElement(value int16, options GP8ExportOptions) gpifElement {
 		setNative("Snare", "snare", "Master-Snare", "Snare (rim shot)", 3, "noteheadDiamondWhite noteheadDiamondWhite noteheadDiamondWhite", "stick.hit.rimshot", 38)
 	case 93:
 		setNative("Ride", "ride", "Master-Ride", "Ride (edge)", 0, x, "stick.hit.edge", 51)
-		articulation.TechniquePlacement = "above"
-		articulation.TechniqueSymbol = "pictEdgeOfCymbal"
+		articulation.TechniquePlacement, articulation.TechniqueSymbol = "above", "pictEdgeOfCymbal"
+	case 95:
+		setNative("Splash", "splash", "Master-Splash", "Splash (choke)", -2, x, "stick.hit.choke", 55)
+		articulation.TechniqueSymbol = "articStaccatoAbove"
+	case 96:
+		setNative("China", "china", "Master-China", "China (choke)", -3, "noteheadHeavyXHat noteheadHeavyXHat noteheadHeavyXHat", "stick.hit.choke", 52)
+	case 97, 98:
+		heavy := "noteheadHeavyX noteheadHeavyX noteheadHeavyX"
+		if value == 97 {
+			setNative("Crash High", "crash", "Master-Crash02", "Crash high (choke)", -2, heavy, "stick.hit.choke", 49)
+		} else {
+			setNative("Crash Medium", "crash", "Master-Crash01", "Crash medium (choke)", -1, heavy, "stick.hit.choke", 57)
+		}
+		articulation.TechniqueSymbol = "articStaccatoAbove"
+	case 100:
+		setNative("Cowbell Low", "cowbell", "CowbellBig-Percu", "Cowbell low (tip)", 1, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
+	case 103:
+		setNative("Cowbell High", "cowbell", "CowbellSmall-Percu", "Cowbell high (tip)", -1, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
+	case 127:
+		setNative("Ride Cymbal 2", "ride", "Ride-Percu", "Ride (bell)", 2, "noteheadDiamondWhite noteheadDiamondWhite noteheadDiamondWhite", "stick.hit.bell", 59)
 	case 92:
 		element.Name = "Charley"
 		element.Type = "hiHat"

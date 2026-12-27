@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as alphaTab from '@coderline/alphatab';
 import {
   exactBeatStarts,
@@ -13,11 +14,10 @@ import {
   normalizeGrace,
   normalizeHairpin,
   normalizeHarmonicKind,
-  normalizeLegacyDurationPercent,
   normalizeNoteKind,
   normalizeNotePitch,
   normalizeOttavia,
-	  normalizeSimileMark,
+  normalizeSimileMark,
   normalizeSlideIn,
   normalizeSlideOut,
   normalizeTuning,
@@ -25,10 +25,9 @@ import {
   normalizeVibrato
 } from './oracle.mjs';
 
-assert.equal(normalizeLegacyDurationPercent(1), 1);
-assert.equal(normalizeLegacyDurationPercent(0), 0);
-assert.equal(normalizeLegacyDurationPercent(2.93747e-319), 0.75);
-assert.equal(normalizeLegacyDurationPercent(2.8363e-319), 0.5);
+const oracle = JSON.parse(fs.readFileSync(new URL('./oracle.json', import.meta.url), 'utf8'));
+assert.deepEqual({ ...new alphaTab.Settings().importer }, oracle.importerSettings,
+  'Review AlphaTab importer defaults before changing the pin');
 assert.deepEqual(exactBeatStarts([
   { duration: 4, dots: 0, tupletNumerator: 9, tupletDenominator: 8 },
   { duration: 4, dots: 0, tupletNumerator: 9, tupletDenominator: 8 },

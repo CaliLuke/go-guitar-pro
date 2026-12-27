@@ -64,6 +64,15 @@ The GPX reader also limits BCFZ decompression output to 256 MiB and caps the
 aggregate extracted file data at 256 MiB. Both limits apply to the container's
 uncompressed data.
 
+### Container and expansion limits
+
+GPIF input and GP8 preflight share a 16 MiB XML limit, a 4,096-staff limit
+and a 1,048,576 occurrence limit for expanded references and staff measures.
+GPIF input accepts a single XML root up to 128 levels deep. GPX containers
+and local backing assets are each limited to 256 MiB. Local asset paths must
+be relative ZIP paths and cannot shadow the score or configuration files.
+GP8 preflight rejects invalid XML characters before writing an archive.
+
 ## Ownership and compatibility
 
 The hierarchy is `Score -> Track -> Staff -> Measure -> Voice -> Beat -> Note`.
@@ -101,7 +110,9 @@ are authoritative. A changed parsed title overrides text and preserves the lette
 Conflicting simultaneous title and text edits receive `gp8.normalize.section-title`.
 For a programmatic marker, nonempty letter or text is authoritative. A title-only
 marker exports its title as text. GP3 through GP5 supply only this legacy caption.
-Reconciliation does not mutate the marker.
+Reconciliation does not mutate the marker. When a section letter or text
+contains one CDATA node on its own line, the reader ignores surrounding
+indentation and retains whitespace inside the node. Mixed content is unchanged.
 
 `Track.ShortName` is the independent authored abbreviation. Nil means the GPIF
 field was absent. A non-nil value preserves exact text, including an empty string.
@@ -115,10 +126,8 @@ and retains the authored empty text. Raw importer evidence does not establish fi
 consumer preservation. Section fields and nonempty short names preserve Unicode,
 XML-sensitive characters, CDATA terminators, and internal carriage returns.
 Carriage returns use decimal character references to prevent XML line-ending normalization.
-When a CDATA terminator or carriage return requires ordinary XML text, the pinned consumer trims boundary whitespace.
-The corresponding `gp8.omit.section-consumer-whitespace` or
-`gp8.omit.short-name-consumer-whitespace` report identifies that narrow loss.
-Strict preservation requires an explicit allowance for each applicable report.
+The GP8 writer encodes boundary spaces in escaped character data as decimal
+references. AlphaTab 1.9.0 decodes these after stripping formatting whitespace.
 
 `Track.Staves` preserves all staff data. `Track.Measures` and `Track.Strings`
 are compatibility views of the first staff. A non-nil compatibility slice is
@@ -240,6 +249,9 @@ combined with checked signed 32-bit arithmetic before they enter the model.
 
 GP8 export preserves the selected MIDI program, primary and effect channels,
 volume, balance, mute state, solo state, sound definitions, and sound changes.
+During import, melodic channel allocation skips channel 10 on every port.
+Once all 240 melodic slots are in use, additional bindings share a melodic
+slot. A repeated parse therefore keeps melodic tracks out of percussion.
 `Song.Channels` retains all authored legacy channel-table slots, including
 invalid sentinel program values. Program validation is reference-aware: an
 unused slot does not invalidate the score or block export, while every track
@@ -302,12 +314,18 @@ unknown engine state produces an unknown-syntax diagnostic.
 
 `InitialTempo` is the fractional authored value. `Tempo` is its legacy integer
 projection. When an opening automation identifies the stale value, an edit to
-either representation wins and produces a normalization report. GPIF tempo and
+either representation wins and produces a normalization report. This includes
+an exact edit that keeps the same rounded integer. Only an event at bar zero
+and position zero supplies the opening tempo. A later event leaves the
+opening default at 120 BPM. GP5 opening labels and old-format chord names
+exclude their embedded byte length. An overlong fixed-width string stops at
+the field boundary and excludes trailing NUL padding. GPIF tempo and
 sound automations preserve authored order, interpolation, text, and per-event
 visibility. `Hidden` uses an inverse flag so the zero value keeps the historical
 visible default for programmatic callers. `Song.TempoName` remains the
 compatibility authority for the opening tempo label; clear it to edit that label
-through `TempoAutomation.Text`. GP8 preserves the automation wire values. The
+through `TempoAutomation.Text`. Conflicting nonempty labels cause
+`gp8.normalize.tempo-label-authority`. GP8 preserves the automation wire values. The
 pinned consumer does not retain hidden visibility on the instrument automation
 it derives from a sound record, so export reports that specific omission.
 
@@ -328,6 +346,10 @@ control GP8 output. The writer retains track ownership, bar, position, value,
 linear flag, and event order within each track, including equal positions.
 GPIF groups events by track, so Go reimport groups the public slice by track.
 Cross-track interleaving has no playback meaning and is not retained.
+For an isolated change, GP8 can require a hidden starting level. The writer
+uses the track's initial controller, retaining the exact imported level until
+the controller is edited. Clearing the events removes that starting point.
+Visible events at the start remain independently editable.
 
 Pinned AlphaTab ignores these channel-strip events. Export reports each event
 with `gp8.omit.volume-automation-consumer`; strict preservation requires an
@@ -401,16 +423,24 @@ bar with no explicit marker, import derives one `SustainPedalTypeHold` marker at
 position 0. A hold is valid only in that canonical form. Marker positions must
 be finite, within 0 through 1, and strictly increasing inside a measure. GP8
 writes down and release records in public order and skips derived holds; the
-consumer reconstructs the hold from the surrounding pedal state. A bar entered
-with the pedal down cannot contain a Down marker, even after an earlier Release
-in that bar. GPIF consumers determine Down-versus-Hold from the state at bar
-entry and would otherwise silently reinterpret that Down as Hold. Validation
-and preflight reject this non-representable sequence. Pedal playback links and
+consumer reconstructs the hold from the surrounding pedal state. Validation follows
+each transition in order. After a Release the same bar can contain another
+Down, including when the pedal was down at bar entry. A second Down without
+an intervening Release is invalid. Pedal playback links and
 GP3 through GP5 storage are outside this contract.
 
 A score must have a valid opening tempo from `Tempo`, `InitialTempo`, or an
 automation at bar zero and position zero. A later automation does not supply
 the missing opening value.
+
+GP3–5 guitar, bass, contrabass and banjo programs initialize a display
+offset of −12 on import. The staff field owns subsequent edits. Sounding
+pitch stays independent.
+
+GP3–5 store four ports of sixteen MIDI channel records. Both track channel
+references are one-based within a port. Import flattens each pair to zero-based
+public channel numbers. A repeated binding copies the original program and
+mixer values before applying track-specific effects and GP5 bank selection.
 
 GP8 has one playback-state value and one MIDI port per track. The primary
 channel supplies the port; each channel keeps its local number modulo 16.
@@ -437,6 +467,11 @@ authoritative, including when both views changed, and export reports that
 conflict. Binary bend and whammy offsets are checked on their native 0-through-60
 scale before conversion. Bend heights retain their existing whole-semitone
 projection. The same authority applies to beat whammy curves.
+
+`BendEffect.PlaybackPoints()` returns an independent curve that includes
+the start of an imported terminal hold. Standard gestures keep their two
+compatibility endpoints in `Points`. Editing the time or height of either
+endpoint replaces that hold with the edited gesture.
 
 `Beat.BarreFret` and `Beat.BarreShape` are the paired authority for an authored
 beat-level barre mark. A nil fret must use `BarreShapeNone`; a present checked
@@ -521,7 +556,9 @@ Reused note definitions produce independent display flags on each occurrence.
 Each parsed staff receives independent mutable settings when PartConfiguration supplies its track group.
 Without a group, nil uses the legacy `Track.Settings` standard/tab flags and false for slash/numbered.
 The implicit percussion fallback uses standard notation without tablature.
-GP5 staff settings initialize these values from the authored binary display flags.
+GP5 uses track bit 0x08 for multitrack visibility. Bits 0x02 and 0x04
+independently mark twelve-string and banjo tracks. The staff display flags
+control standard notation and tablature.
 GP3 and GP4 retain their existing legacy defaults.
 
 For parsed settings, an unchanged `Track.Settings.Notation` or `Tablature` leaves that staff field authoritative.
@@ -533,14 +570,17 @@ Clearing a staff pointer restores the compatibility fallback. Export does not mu
 GP6 and ZIP import read the bounded PartConfiguration view/group records and reject truncated lengths.
 The first score view maps one group to each corresponding track; missing groups leave their tracks unchanged.
 The pinned consumer applies that group's flags to every staff in its track.
-Zero source flags select standard notation. Track visibility remains separate in LayoutConfiguration.
+Zero source flags select standard notation. GP6–8 track visibility follows the first
+score view in LayoutConfiguration regardless of zoom. Only tracks covered by
+the corresponding PartConfiguration group count receive visibility bytes.
+Missing groups leave the track defaults intact.
 
 GP8 writes the first staff's resolved configuration for its track.
 Distinct track configurations survive exact pinned consumption, including slash and numbered notation.
 The consumer cannot retain different configurations on two staves within one track.
 Each differing later-staff flag receives its own `gp8.omit.staff-*` report and exact staff location.
 An all-false first-staff configuration receives `gp8.normalize.track-view` because the consumer enables standard notation.
-Explicit percussion tablature receives `gp8.omit.percussion-tablature` because the consumer suppresses it.
+Explicit percussion tablature follows the GP5 staff flag or GP6–8 PartConfiguration group.
 Strict preservation requires every applicable allowance. These limits remain open under #86, #92, and #106.
 
 `Beat.Slashed` is the independent authored beat-level slash mark.
@@ -572,9 +612,12 @@ Malformed or orphan brush timing receives scoped invalid-data diagnostics.
 Only future or otherwise unhandled IDs remain explicit unknown syntax.
 After import, edits to the canonical fields are authoritative; the legacy fields
 do not reconcile back into them. GP8 writes the canonical fields and reports
-each non-default legacy-only display field separately. A GPIF grace-beat stem
-orientation remains outside this contract because grace occurrences project to
-`GraceEffect`, not to a public `Beat`.
+each non-default legacy-only display field separately. An attached grace beat stores its stem
+orientation in `GraceEffect.PreferredBeamDirection`. Direct edits control both
+GPIF stem fields independently of the main beat. Each note of a grace chord
+must agree on the direction. Conflicts and undefined values fail validation.
+Additional beat-wide effects such as beam inversion or a slash mark require the original standalone beat when no grace field can
+represent them.
 
 Master bars own key, meter, and double-bar output. A non-default compatibility
 value on `Measure` produces a normalization report when it conflicts with its
@@ -659,22 +702,27 @@ Unknown source text and undefined programmatic enum values are rejected.
 
 A pitched note uses `String` 1 through the staff string count for a fret. A
 `String` value of 0 makes `Value` an absolute MIDI note. Validation rejects an
-invalid string, note kind, MIDI result, or duration percentage. It also reports
+invalid string, note kind, MIDI result, or duration percentage. It checks
+both regular notes and pitched graces after tuning, capo and transposition.
+A legacy dead grace with fret -1 keeps the raw byte in the model. GP8 uses
+fret zero and the dead marker. Validation also reports
 a tie destination without an earlier matching note. Export can keep that tie
-because its origin can be outside an imported excerpt.
+because its origin can be outside an imported excerpt. Binary GP3–5 ties
+inherit the most recent pitch in the same track, voice and string, including
+earlier beats of the current bar. The search includes three preceding bars,
+matching the pinned consumer. Without a match, the destination retains its
+recorded fret.
 
-GP8 preserves note pitch, string, dead-note state, and complete tie markers. It
-does not preserve `SwapAccidentals` or `DurationPercent`, so export reports
-these fields when they are non-default.
+GP8 preserves note pitch, string, dead-note state and complete tie markers.
+Export reports a non-default `SwapAccidentals` preference.
 
-Legacy GP5 duration fractions 0.5 and 0.75 remain distinct from beat rhythm.
-GP8 reports each nondefault fraction with `gp8.omit.note-duration-percent`.
-The pinned GPIF consumer returns 1.0 without changing rhythm, ties or let-ring.
-Strict export requires that exact omission; 1.0 remains a preservation control.
-Negative and nonfinite fractions are invalid. Pinned AlphaTab reads legacy
-GP5 fraction bytes with the wrong endianness. The existing oracle correction
-reinterprets only affected subnormals; those defective readings are not authored
-export inputs.
+`Note.DurationPercent` scales playback independently of beat rhythm. GP5 and
+GPIF imports retain the source precision until the public value changes.
+GP8 writes a positive custom ratio in the note's `Duration` element. A ratio
+of 1 uses the default length. Let ring takes precedence. Negative and
+nonfinite values are invalid. Strict export keeps the existing
+`gp8.omit.note-duration-percent` policy for zero, let ring and consumers
+that ignore custom playback lengths.
 
 `Beat.Dynamics` is the authored beat-wide value. GP8 uses it when it is set,
 including on a rest. If it is zero, GP8 uses the first note velocity. GPIF has
@@ -853,7 +901,8 @@ gesture. Export reports normalization when that interpretation removes an
 interior hold or changes a noncollinear intermediate rate. The report is based
 on the interpreted target curve, not only the emitted XML coordinates.
 
-Standard bends use three or four wire control points to identify one gesture. A final
+Standard bends use three or four wire control points to identify one gesture.
+A delayed ramp starts at the end of its initial hold. A final
 hold uses its early destination for redundant middle controls; it does not
 create a nonmonotonic tuple from the terminal hold endpoint.
 Import converts these controls to the canonical public gesture. It does not
@@ -930,7 +979,13 @@ Grace notes keep their order, exact fret, articulation identity, dead state,
 placement, transition, and supported duration. GP8 reports a raw source fret,
 an unsupported duration, a conflicting legacy fret, a noncanonical velocity,
 or a bend transition. Reused grace definitions produce independent occurrence
-data. GPIF associates a percussion grace group with the following beat rather
+data. When a duration has dots or a nontrivial tuplet, exceeds 255, or a
+group exceeds 256 sequence slots, import keeps the source grace beats
+intact to avoid narrowing the duration or wrapping the sequence number.
+GPIF grace beats with pick strokes, brush or arpeggio directions, chords,
+free text or lyrics also stay intact. Their marks remain on the grace beat
+and the regular beat starts at the same time.
+GPIF associates a percussion grace group with the following beat rather
 than a particular note. Import first uses an exact percussion-note match, then
 assigns unmatched grace notes across the following beat's notes in stable order.
 
@@ -955,7 +1010,7 @@ InstrumentArticulation remains authoritative when both encodings occur.
 Builtin identities never alias an existing custom table index.
 Guitar Pro 8.1.5 native conversion is the mapping authority: GP6 kick uses
 input 36 on staff line 7; ride bell uses input 53. Unused in-range variants
-resolve to kick 36, matching native conversion. AlphaTab 1.8.4 differs for
+resolve to kick 36, matching native conversion. AlphaTab 1.9.0 differs for
 these pairs, so consumer verification uses the exported explicit definitions.
 `testdata/gp8/gp6-percussion-elements.gp` records native conversion of the
 51 synthetic GP6 element/variation cases, including noteheads and playback.
@@ -979,8 +1034,7 @@ value inherits the parent note identity.
 GP8 keeps the authored order of tempo and sound automations. It does not sort
 same-bar events by position. Parse diagnostics report missing values, broken
 sound references, unknown automation types, and unsupported channel-strip
-types. They also report linear tempo or sound interpolation because the public
-records do not contain an interpolation field.
+types. Tempo and sound events retain their interpolation in `Linear`.
 
 Score lyrics and track lyrics have separate public scopes. Binary score lyrics expose
 `Lyrics.TrackIndex` and `LyricLine.StartMeasureIndex` as zero-based references;
@@ -1006,10 +1060,8 @@ a loss diagnostic because the public model does not retain that source state.
 Metadata and track lyric text use the shared GPIF text encoder. CDATA preserves
 line breaks, tabs, Unicode, XML characters, and boundary whitespace.
 Text containing a CDATA terminator or carriage return uses decimal character references.
-This retains the full XML and Go value. Pinned AlphaTab trims its boundary whitespace.
-`gp8.normalize.metadata-text-consumer` identifies affected metadata fields;
-`gp8.normalize.track-lyrics-text-consumer` identifies affected track lyric lines.
-Strict preservation refuses these normalizations without the exact allowance.
+The writer protects boundary spaces in escaped text with decimal references.
+Go and AlphaTab 1.9.0 retain that text under strict preservation.
 
 Notices join with literal line separators. Leading and trailing empty entries remain
 representable, but an embedded newline loses the original slice boundary.
@@ -1093,7 +1145,10 @@ Timed `BeatStatusEmpty` occurrences export as rests, with
 unchanged. An absent voice has no authored beat and produces no such report.
 GP8 records four voice slots with `-1` for absence. Go preserves interior absent
 slots and trims trailing absent slots. Pinned AlphaTab creates an empty quarter-note
-placeholder in each absent slot. These placeholders are separate from timed rests.
+placeholder for an interior gap and drops trailing absent voices. GP5 uses a single
+empty quarter with no strings as a second-voice placeholder. A bare placeholder
+or one carrying only an unused 15ma flag has no authored time or pitch.
+Decorated and multi-beat voices still undergo normal decoding.
 
 Harmonic kind and fractional fret are independent of legacy harmonic spelling.
 All six kinds retain fret `2.4` in GPIF, Go, and the pinned consumer.
@@ -1142,8 +1197,9 @@ Groups without timers keep the existing attachment behavior.
 pitch. Its zero value, `NoteAccidentalDefault`, requests automatic spelling.
 GP8 resolves it against the measure key and emits both `ConcertPitch` and
 `TransposedPitch`. Guitar Pro requires both records to retain pitched notes.
-Reimport returns the resolved concrete accidental mode. This is an explicit
-normalization of an unspecified choice; it does not change numeric pitch.
+GP8 checks each step against its own key and omits the accidental on
+an in-key natural to preserve automatic notation. Altered steps and cancellations
+use explicit accidentals so the pitch records agree with numeric pitch.
 Set the mode to Default after a pitch-context edit to request automatic respelling.
 The other modes request natural, sharp, double sharp, flat, or double flat.
 An explicit natural emits an empty `Accidental` child. Concert pitch includes
@@ -1175,20 +1231,22 @@ It does not overwrite `AccidentalMode` after parsing or editing. GP8 still repor
 The API does not expose the consumer's forced-hidden accidental mode because
 these GPIF pitch properties cannot encode it distinctly.
 
-GP8 reports `gp8.omit.note-accidental-context` for an authored mode on percussion
-or an absolute note without string context. The same report covers natural
-harmonics and staves with omitted sounding transposition. Strict export rejects that omission unless
-the export policy explicitly allows it. These limits do not change the existing
-numeric pitch contract. In particular, absolute notes also receive the native-required pitch records;
-the writer does not rely on `Midi` alone. Harmonic pitch and octave metadata remain
+Absolute notes use `Note.Value` for both numeric pitch and spelling. GP6
+octave and tone map to `12 * octave + tone`, with a missing tone defaulting
+to zero. GP8 writes octave, tone, fret, MIDI and both native pitch records
+from the same note value.
+
+GP8 reports `gp8.omit.note-accidental-context` for an authored mode on percussion,
+natural harmonics and staves with omitted sounding transposition. Strict export
+rejects that omission unless the export policy explicitly allows it. Harmonic pitch and octave metadata remain
 separate fields with their existing omission reports.
 
 GPIF import reports `GPIF.Note.Pitch.Context` when context prevents supported
-spelling interpretation. A negative source fret falls back to the existing
-numeric representation and clears the accidental mode. A matched grace becomes
-an ordered `GraceEffect`, which has no independent accidental field. Its source
-note ID identifies that loss. An orphan grace remains a `Note` and retains its
-mode. Generated grace notes do not inherit their owner's accidental choice.
+spelling interpretation. A negative derived fret in numbered notation imports as
+an absolute pitch with `String=0`. The MIDI value and spelling survive edits
+without adding an open-string pitch. An attached grace
+uses `GraceEffect.AccidentalMode` and its own fret. It inherits the string,
+staff and clef. The regular beat's octave shift and spelling stay independent.
 
 An unchanged imported note can retain a GPIF spelling in a different notation
 coordinate system. For example, `serenade.gp` uses nominal-tuning transposed
@@ -1280,9 +1338,9 @@ incoming link retains a destination, export reports
 allowance for each applicable code. An origin can create a consumer link without
 an authored destination marker. This derived state does not add a public marker.
 
-A matched source grace becomes an ordered `GraceEffect`, which has no independent
-destination marker. `GPIF.Note.HammerDestination.Grace` reports that loss with the
-source note ID. An orphan remains a `Note` and retains its authored marker.
+A grace group with an independent bend, destination marker, or other note
+technique unavailable on `GraceEffect` stays in the voice as grace beats.
+The source notes keep their marks without advancing the regular beat.
 
 `ScoreStyle.HeaderFooter` owns optional template and visibility fields for Title,
 Subtitle, Artist, Album, Words, Music, WordsAndMusic, Tabber and two Copyright
@@ -1323,6 +1381,8 @@ selects none, groups staves, or groups similar instruments. `SystemSeparators`
 is independent. `HideDynamics`, `DisplayTuning`, `ChordDiagramsOnTop` and
 `ChordDiagramsInScore` control global display requests; they do not change notes,
 tuning pitches, chord definitions or legacy per-track display fields.
+GP5 exports use each unanimous track preference when the corresponding
+global setting is absent. An explicit score setting takes precedence.
 
 The single-track and multi-track name visibility fields remain independent from
 their name-system modes. False visibility takes precedence over the mode in the

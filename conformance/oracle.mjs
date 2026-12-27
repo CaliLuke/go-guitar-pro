@@ -15,16 +15,6 @@ function finite(value) {
   return Number.isFinite(value) ? value : null;
 }
 
-export function normalizeLegacyDurationPercent(value) {
-  if (!Number.isFinite(value) || value === 0 || Math.abs(value) >= 2.2250738585072014e-308) {
-    return finite(value);
-  }
-  const bytes = new ArrayBuffer(8);
-  const view = new DataView(bytes);
-  view.setFloat64(0, value, false);
-  return view.getFloat64(0, true);
-}
-
 function greatestCommonDivisor(left, right) {
   while (right !== 0n) {
     [left, right] = [right, left % right];
@@ -363,7 +353,7 @@ function normalizeNote(note, staff, graces) {
     ...pitch,
     kind: normalizeNoteKind(note),
     dynamic: normalizeDynamic(note.dynamics),
-    durationPercent: normalizeLegacyDurationPercent(note.durationPercent),
+    durationPercent: finite(note.durationPercent),
     tieOrigin: Boolean(note.tieDestination),
     tieDestination: Boolean(note.isTieDestination),
     effects: {
@@ -593,7 +583,7 @@ export function loadCurveGraceFacts(fixture) {
   return facts;
 }
 
-// Raw GPIF consumer facts: durationPercent bypasses the legacy endian correction.
+// Raw GPIF consumer facts for duration and trill comparisons.
 export function loadNoteDurationTrillFacts(fixture) {
   const facts = [];
   for (const track of loadScore(fixture).tracks) for (const staff of track.staves)

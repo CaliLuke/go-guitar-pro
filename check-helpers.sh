@@ -39,7 +39,7 @@ test_with_coverage() {
     echo "could not create coverage report" >&2
     return 1
   fi
-  if ! go test -race -count=1 -timeout=600s -covermode=atomic -coverprofile="$report" ./...; then
+  if ! go test -race -count=1 -timeout="${GO_RACE_TIMEOUT:-600s}" -covermode=atomic -coverprofile="$report" ./...; then
     rm -f "$report"
     return 1
   fi

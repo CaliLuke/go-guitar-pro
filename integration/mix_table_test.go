@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
+	"encoding/xml"
 	"os"
 	"slices"
 	"testing"
@@ -324,5 +325,41 @@ func TestMixTableProgramKeepsSelectedBank(t *testing.T) {
 	}
 	if len(song.Tracks[0].Sounds) != 2 || len(song.Tracks[0].SoundAutomations) != 1 {
 		t.Fatal("generated sound changed input")
+	}
+}
+
+func TestIsolatedMixChangesHaveStartingValues(t *testing.T) {
+	s, err := gp.ParseFile("../testdata/gp3/mix-table-events.gp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type point struct {
+		Type, Visible   string
+		Position, Value float64
+	}
+	for i := 0; i < 3; i++ {
+		if i == 2 {
+			s.Channels[s.Tracks[0].ChannelIndex].Balance = 0
+		}
+		data := boundaryExport(t, s)
+		var doc struct {
+			Points []point `xml:"Tracks>Track>RSE>ChannelStrip>Automations>Automation"`
+		}
+		if err := xml.Unmarshal([]byte(boundaryGPIF(t, data)), &doc); err != nil {
+			t.Fatal(err)
+		}
+		pan := .5
+		if i == 2 {
+			pan = 0
+		}
+		want := []point{{"DSPParam_12", "false", 0, .58}, {"DSPParam_12", "", .25, .56}, {"DSPParam_11", "false", 0, pan}, {"DSPParam_11", "", .25, .3125}}
+		if !slices.Equal(doc.Points, want) {
+			t.Fatalf("pass %d, got %+v, want %+v", i, doc.Points, want)
+		}
+		parsed := boundaryParse(t, data)
+		if !slices.Equal(parsed.PanAutomations, s.PanAutomations) || !slices.Equal(parsed.VolumeAutomations, s.VolumeAutomations) {
+			t.Fatal("opening controller leaked into editable events")
+		}
+		s = parsed
 	}
 }

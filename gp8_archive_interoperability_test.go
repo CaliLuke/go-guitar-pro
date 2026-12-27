@@ -5,11 +5,9 @@ package goguitarpro
 import (
 	"archive/zip"
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"hash/crc32"
 	"io"
-	"os"
 	"os/exec"
 	"reflect"
 	"strings"
@@ -96,11 +94,8 @@ func TestAlphaTabLoadsGP8StoredArchiveMembers(t *testing.T) {
 	requireAlphaTabConformance(t)
 	for _, name := range gp8InflaterFixtureNames {
 		t.Run(name, func(t *testing.T) {
-			fixture := fmt.Sprintf("references/alphaTab/packages/alphatab/test-data/guitarpro8/transposition-tonality-%s.gp", name)
-			sourceData, err := os.ReadFile(fixture)
-			if err != nil {
-				t.Fatal(err)
-			}
+			sourceData := pinnedAlphaTabFixture(t, fmt.Sprintf("guitarpro8/transposition-tonality-%s.gp", name))
+			fixture := writeConformanceFixture(t, sourceData)
 			var sourceFacts []conformanceAlphaTabTranspositionStaff
 			readAlphaTabOracleFacts(t, "--transposition", fixture, &sourceFacts)
 
@@ -116,10 +111,11 @@ func TestAlphaTabLoadsGP8StoredArchiveMembers(t *testing.T) {
 				t.Fatalf("Go target parse: %v", err)
 			}
 			legacy := gp8LegacyDeflateArchive(t, exported)
-			if failure := alphaTabTranspositionFailure(t, legacy); !strings.Contains(failure, "Invalid huffman") {
-				t.Fatalf("legacy raw-Deflate target failure = %q, want Invalid huffman", failure)
+			var deflatedFacts []conformanceAlphaTabTranspositionStaff
+			readAlphaTabOracleFacts(t, "--transposition", writeConformanceFixture(t, legacy), &deflatedFacts)
+			if !reflect.DeepEqual(deflatedFacts, sourceFacts) {
+				t.Fatalf("deflated transposition facts changed: %#v", deflatedFacts)
 			}
-
 			var outputFacts []conformanceAlphaTabTranspositionStaff
 			readAlphaTabOracleFacts(t, "--transposition", writeConformanceFixture(t, exported), &outputFacts)
 			if !reflect.DeepEqual(outputFacts, sourceFacts) {
@@ -168,21 +164,6 @@ func gp8LegacyDeflateArchive(t *testing.T, data []byte) []byte {
 		t.Fatal(err)
 	}
 	return result
-}
-
-func alphaTabTranspositionFailure(t *testing.T, data []byte) string {
-	t.Helper()
-	fixture := writeConformanceFixture(t, data)
-	command := exec.Command("node", alphaTabOracleScript(), "--transposition", fixture)
-	output, err := command.CombinedOutput()
-	if err == nil {
-		var facts []conformanceAlphaTabTranspositionStaff
-		if decodeErr := json.Unmarshal(output, &facts); decodeErr != nil {
-			t.Fatalf("decoding unexpected AlphaTab success: %v\n%s", decodeErr, output)
-		}
-		return ""
-	}
-	return string(output)
 }
 
 func assertExternalZipIntegrity(t *testing.T, data []byte) {

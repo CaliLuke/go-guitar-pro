@@ -173,7 +173,7 @@ func runConformanceChordDefinitions(run *conformanceRun) {
 	run.Wire("gpifDiagramFret.Fret", conformanceChordWireFretValues(wire.frets), []int{1, 1, -2, 3, 3, 5})
 	run.Wire("gpifDiagram.Fingering", wire.hasFingering, true)
 	run.Wire("gpifDiagramFingering.Positions", wire.positions, []conformanceChordWirePosition{{Fret: 1, Finger: "Index", String: 6}, {Fret: 1, Finger: "Index", String: 5}, {Fret: 4294967295, Finger: "None", String: 4}, {Fret: -2, Finger: "None", String: 3}, {Fret: 3, Finger: "Ring", String: 2}, {Fret: 3, Finger: "Ring", String: 1}, {Fret: 5, Finger: "Thumb", String: 0}})
-	run.Wire("gpifDiagramPosition.Fret", []int{wire.positions[0].Fret, wire.positions[2].Fret, wire.positions[3].Fret, wire.positions[6].Fret}, []int{1, 4294967295, -2, 5})
+	run.Wire("gpifDiagramPosition.Fret", []int64{wire.positions[0].Fret, wire.positions[2].Fret, wire.positions[3].Fret, wire.positions[6].Fret}, []int64{1, 4294967295, -2, 5})
 	run.Wire("gpifDiagramPosition.Finger", []string{wire.positions[0].Finger, wire.positions[2].Finger, wire.positions[4].Finger, wire.positions[6].Finger}, []string{"Index", "None", "Ring", "Thumb"})
 	run.Wire("gpifDiagramPosition.String", []int{wire.positions[0].String, wire.positions[2].String, wire.positions[4].String, wire.positions[6].String}, []int{6, 4, 2, 0})
 	run.Wire("gpifDiagram.Properties", wire.propertyNames, []string(nil))
@@ -205,6 +205,12 @@ func runConformanceChordDefinitions(run *conformanceRun) {
 			t.Fatalf("%s fingering remained diagnosed: %#v", ringToken, parsed.Diagnostics)
 		}
 	}
+	old := parseTestFixture(t, "testdata/gp3/mix-table-events.gp3")
+	nameOnly := old.Tracks[0].Measures[3].Voices[0].Beats[0].Effect.Chord
+	run.Field("Chord.Name", nameOnly.Name, "C")
+	run.Preserved("Chord.Length", nameOnly.Length, uint8(0))
+	run.Preserved("Chord.Strings", nameOnly.Strings, []int8(nil))
+	run.Preserved("Chord.FirstFret", nameOnly.FirstFret, (*uint8)(nil))
 	legacy := parseTestFixture(t, "testdata/gp5/Unknown Chord Extension.gp5")
 	legacyChord := legacy.Tracks[0].Measures[0].Voices[0].Beats[0].Effect.Chord
 	if legacyChord == nil {
@@ -326,6 +332,9 @@ func TestChordDiagramRejectsMalformedMappings(t *testing.T) {
 		{name: "duplicate fingering string", diagram: gpifDiagram{StringCount: 1, Frets: []gpifDiagramFret{{String: 0}}, Fingering: &gpifDiagramFingering{Positions: []gpifDiagramPosition{{Finger: "None", String: &wireString}, {Finger: "None", String: &wireString}}}}},
 		{name: "unknown finger", diagram: gpifDiagram{StringCount: 1, Frets: []gpifDiagramFret{{String: 0}}, Fingering: &gpifDiagramFingering{Positions: []gpifDiagramPosition{{Finger: "Unknown", String: &wireString}}}}},
 		{name: "fingering fret mismatch", diagram: gpifDiagram{StringCount: 1, Frets: []gpifDiagramFret{{String: 0, Fret: 1}}, Fingering: &gpifDiagramFingering{Positions: []gpifDiagramPosition{{Finger: "Index", Fret: 2, String: &wireString}}}}},
+		{name: "barre endpoint overflow", diagram: gpifDiagram{StringCount: 128,
+			Frets:     []gpifDiagramFret{{String: 0, Fret: 2}, {String: 1, Fret: 2}},
+			Fingering: &gpifDiagramFingering{Positions: []gpifDiagramPosition{{String: ptrTo(0), Fret: 2, Finger: "Index"}, {String: ptrTo(1), Fret: 2, Finger: "Index"}}}}},
 		{name: "fingering addition overflow", diagram: gpifDiagram{StringCount: 1, BaseFret: 1, Fingering: &gpifDiagramFingering{Positions: []gpifDiagramPosition{{Finger: "Index", Fret: math.MaxInt, String: &wireString}}}}},
 	}
 	for _, test := range tests {
@@ -345,6 +354,8 @@ func TestChordDiagramValidationAndNonmutation(t *testing.T) {
 		chord      Chord
 		targetOnly bool
 	}{
+		{name: "unrepresentable string count", chord: Chord{Strings: make([]int8, math.MaxUint8+1)}},
+		{name: "invalid mute sentinel", chord: Chord{Strings: []int8{-2}}},
 		{name: "fingering count", chord: Chord{Strings: []int8{1}, Fingerings: []Fingering{}}},
 		{name: "unknown fingering value", chord: Chord{Strings: []int8{1}, Fingerings: []Fingering{Fingering(5)}}},
 		{name: "None on fretted string", targetOnly: true, chord: Chord{Strings: []int8{1}, Fingerings: []Fingering{FingeringOpen}}},
@@ -518,7 +529,7 @@ func conformanceChordWireFretValues(frets []conformanceChordWireFret) []int {
 }
 
 type conformanceChordWirePosition struct {
-	Fret   int
+	Fret   int64
 	Finger string
 	String int
 }
@@ -631,7 +642,7 @@ func decodeChordWire(t *testing.T, gpif []byte) conformanceChordWire {
 			case "Fingering":
 				result.hasFingering = true
 			case "Position":
-				result.positions = append(result.positions, conformanceChordWirePosition{Fret: conformanceChordXMLIntAttribute(t, value, "fret"), Finger: conformanceChordXMLAttribute(value, "finger"), String: conformanceChordXMLIntAttribute(t, value, "string")})
+				result.positions = append(result.positions, conformanceChordWirePosition{Fret: conformanceChordXMLFret(t, value), Finger: conformanceChordXMLAttribute(value, "finger"), String: conformanceChordXMLIntAttribute(t, value, "string")})
 			case "Property":
 				property := conformanceChordWireProperty{Name: conformanceChordXMLAttribute(value, "name"), Type: conformanceChordXMLAttribute(value, "type"), Value: conformanceChordXMLAttribute(value, "value")}
 				result.propertyNames = append(result.propertyNames, property.Name)
@@ -666,6 +677,15 @@ func conformanceChordXMLAttribute(element xml.StartElement, name string) string 
 		}
 	}
 	return ""
+}
+
+func conformanceChordXMLFret(t *testing.T, element xml.StartElement) int64 {
+	t.Helper()
+	var value int64
+	if _, err := fmt.Sscan(conformanceChordXMLAttribute(element, "fret"), &value); err != nil {
+		t.Fatal(err)
+	}
+	return value
 }
 
 func conformanceChordXMLIntAttribute(t *testing.T, element xml.StartElement, name string) int {
@@ -782,4 +802,64 @@ func runChordConsumerLimits(run *conformanceRun, oracle bool) {
 		})
 	}
 
+}
+
+func TestAlphaTabLegacyBarrePositions(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := parseTestFixture(t, "testdata/gp4/Chords.gp4")
+	var facts []conformanceAlphaTabChordDiagramFact
+	readAlphaTabOracleFacts(t, "--chord-diagrams", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+	for _, fact := range facts {
+		if fact.Track == 0 && fact.Bar == 2 && fact.Voice == 0 && fact.Beat == 1 {
+			if !slices.Equal(fact.BarreFrets, []int{2}) || !slices.Equal(fact.Strings, []int{3, 2, 3, 2, 3, -1}) {
+				t.Fatalf("lost GP4 barre positions: %+v", fact)
+			}
+			return
+		}
+	}
+	t.Fatal("missing GP4 chord")
+}
+
+func TestAlphaTabGP3ChordPositions(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, tc := range []struct {
+		path      string
+		bar, beat int
+		frets     []int
+	}{
+		{"testdata/gp3/mix-table-events.gp3", 3, 0, nil},
+		{"testdata/gp3/Chords.gp3", 1, 1, []int{5}},
+	} {
+		song := parseTestFixture(t, tc.path)
+		var facts []conformanceAlphaTabChordDiagramFact
+		readAlphaTabOracleFacts(t, "--chord-diagrams", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+		index := slices.IndexFunc(facts, func(f conformanceAlphaTabChordDiagramFact) bool {
+			return f.Track == 0 && f.Bar == tc.bar && f.Beat == tc.beat && f.Voice == 0
+		})
+		if index < 0 || !slices.Equal(facts[index].BarreFrets, tc.frets) || tc.frets == nil && (facts[index].Name != "C" || !slices.Equal(facts[index].Strings, []int{-1, -1, -1, -1, -1, -1})) {
+			t.Errorf("%s: GP3 chord positions not preserved", tc.path)
+		}
+	}
+}
+
+func TestAlphaTabSharedChordStaffWidth(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := parseTestFixture(t, "testdata/gp8/chord-display.gp")
+	staves := song.Tracks[0].Staves
+	staves[1].Strings = append(staves[1].Strings, GuitarString{Number: 7, Value: 35})
+	shared := &Chord{Name: "Shared"}
+	for i := range staves {
+		staves[i].Measures[0].Voices[0].Beats[0].Effect.Chord = shared
+	}
+	var facts []conformanceAlphaTabChordDiagramFact
+	readAlphaTabOracleFacts(t, "--chord-diagrams", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+	widths := map[int]int{}
+	for _, f := range facts {
+		if f.Name == "Shared" {
+			widths[f.Staff] = len(f.Strings)
+		}
+	}
+	if widths[0] != 6 || widths[1] != 7 {
+		t.Fatalf("consumer diagram widths: %v", widths)
+	}
 }

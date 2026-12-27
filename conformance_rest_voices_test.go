@@ -110,7 +110,6 @@ func runConformanceTimedEmptyVoice(run *conformanceRun) {
 				{Index: 0, Beats: []restBeatFact{{Duration: 4, Numerator: -1, Denominator: -1, Start: 0, Length: 960, Text: "normal", Notes: 1}, {Rest: true, Duration: 8, Dots: 1, Numerator: 3, Denominator: 2, Start: 960, Length: 480, Text: "timed empty"}, {Rest: true, Duration: 4, Numerator: -1, Denominator: -1, Start: 1440, Length: 960, Text: "ordinary rest"}}},
 				{Index: 1, Empty: true, Beats: []restBeatFact{{Empty: true, Rest: true, Duration: 4, Numerator: -1, Denominator: -1, Start: 0, Length: 960}}},
 				{Index: 2, Beats: []restBeatFact{{Duration: 4, Numerator: -1, Denominator: -1, Start: 0, Length: 960, Text: "normal", Notes: 1}}},
-				{Index: 3, Empty: true, Beats: []restBeatFact{{Empty: true, Rest: true, Duration: 4, Numerator: -1, Denominator: -1, Length: 960}}},
 			}}}}
 			if !reflect.DeepEqual(facts, want) {
 				t.Fatalf("raw consumer=%#v want %#v", facts, want)

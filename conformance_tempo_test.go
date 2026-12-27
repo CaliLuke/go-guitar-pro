@@ -17,6 +17,7 @@ func TestConformanceTempoAuthority(t *testing.T) {
 
 func runConformanceTempoAuthority(run *conformanceRun) {
 	t := run.t
+	run.Field("Song.TempoName", parseTestFixture(t, "testdata/gp5/notes.gp5").TempoName, "Moderate")
 	run.Enum("SourceValueState.SourceValueMissing", (SourceValue[BPM]{}).State, SourceValueMissing)
 	run.Enum("SourceValueState.SourceValueKnown", KnownSourceValue(BPM(120)).State, SourceValueKnown)
 	run.Enum("SourceValueState.SourceValueUnknown", UnknownSourceValue[BPM]("future").State, SourceValueUnknown)
@@ -137,9 +138,9 @@ func TestAlphaTabPreservesOpeningTempoVisibility(t *testing.T) {
 	if !reflect.DeepEqual(legacy.TempoAutomations, wantChanges) {
 		t.Fatalf("legacy tempo events = %#v, want %#v", legacy.TempoAutomations, wantChanges)
 	}
-	// This corpus label contains non-UTF-8 bytes. Author a valid label while
-	// retaining the imported GP5 tempo and visibility.
-	legacy.TempoName = "Legacy hidden"
+	if legacy.TempoName != "" {
+		t.Fatalf("expected empty GP5 tempo label, got %q", legacy.TempoName)
+	}
 	assertOpeningTempoConsumer(t, legacy, float64(legacy.InitialTempo.Value), legacy.TempoName, true)
 }
 
@@ -175,5 +176,55 @@ func assertOpeningTempoConsumer(t *testing.T, song *Song, bpm float64, text stri
 	})
 	if differences := semanticDifferences(facts["tempo"], expected); len(differences) != 0 {
 		t.Fatalf("consumer tempo differs %#v", differences)
+	}
+}
+
+func TestConformanceOpeningTempoEdit(t *testing.T) {
+	runConformanceOpeningTempoEdit(newConformanceRun(t))
+}
+
+func editedOpeningTempo(t *testing.T) []byte {
+	t.Helper()
+	original := semanticValidPitchedGP8Song(t)
+	original.Tempo = 120
+	original.TempoName = "Steady"
+	original.InitialTempo = KnownSourceValue(BPM(120))
+	original.TempoAutomations = nil
+	data, err := Export(original, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	song, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	song.InitialTempo = KnownSourceValue(BPM(120.25))
+	data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{})
+	if err != nil || !hasExportCode(report, "gp8.normalize.tempo-compatibility") || hasExportCode(report, "gp8.normalize.tempo-automation-authority") {
+		t.Fatalf("edited opening tempo: %v, %#v", err, report)
+	}
+	return data
+}
+
+func runConformanceOpeningTempoEdit(run *conformanceRun) {
+	data := editedOpeningTempo(run.t)
+	values := extractGPIFLeafText(run.t, data)
+	run.Wire("gpifAutomation.Value", values["GPIF/MasterTrack/Automations/Automation/Value"], "120.25 2")
+	song, err := Parse(data)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	run.Field("Song.InitialTempo", song.InitialTempo, KnownSourceValue(BPM(120.25)))
+	run.Field("Song.Tempo", song.Tempo, int16(120))
+	run.Field("TempoAutomation.Tempo", song.TempoAutomations[0].Tempo, 120.25)
+}
+
+func TestAlphaTabOpeningTempoEdit(t *testing.T) {
+	requireAlphaTabConformance(t)
+	data := editedOpeningTempo(t)
+	facts := readAlphaTabAutomationFacts(t, writeConformanceFixture(t, data)).(map[string]any)
+	expected := []any{map[string]any{"bar": float64(0), "position": float64(0), "type": "tempo", "value": 120.25, "linear": false, "text": "Steady", "visible": true}}
+	if differences := semanticDifferences(facts["tempo"], expected); len(differences) != 0 {
+		t.Fatalf("opening tempo edit: %v", differences)
 	}
 }

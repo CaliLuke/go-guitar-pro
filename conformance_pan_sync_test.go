@@ -56,7 +56,7 @@ func runConformancePanAutomations(run *conformanceRun) {
 		}
 		want := [][]gpifAutomation{
 			{{Type: "DSPParam_11", Position: 0.25, Value: gpifAutomationValue{Text: "0"}}, {Type: "DSPParam_11", Position: 0.75, Linear: true, Value: gpifAutomationValue{Text: "1"}}, {Type: "DSPParam_11", Position: 0.75, Value: gpifAutomationValue{Text: "0.5"}}},
-			{{Type: "DSPParam_11", Bar: 1, Position: 1, Linear: true, Value: gpifAutomationValue{Text: "0.25"}}},
+			{{Type: "DSPParam_11", Visible: "false", Value: gpifAutomationValue{Text: "0.25196850393700787"}}, {Type: "DSPParam_11", Bar: 1, Position: 1, Linear: true, Value: gpifAutomationValue{Text: "0.25"}}},
 		}[ti]
 		run.Wire("gpifChannelStrip.Automations", values, want)
 	}
@@ -274,15 +274,21 @@ func runConformanceSyncPointExport(run *conformanceRun) {
 }
 
 func TestLegacyPanAllTracksUsesExactTime(t *testing.T) {
-	start := int64(0)
-	exact, _ := NewScoreTime(1, 2)
-	song := &Song{MeasureHeaders: []MeasureHeader{{TimeSignature: TimeSignature{Numerator: 4, Denominator: Duration{Value: 4}}}}, Tracks: []Track{{Measures: []Measure{{Voices: []Voice{{Beats: []Beat{{Start: &start, ExactStart: &exact, Effect: BeatEffects{MixTableChange: &MixTableChange{Balance: &MixTableItem{Value: 8, AllTracks: true, Duration: 3}}}}}}}}}}, {Measures: []Measure{{}}}}}
-	readBinaryPanAutomations(song)
-	want := []PanAutomation{{Track: 0, Position: 1.0 / 7680, Value: 0.5, Linear: true}, {Track: 1, Position: 1.0 / 7680, Value: 0.5, Linear: true}}
+	balance := &MixTableItem{Value: 8, AllTracks: true, Duration: 3}
+	beats := []Beat{
+		{Duration: Duration{Value: 8, TupletEnters: 7, TupletTimes: 4}},
+		{Duration: defaultDuration(), Effect: BeatEffects{MixTableChange: &MixTableChange{Balance: balance}}},
+	}
+	song := &Song{
+		MeasureHeaders: []MeasureHeader{{TimeSignature: TimeSignature{Numerator: 4, Denominator: Duration{Value: 4}}}},
+		Tracks:         []Track{{Measures: []Measure{{Voices: []Voice{{Beats: beats}}}}}, {Measures: []Measure{{}}}},
+	}
+	readBinaryMixTableAutomations(song)
+	want := []PanAutomation{{Track: 0, Position: 1.0 / 14, Value: 0.5}, {Track: 1, Position: 1.0 / 14, Value: 0.5}}
 	if !reflect.DeepEqual(song.PanAutomations, want) {
 		t.Fatalf("events %#v want %#v", song.PanAutomations, want)
 	}
-	if song.Tracks[0].Measures[0].Voices[0].Beats[0].Effect.MixTableChange.Balance.Duration != 3 {
+	if beats[1].Effect.MixTableChange.Balance.Duration != 3 {
 		t.Fatal("legacy transition metadata changed")
 	}
 }

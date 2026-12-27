@@ -160,3 +160,38 @@ func TestAlphaTabLegacyDeadGraceSentinel(t *testing.T) {
 		t.Fatalf("AlphaTab dead grace ownership/string = %#v", got)
 	}
 }
+
+func TestAlphaTabPreservesGraceBendCurves(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp7/bends-advanced.gp"
+	data, err := Export(parseTestFixture(t, path), ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(fixture string) []curveGraceFact {
+		var facts []curveGraceFact
+		readAlphaTabOracleFacts(t, "--curve-grace", fixture, &facts)
+		return slices.DeleteFunc(facts, func(f curveGraceFact) bool {
+			return f.GraceType == 0 || len(f.Bend) == 0
+		})
+	}
+	before, after := read(path), read(writeConformanceFixture(t, data))
+	if len(before) < 2 || !reflect.DeepEqual(before, after) {
+		t.Fatalf("grace bend facts changed: %+v to %+v", before, after)
+	}
+}
+
+func TestAlphaTabEffectOnlyGrace(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp4/fade-to-black.gp4"
+	read := func(fixture string) []curveGraceFact {
+		var facts []curveGraceFact
+		readAlphaTabOracleFacts(t, "--curve-grace", fixture, &facts)
+		return slices.DeleteFunc(facts, func(f curveGraceFact) bool { return f.Track != 2 || f.Bar != 20 || f.Voice != 0 })
+	}
+	before := read(path)
+	after := read(writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))))
+	if len(before) != 2 || len(after) != 2 || before[0].GraceType == 0 || before[0].GraceType != after[0].GraceType || before[0].String != after[0].String || before[1].String != after[1].String || before[1].Fret != after[1].Fret {
+		t.Fatalf("effect-only grace changed: %+v to %+v", before, after)
+	}
+}

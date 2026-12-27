@@ -108,7 +108,7 @@ func runConformanceGP6Percussion(run *conformanceRun) {
 			run.Wire("gpifProperty.Variation", *properties[1].Variation, variation)
 			note := song.Tracks[0].Measures[element].Voices[0].Beats[variation].Notes[0]
 			run.Field("Note.Value", note.Value, input)
-			run.Dispatch("gpifApplyPercussionElement:property.Name", note.Value, input)
+			run.Dispatch("gpifDrumInput:p.Name", note.Value, input)
 		}
 	}
 	TestGP6PercussionElementVariations(t)

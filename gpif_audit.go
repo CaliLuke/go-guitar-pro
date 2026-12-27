@@ -84,10 +84,8 @@ type gpifXMLAuditFrame struct {
 }
 
 func gpifAuditXML(data []byte, context *parseContext) error {
-	if context == nil {
-		return nil
-	}
 	decoder := xml.NewDecoder(bytes.NewReader(data))
+	seenRoot := false
 	stack := []gpifXMLAuditFrame{{schema: gpifXMLSchema}}
 	for {
 		token, err := decoder.Token()
@@ -98,8 +96,21 @@ func gpifAuditXML(data []byte, context *parseContext) error {
 			return err
 		}
 		switch value := token.(type) {
+		case xml.CharData:
+			if len(stack) == 1 && len(bytes.TrimSpace(bytes.TrimPrefix(value, []byte("\xef\xbb\xbf")))) != 0 {
+				return fmt.Errorf("unexpected text outside GPIF root")
+			}
 		case xml.StartElement:
+			if len(stack) == 1 {
+				if seenRoot {
+					return fmt.Errorf("multiple GPIF roots")
+				}
+				seenRoot = true
+			}
 			parent := stack[len(stack)-1]
+			if len(stack) > 128 {
+				return fmt.Errorf("GPIF nesting exceeds 128 elements")
+			}
 			frame := gpifXMLAuditStart(context, parent, value)
 			stack = append(stack, frame)
 		case xml.EndElement:
@@ -281,7 +292,10 @@ func gpifAuditDiagnostics(doc gpifDocument, context *parseContext) {
 			})
 		}
 		for _, property := range note.Properties.Properties {
-			gpifAuditNoteProperty(context, note.ID, path, property)
+			// Resolve native drum coordinates against the owning staff.
+			if !gpifDrumPositionCandidate(&note, property) {
+				gpifAuditNoteProperty(context, note.ID, path, property)
+			}
 		}
 		gpifAuditEnum(context, diagnosticSource("GPIF.Note.Ornament.InvalidValue", "note-and-beat-semantics", ParseDiagnosticUnsupportedFeature), note.Ornament, []string{"", "Turn", "InvertedTurn", "UpperMordent", "LowerMordent"}, path+"/Ornament", note.ID, "ornaments")
 		gpifAuditEnum(context, diagnosticSource("GPIF.Note.Vibrato.InvalidValue", "note-and-beat-semantics", ParseDiagnosticUnsupportedFeature), note.Vibrato, []string{"", "None", "Slight", "Wide"}, path+"/Vibrato", note.ID, "note-and-beat-semantics")
@@ -390,6 +404,9 @@ func gpifAuditDiagnostics(doc gpifDocument, context *parseContext) {
 	}
 	gpifAuditMasterBarCardinality(doc, context)
 
+	if reflect.DeepEqual(doc, gpifDocument{XMLName: doc.XMLName}) {
+		context.add(diagnosticSource("GPIF.Score.Empty", "score-core", ParseDiagnosticInvalidData), ParseDiagnostic{SourcePath: "/GPIF", Reason: "empty GPIF document"})
+	}
 	gpifAuditReferences(doc, context)
 }
 
@@ -447,7 +464,7 @@ func gpifAuditPropertyConflictValues[T any](context *parseContext, properties []
 func gpifAuditMasterBarCardinality(doc gpifDocument, context *parseContext) {
 	staffCounts := make(map[string]int, len(doc.Tracks.Tracks))
 	for _, track := range doc.Tracks.Tracks {
-		staffCounts[track.ID] = max(1, len(track.Staves.Staff))
+		staffCounts[track.ID] = track.staffCount()
 	}
 	trackIDs := splitIDs(doc.MasterTrack.Tracks)
 	for masterBarIndex, masterBar := range doc.MasterBars.MasterBars {
@@ -568,7 +585,7 @@ type gpifCapoResolution struct {
 }
 
 func gpifResolveCapo(track gpifTrack) (gpifCapoResolution, error) {
-	values, err := gpifResolveStaffCapos(track, max(1, len(track.Staves.Staff)))
+	values, err := gpifResolveStaffCapos(track, track.staffCount())
 	if err != nil {
 		return gpifCapoResolution{}, err
 	}
@@ -614,8 +631,8 @@ var gpifNotePropertySources = map[string]parseDiagnosticSource{
 	"BendDestinationValue":  diagnosticSource("GPIF.Note.Property.BendDestinationValue.MissingPayload", "note-and-beat-semantics", ParseDiagnosticInvalidData),
 	"Element":               diagnosticSource("GPIF.Note.Property.Element", "percussion-articulations", ParseDiagnosticInvalidData),
 	"Variation":             diagnosticSource("GPIF.Note.Property.Variation", "percussion-articulations", ParseDiagnosticInvalidData),
-	"Tone":                  diagnosticSource("GPIF.Note.Property.Tone", "note-and-beat-semantics", ParseDiagnosticUnsupportedFeature),
-	"Octave":                diagnosticSource("GPIF.Note.Property.Octave", "note-and-beat-semantics", ParseDiagnosticUnsupportedFeature),
+	"Tone":                  diagnosticSource("GPIF.Note.Property.Tone", "note-and-beat-semantics", ParseDiagnosticInvalidData),
+	"Octave":                diagnosticSource("GPIF.Note.Property.Octave", "note-and-beat-semantics", ParseDiagnosticInvalidData),
 }
 
 var gpifTechniqueMissingPayloadSources = map[string]parseDiagnosticSource{
@@ -683,6 +700,12 @@ func gpifAuditNoteProperty(context *parseContext, noteID, path string, property 
 	case "Fret":
 		gpifAuditPropertyPayload(context, diagnosticSource("GPIF.Note.Property.Fret.MissingPayload", "note-and-beat-semantics", ParseDiagnosticInvalidData), property.Fret != nil, propertyPath, noteID, "note-and-beat-semantics", "Fret")
 	case "String":
+		if property.String != nil && math.Trunc(*property.String) != *property.String {
+			context.add(diagnosticSource("GPIF.Note.Property.String.Invalid", "note-and-beat-semantics", ParseDiagnosticInvalidData), ParseDiagnostic{
+				SourcePath: propertyPath + "/String", ObjectID: noteID, Location: ParseLocation{NoteID: noteID},
+				Reason: fmt.Sprintf("string index %v must be an integer", *property.String),
+			})
+		}
 		gpifAuditPropertyPayload(context, diagnosticSource("GPIF.Note.Property.String.MissingPayload", "note-and-beat-semantics", ParseDiagnosticInvalidData), property.String != nil, propertyPath, noteID, "note-and-beat-semantics", "String")
 	case "Midi":
 		gpifAuditPropertyPayload(context, diagnosticSource("GPIF.Note.Property.Midi.MissingPayload", "percussion-articulations", ParseDiagnosticInvalidData), property.Number != nil, propertyPath, noteID, "percussion-articulations", "Number")
@@ -760,12 +783,10 @@ func gpifAuditNoteProperty(context *parseContext, noteID, path string, property 
 		gpifAuditPropertyPayload(context, gpifNotePropertySources[property.Name], payload != nil, propertyPath, noteID, "percussion-articulations", property.Name)
 	case "ConcertPitch", "TransposedPitch":
 		gpifAuditPitchPayload(context, noteID, propertyPath, property)
-	case "Tone", "Octave":
-		context.add(gpifNotePropertySources[property.Name], ParseDiagnostic{
-			Kind: ParseDiagnosticUnsupportedFeature, SourcePath: propertyPath, ObjectID: noteID,
-			Location: ParseLocation{NoteID: noteID}, Feature: "note-and-beat-semantics",
-			Reason: fmt.Sprintf("recognized GPIF pitch property %q has no destination in Song", property.Name),
-		})
+	case "Tone":
+		gpifAuditPropertyPayload(context, gpifNotePropertySources[property.Name], property.Step != nil, propertyPath, noteID, "note-and-beat-semantics", "Step")
+	case "Octave":
+		gpifAuditPropertyPayload(context, gpifNotePropertySources[property.Name], property.Number != nil, propertyPath, noteID, "note-and-beat-semantics", "Number")
 	default:
 		context.add(diagnosticSource("GPIF.Note.Property.Unknown", "note-and-beat-semantics", ParseDiagnosticUnknownSyntax), ParseDiagnostic{
 			Kind: ParseDiagnosticUnknownSyntax, SourcePath: propertyPath, ObjectID: noteID,
@@ -975,10 +996,20 @@ func gpifAuditReferences(doc gpifDocument, context *parseContext) {
 	}
 
 	gpifAuditReferenceList(context, diagnosticSource("GPIF.MasterTrack.Tracks.Reference", "staff-ownership", ParseDiagnosticInvalidData), splitIDs(doc.MasterTrack.Tracks), tracks, "/GPIF/MasterTrack/Tracks", "", ParseLocation{}, "staff-ownership")
-	barChordScopes := make(map[string]map[string]struct{})
+	type chordTargets struct{ track, staff map[string]struct{} }
+	barChordScopes := make(map[string][]chordTargets)
+	scopes := make(map[string][]chordTargets)
 	trackByID := make(map[string]gpifTrack, len(doc.Tracks.Tracks))
 	for _, track := range doc.Tracks.Tracks {
 		trackByID[track.ID] = track
+		scope := chordScopes[track.ID]
+		for staff := range track.staffCount() {
+			targets := chordTargets{track: scope.track}
+			if staff < len(scope.staves) {
+				targets.staff = scope.staves[staff]
+			}
+			scopes[track.ID] = append(scopes[track.ID], targets)
+		}
 	}
 	for index, masterBar := range doc.MasterBars.MasterBars {
 		gpifAuditReferenceList(context, diagnosticSource("GPIF.MasterBar.Bars.Reference", "staff-ownership", ParseDiagnosticInvalidData), splitIDs(masterBar.Bars), bars, fmt.Sprintf("/GPIF/MasterBars/MasterBar[%d]/Bars", index), "", ParseLocation{}, "staff-ownership")
@@ -989,36 +1020,27 @@ func gpifAuditReferences(doc gpifDocument, context *parseContext) {
 			if !exists {
 				continue
 			}
-			staffCount := max(1, len(track.Staves.Staff))
+			staffCount := track.staffCount()
 			for staffIndex := 0; staffIndex < staffCount && barIndex < len(barIDs); staffIndex++ {
 				barID := barIDs[barIndex]
 				barIndex++
 				if barID == "-1" {
 					break
 				}
-				scope := make(map[string]struct{})
-				for id := range chordScopes[trackID].track {
-					scope[id] = struct{}{}
-				}
-				if staffIndex < len(chordScopes[trackID].staves) {
-					for id := range chordScopes[trackID].staves[staffIndex] {
-						scope[id] = struct{}{}
-					}
-				}
-				barChordScopes[barID] = scope
+				barChordScopes[barID] = append(barChordScopes[barID], scopes[trackID][staffIndex])
 			}
 		}
 	}
-	voiceChordScopes := make(map[string][]map[string]struct{})
+	voiceChordScopes := make(map[string][]chordTargets)
 	for _, bar := range doc.Bars.Bars {
 		gpifAuditReferenceList(context, diagnosticSource("GPIF.Bar.Voices.Reference", "note-and-beat-semantics", ParseDiagnosticInvalidData), splitIDs(bar.Voices), voices, gpifObjectPath("Bars/Bar", bar.ID)+"/Voices", bar.ID, ParseLocation{BarID: bar.ID}, "note-and-beat-semantics")
 		for _, voiceID := range splitIDs(bar.Voices) {
 			if scope, ok := barChordScopes[bar.ID]; ok {
-				voiceChordScopes[voiceID] = append(voiceChordScopes[voiceID], scope)
+				voiceChordScopes[voiceID] = append(voiceChordScopes[voiceID], scope...)
 			}
 		}
 	}
-	beatChordScopes := make(map[string][]map[string]struct{})
+	beatChordScopes := make(map[string][]chordTargets)
 	for _, voice := range doc.Voices.Voices {
 		gpifAuditReferenceList(context, diagnosticSource("GPIF.Voice.Beats.Reference", "note-and-beat-semantics", ParseDiagnosticInvalidData), splitIDs(voice.Beats), beats, gpifObjectPath("Voices/Voice", voice.ID)+"/Beats", voice.ID, ParseLocation{VoiceID: voice.ID}, "note-and-beat-semantics")
 		for _, beatID := range splitIDs(voice.Beats) {
@@ -1032,14 +1054,17 @@ func gpifAuditReferences(doc gpifDocument, context *parseContext) {
 		gpifAuditReferenceList(context, diagnosticSource("GPIF.Beat.Rhythm.Reference", "rhythm", ParseDiagnosticInvalidData), []string{beat.Rhythm.Ref}, rhythms, path+"/Rhythm", beat.ID, location, "rhythm")
 		targetScopes := beatChordScopes[beat.ID]
 		if len(targetScopes) == 0 {
-			targetScopes = []map[string]struct{}{chords}
+			targetScopes = []chordTargets{{track: chords}}
 		}
 		for _, targets := range targetScopes {
 			if beat.Chord == "" || beat.Chord == "-1" {
 				break
 			}
-			if _, exists := targets[beat.Chord]; !exists {
-				gpifAuditReferenceList(context, diagnosticSource("GPIF.Beat.Chord.Reference", "note-and-beat-semantics", ParseDiagnosticInvalidData), []string{beat.Chord}, targets, path+"/Chord", beat.ID, location, "note-and-beat-semantics")
+			if _, local := targets.staff[beat.Chord]; local {
+				continue
+			}
+			if _, exists := targets.track[beat.Chord]; !exists {
+				gpifAuditReferenceList(context, diagnosticSource("GPIF.Beat.Chord.Reference", "note-and-beat-semantics", ParseDiagnosticInvalidData), []string{beat.Chord}, targets.track, path+"/Chord", beat.ID, location, "note-and-beat-semantics")
 				break
 			}
 		}
@@ -1108,7 +1133,7 @@ func gpifAddID(context *parseContext, emptySource, duplicateSource parseDiagnost
 
 func gpifAuditReferenceList(context *parseContext, source parseDiagnosticSource, references []string, targets map[string]struct{}, path, objectID string, location ParseLocation, feature string) {
 	for _, reference := range references {
-		if reference == "" || reference == "-1" {
+		if (reference == "" || reference == "-1") && source.code != "GPIF.Beat.Rhythm.Reference" {
 			continue
 		}
 		if _, exists := targets[reference]; !exists {

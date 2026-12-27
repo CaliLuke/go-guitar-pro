@@ -6,7 +6,6 @@ import (
 	"encoding/xml"
 	"errors"
 	"math"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -206,11 +205,26 @@ func runConformanceTransposition(run *conformanceRun) {
 
 func TestAlphaTabPreservesTransposition(t *testing.T) {
 	requireAlphaTabConformance(t)
-	const upstream = "references/alphaTab/packages/alphatab/test-data/guitarpro8/e.gp"
-	data, err := os.ReadFile(upstream)
-	if err != nil {
-		t.Fatal(err)
+	for _, path := range []string{"testdata/gp3/bends.gp3", "testdata/gp4/bends.gp4", "testdata/gp5/bends.gp5"} {
+		t.Run(path, func(t *testing.T) {
+			legacy, err := ParseFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			output, _, err := ExportWithReport(legacy, ExportFormatGP8, ExportOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var before, after []conformanceAlphaTabTranspositionStaff
+			readAlphaTabOracleFacts(t, "--transposition", path, &before)
+			readAlphaTabOracleFacts(t, "--transposition", writeConformanceFixture(t, output), &after)
+			if len(before) != 1 || len(after) != 1 || before[0].DisplayPitch != -12 || after[0].DisplayPitch != -12 ||
+				after[0].TranspositionPitch != 0 || before[0].FirstNoteSoundingMIDI != after[0].FirstNoteSoundingMIDI {
+				t.Fatalf("legacy octave or sounding pitch changed: %#v to %#v", before, after)
+			}
+		})
 	}
+	data := pinnedAlphaTabFixture(t, "guitarpro8/e.gp")
 	song, err := Parse(data)
 	if err != nil {
 		t.Fatal(err)

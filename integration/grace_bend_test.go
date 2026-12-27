@@ -74,3 +74,20 @@ func TestGP8GraceBendLossPolicy(t *testing.T) {
 		}
 	}
 }
+
+func TestGP4GraceWithoutSoundedOwner(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp4/fade-to-black.gp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(song *gp.Song) {
+		beats := song.Tracks[2].Measures[20].Voices[0].Beats
+		if len(beats) < 6 || len(beats[4].Notes) != 1 || len(beats[5].Notes) != 1 ||
+			beats[4].Notes[0].Kind != gp.NoteTypeDead || beats[5].Notes[0].Kind == gp.NoteTypeRest ||
+			beats[4].ExactStart.Compare(*beats[5].ExactStart) != 0 {
+			t.Fatal("effect-only record should yield a standalone grace without inventing an owner")
+		}
+	}
+	check(song)
+	check(boundaryParse(t, boundaryExport(t, song)))
+}

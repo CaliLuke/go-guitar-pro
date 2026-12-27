@@ -98,9 +98,7 @@ type gpifAutomationValue struct {
 
 func (value gpifAutomationValue) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
 	if value.cdata {
-		return encoder.EncodeElement(struct {
-			Text string `xml:",cdata"`
-		}{Text: value.Text}, start)
+		return gpifCDATA(value.Text).MarshalXML(encoder, start)
 	}
 	type wireValue gpifAutomationValue
 	return encoder.EncodeElement(wireValue(value), start)
@@ -237,7 +235,8 @@ type gpifDiagramFingering struct {
 }
 
 type gpifDiagramPosition struct {
-	Fret   int    `xml:"fret,attr"`
+	// Signed relative frets and the unsigned 0xffffffff sentinel must both fit.
+	Fret   int64  `xml:"fret,attr"`
 	Finger string `xml:"finger,attr"`
 	String *int   `xml:"string,attr"`
 }
@@ -534,6 +533,7 @@ type gpifProperties struct {
 }
 
 type gpifProperty struct {
+	Step      *int       `xml:"Step"`
 	Element   *int       `xml:"Element"`
 	Variation *int       `xml:"Variation"`
 	Rasgueado *string    `xml:"Rasgueado"`
@@ -574,6 +574,7 @@ type gpifNote struct {
 	AntiAccent             string         `xml:"AntiAccent,omitempty"`
 	Properties             gpifProperties `xml:"Properties"`
 	Accent                 int            `xml:"Accent,omitempty"`
+	Duration               *float64       `xml:"Duration,omitempty"`
 }
 
 type gpifTrill struct {

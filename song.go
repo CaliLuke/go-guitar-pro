@@ -58,9 +58,10 @@ type Song struct {
 	pageCompatibilitySet bool
 	// InitialTempo preserves the authored opening BPM, including fractions. Tempo
 	// remains the rounded legacy compatibility projection.
-	InitialTempo SourceValue[BPM]
-	Tempo        int16
-	Key          KeySignature
+	InitialTempo         SourceValue[BPM]
+	importedOpeningTempo BPM
+	Tempo                int16
+	Key                  KeySignature
 	// HideTempo controls synthesized opening tempo visibility. An explicit opening
 	// TempoAutomation.Hidden takes precedence; export reports disagreement. GPIF
 	// import initializes this compatibility value from the first opening event.
@@ -191,7 +192,7 @@ func (s *Song) readBinary(c *cursor) error {
 		if pageSetupErr := s.readPageSetup(c); pageSetupErr != nil {
 			return fmt.Errorf("reading page setup: %w", pageSetupErr)
 		}
-		s.TempoName, err = c.readIntSizeString()
+		s.TempoName, err = c.readIntByteSizeString()
 		if err != nil {
 			return fmt.Errorf("reading tempo name: %w", err)
 		}
@@ -201,6 +202,9 @@ func (s *Song) readBinary(c *cursor) error {
 	tempo, err := c.readInt()
 	if err != nil {
 		return fmt.Errorf("reading tempo: %w", err)
+	}
+	if tempo < 0 || tempo > 32767 {
+		return fmt.Errorf("opening tempo %d outside 0..32767", tempo)
 	}
 	s.Tempo = int16(tempo)
 	s.InitialTempo = KnownSourceValue(BPM(tempo))
@@ -217,6 +221,9 @@ func (s *Song) readBinary(c *cursor) error {
 	keyInt, err := c.readInt()
 	if err != nil {
 		return fmt.Errorf("reading key: %w", err)
+	}
+	if keyInt < -128 || keyInt > 127 {
+		return fmt.Errorf("key %d outside int8 range", keyInt)
 	}
 	s.Key.Key = int8(keyInt)
 
@@ -290,7 +297,13 @@ func (s *Song) readBinary(c *cursor) error {
 		s.Tracks[trackIndex].populateSingleStaff()
 		s.Tracks[trackIndex].markCapoFretCompatibility()
 		track := &s.Tracks[trackIndex]
-		settings := StaffNotationSettings{Standard: track.Settings.Notation, Tablature: track.Settings.Tablature && !track.PercussionTrack}
+		// GP3–5 imply octave-down notation for guitar, bass, contrabass
+		// and banjo. Resolve it once so edits never change sounding pitch.
+		program := s.Channels[track.ChannelIndex].Instrument
+		if !track.PercussionTrack && ((program >= 24 && program <= 39) || program == 43 || program == 105) {
+			track.Staves[0].DisplayTranspositionPitch = -12
+		}
+		settings := StaffNotationSettings{Standard: track.Settings.Notation, Tablature: track.Settings.Tablature && (major >= 5 || !track.PercussionTrack)}
 		track.Staves[0].NotationSettings = &settings
 		track.markNotationCompatibility()
 	}

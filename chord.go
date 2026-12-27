@@ -2,6 +2,11 @@
 
 package goguitarpro
 
+import (
+	"fmt"
+	"math"
+)
+
 var sharpNotes = [12]string{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
 
 // PitchClass represents a pitch class.
@@ -117,29 +122,48 @@ func (s *Song) readChord(c *cursor, stringCount uint8) (Chord, error) {
 }
 
 func (s *Song) readOldFormatChord(c *cursor, ch Chord) (Chord, error) {
-	name, err := c.readIntSizeString()
+	name, err := c.readIntByteSizeString()
 	if err != nil {
 		return ch, err
 	}
 	ch.Name = name
-	ff32, err := c.readInt()
-	if err != nil {
-		return ch, err
+	slots := 6
+	if versionGTE(s.Version.Number, [3]byte{4, 0, 6}) {
+		slots = 7
 	}
-	ff := uint8(ff32)
-	ch.FirstFret = &ff
-	if ff > 0 {
-		for i := 0; i < 6; i++ {
-			fret32, err := c.readInt()
-			if err != nil {
-				return ch, err
+	err = readChordFrets(c, &ch, slots, true)
+	return ch, err
+}
+
+// Old diagrams omit all string slots when there is no first fret.
+func readChordFrets(c *cursor, ch *Chord, slots int, old bool) error {
+	first, err := c.readInt()
+	if err != nil {
+		return err
+	}
+	if first < 0 || first > math.MaxUint8 {
+		return fmt.Errorf("invalid first chord fret %d", first)
+	}
+	if old && first == 0 {
+		ch.Strings, ch.Length, ch.FirstFret = nil, 0, nil
+		// GP8 opens this as an empty diagram at the owning staff width.
+		return nil
+	}
+	value := uint8(first)
+	ch.FirstFret = &value
+	for i := range slots {
+		fret, readErr := c.readInt()
+		if readErr != nil {
+			return readErr
+		}
+		if i < len(ch.Strings) {
+			if fret < -1 || fret > math.MaxInt8 {
+				return fmt.Errorf("invalid chord fret %d at string %d", fret, i+1)
 			}
-			if i < len(ch.Strings) {
-				ch.Strings[i] = int8(fret32)
-			}
+			ch.Strings[i] = int8(fret)
 		}
 	}
-	return ch, nil
+	return nil
 }
 
 func (s *Song) readNewFormatChordV3(c *cursor, ch Chord) (Chord, error) {
@@ -209,54 +233,11 @@ func (s *Song) readNewFormatChordV3(c *cursor, ch Chord) (Chord, error) {
 	}
 	eleventh := ChordAlteration(eleventhVal)
 	ch.Eleventh = &eleventh
-	ffVal, err := c.readInt()
-	if err != nil {
+	if err = readChordFrets(c, &ch, 6, false); err != nil {
 		return ch, err
 	}
-	ffU := uint8(ffVal)
-	ch.FirstFret = &ffU
-	for i := 0; i < 6; i++ {
-		fret, fretErr := c.readInt()
-		if fretErr != nil {
-			return ch, fretErr
-		}
-		if i < len(ch.Strings) {
-			ch.Strings[i] = int8(fret)
-		}
-	}
-	barreCount, err := c.readInt()
-	if err != nil {
+	if err = readChordBarres(&ch, 2, c.readInt); err != nil {
 		return ch, err
-	}
-	barreFrets := make([]int32, 2)
-	barreStarts := make([]int32, 2)
-	barreEnds := make([]int32, 2)
-	for i := 0; i < 2; i++ {
-		barreFrets[i], err = c.readInt()
-		if err != nil {
-			return ch, err
-		}
-	}
-	for i := 0; i < 2; i++ {
-		barreStarts[i], err = c.readInt()
-		if err != nil {
-			return ch, err
-		}
-	}
-	for i := 0; i < 2; i++ {
-		barreEnds[i], err = c.readInt()
-		if err != nil {
-			return ch, err
-		}
-	}
-	for i := 0; i < int(barreCount) && i < 2; i++ {
-		start := min(barreStarts[i], barreEnds[i])
-		end := max(barreStarts[i], barreEnds[i])
-		ch.Barres = append(ch.Barres, Barre{
-			Fret:  int8(barreFrets[i]),
-			Start: int8(start),
-			End:   int8(end),
-		})
 	}
 	for i := 0; i < 7; i++ {
 		om, omissionErr := c.readBool()
@@ -338,54 +319,11 @@ func (s *Song) readNewFormatChordV4(c *cursor, ch Chord) (Chord, error) {
 	}
 	eleventh := ChordAlteration(eleventhByte)
 	ch.Eleventh = &eleventh
-	ffVal, err := c.readInt()
-	if err != nil {
+	if err = readChordFrets(c, &ch, 7, false); err != nil {
 		return ch, err
 	}
-	ffU := uint8(ffVal)
-	ch.FirstFret = &ffU
-	for i := 0; i < 7; i++ {
-		fret, fretErr := c.readInt()
-		if fretErr != nil {
-			return ch, fretErr
-		}
-		if i < len(ch.Strings) {
-			ch.Strings[i] = int8(fret)
-		}
-	}
-	barreCount, err := c.readByte()
-	if err != nil {
+	if err = readChordBarres(&ch, 5, c.readByte); err != nil {
 		return ch, err
-	}
-	barreFrets := make([]byte, 5)
-	barreStarts := make([]byte, 5)
-	barreEnds := make([]byte, 5)
-	for i := 0; i < 5; i++ {
-		barreFrets[i], err = c.readByte()
-		if err != nil {
-			return ch, err
-		}
-	}
-	for i := 0; i < 5; i++ {
-		barreStarts[i], err = c.readByte()
-		if err != nil {
-			return ch, err
-		}
-	}
-	for i := 0; i < 5; i++ {
-		barreEnds[i], err = c.readByte()
-		if err != nil {
-			return ch, err
-		}
-	}
-	for i := 0; i < int(barreCount) && i < 5; i++ {
-		start := min(barreStarts[i], barreEnds[i])
-		end := max(barreStarts[i], barreEnds[i])
-		ch.Barres = append(ch.Barres, Barre{
-			Fret:  int8(barreFrets[i]),
-			Start: int8(start),
-			End:   int8(end),
-		})
 	}
 	for i := 0; i < 7; i++ {
 		om, omissionErr := c.readBool()
@@ -412,4 +350,33 @@ func (s *Song) readNewFormatChordV4(c *cursor, ch Chord) (Chord, error) {
 	}
 	ch.Show = &show
 	return ch, nil
+}
+
+// GP3 uses 32-bit fields with two slots. GP4 and GP5 use bytes with five.
+func readChordBarres[T int32 | byte](ch *Chord, slots int, read func() (T, error)) error {
+	count, err := read()
+	if err != nil {
+		return err
+	}
+	if int(count) < 0 || int(count) > slots {
+		return fmt.Errorf("invalid barre count %d", count)
+	}
+	var values [3][5]T
+	for field := range values {
+		for i := range slots {
+			values[field][i], err = read()
+			if err != nil {
+				return err
+			}
+		}
+	}
+	for i := range int(count) {
+		fret := values[0][i]
+		start, end := min(values[1][i], values[2][i]), max(values[1][i], values[2][i])
+		if start < 0 || end > math.MaxInt8 || fret < 0 || fret > math.MaxInt8 {
+			return fmt.Errorf("invalid chord barre %d", i)
+		}
+		ch.Barres = append(ch.Barres, Barre{Fret: int8(fret), Start: int8(start), End: int8(end)})
+	}
+	return nil
 }

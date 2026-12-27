@@ -51,7 +51,7 @@ func TestAlphaTabGraceTimers(t *testing.T) {
 	requireAlphaTabConformance(t)
 	var want []beatTimerFact
 	readAlphaTabOracleFacts(t, "--beat-timer", graceTimerFixture, &want)
-	if len(want) != 18 {
+	if len(want) != 12 {
 		t.Fatalf("source beat count%d", len(want))
 	}
 	values := []*int64{nil, nil, ptrTo(int64(0)), ptrTo(int64(99)), ptrTo(maxBeatTimerMilliseconds), ptrTo(int64(25))}
@@ -302,8 +302,8 @@ func assertLongGraceTimerSequence(run *conformanceRun) {
 		var want []beatTimerFact
 		if os.Getenv("ALPHATAB_CONFORMANCE") == "1" {
 			readAlphaTabOracleFacts(run.t, "--beat-timer", writeConformanceFixture(run.t, source), &want)
-			if len(want) != 522 {
-				run.t.Fatalf("source facts=%d, want522", len(want))
+			if len(want) != 516 {
+				run.t.Fatalf("source facts=%d, want516", len(want))
 			}
 		}
 		for generation := 0; generation < 2; generation++ {

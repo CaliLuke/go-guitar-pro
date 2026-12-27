@@ -11,13 +11,12 @@ import (
 )
 
 type gpifPendingGrace struct {
-	beat    Beat
-	onBeat  bool
-	noteIDs []string
+	beat   Beat
+	onBeat bool
 }
 
-func gpifApplyPendingGrace(target *Beat, pending []gpifPendingGrace, percussion bool, context *parseContext) []Beat {
-	if gpifRetainTimedGraceGroup(target, pending, percussion) {
+func gpifApplyPendingGrace(target *Beat, pending []gpifPendingGrace, percussion bool) []Beat {
+	if gpifRetainGraceGroup(target, pending, percussion) {
 		beats := make([]Beat, len(pending))
 		for i, grace := range pending {
 			beats[i] = grace.beat
@@ -36,18 +35,9 @@ func gpifApplyPendingGrace(target *Beat, pending []gpifPendingGrace, percussion 
 			graceNote := pendingBeat.beat.Notes[noteIndex]
 			effect := gpifGraceEffect(&graceNote, &pendingBeat.beat.Duration, pendingBeat.onBeat, pendingIndex)
 			effect.Timer = cloneBeatTimer(pendingBeat.beat.Timer)
+			effect.PreferredBeamDirection = pendingBeat.beat.PreferredBeamDirection
 			targetIndex := gpifGraceTarget(target, &graceNote, percussion)
 			if targetIndex >= 0 {
-				noteID := ""
-				if noteIndex < len(pendingBeat.noteIDs) {
-					noteID = pendingBeat.noteIDs[noteIndex]
-				}
-				if graceNote.AccidentalMode != NoteAccidentalDefault {
-					context.add(gpifPitchContextSource, ParseDiagnostic{SourcePath: gpifObjectPath("Notes/Note", noteID) + "/Properties", ObjectID: noteID, Location: ParseLocation{NoteID: noteID}, Reason: "ordered GraceEffect has no independent authored accidental mode"})
-				}
-				if graceNote.Effect.HammerDestination {
-					context.add(diagnosticSource("GPIF.Note.HammerDestination.Grace", "note-and-beat-semantics", ParseDiagnosticUnsupportedFeature), ParseDiagnostic{SourcePath: gpifObjectPath("Notes/Note", noteID) + "/Properties/Property[@name=\"HopoDestination\"]", ObjectID: noteID, Location: ParseLocation{NoteID: noteID}, Reason: "ordered GraceEffect has no independent authored hammer/pull destination marker"})
-				}
 				target.Notes[targetIndex].Effect.Graces = append(target.Notes[targetIndex].Effect.Graces, effect)
 				continue
 			}
@@ -63,18 +53,55 @@ func gpifApplyPendingGrace(target *Beat, pending []gpifPendingGrace, percussion 
 // Keep a timed source group intact when attachment would split a chord or
 // move an orphan ahead of earlier attached graces, or exceed the sequence range.
 // A timer belongs to its source beat.
-func gpifRetainTimedGraceGroup(target *Beat, pending []gpifPendingGrace, percussion bool) bool {
-	hasTimer, needsStandalone := false, len(pending) > math.MaxUint8+1
+func gpifRetainGraceGroup(target *Beat, pending []gpifPendingGrace, percussion bool) bool {
+	if len(pending) > math.MaxUint8+1 {
+		return true
+	}
+	hasTimer, needsStandalone := false, false
 	for _, grace := range pending {
+		b := &grace.beat
+		if graceNeedsBeat(b) {
+			return true
+		}
+		d := b.Duration
+		if d.Dotted || d.DoubleDotted || d.TupletEnters != d.TupletTimes || d.Value > math.MaxUint8 {
+			return true
+		}
 		hasTimer = hasTimer || grace.beat.Timer != nil
 		needsStandalone = needsStandalone || len(grace.beat.Notes) == 0
 		for i := range grace.beat.Notes {
+			if graceNeedsNote(&grace.beat.Notes[i]) {
+				return true
+			}
 			if gpifGraceTarget(target, &grace.beat.Notes[i], percussion) < 0 {
 				needsStandalone = true
 			}
 		}
 	}
 	return hasTimer && needsStandalone
+}
+
+// Attaching a grace to its owner can express just one transition. Keep
+// the source beat for independent curves, articulations and technique marks.
+func graceNeedsNote(n *Note) bool {
+	e := &n.Effect
+	return n.unassignedPercussion || n.Ornament != NoteOrnamentNone || n.ShowStringNumber || n.TieOrigin || n.Kind == NoteTypeTie ||
+		e.Bend != nil || e.Trill != nil || e.TremoloPicking != nil || e.Harmonic != nil ||
+		e.LetRing || e.PalmMute || e.HasLeftHandFinger || e.HasRightHandFinger ||
+		e.Accent != NoteAccentNone || e.Staccato || e.GhostNote || e.HammerDestination ||
+		e.Tapped || e.LeftHandTapped || e.Vibrato || e.VibratoStrength != NoteVibratoNone ||
+		len(e.Slides) > 1 || (len(e.Slides) == 1 && (e.Hammer || e.Slides[0] != SlideLegatoSlideTo))
+}
+
+// These beat-wide marks have no independent field on an attached grace.
+func graceNeedsBeat(b *Beat) bool {
+	e := &b.Effect
+	return b.Text != "" || b.Lyrics != nil || b.Legato != nil || b.BarreFret != nil ||
+		b.BeamingMode != BeatBeamingAuto || b.InvertBeamDirection || b.Octave != OctaveNone ||
+		b.Slashed || b.DeadSlapped || e.Chord != nil || e.TremoloBar != nil || e.TremoloPicking != nil ||
+		e.PickStroke != BeatStrokeDirectionNone || e.Stroke.Direction != BeatStrokeDirectionNone ||
+		e.Tap || e.Slap || e.Pop || e.HasRasgueado || e.Vibrato || e.Fade != BeatFadeNone ||
+		e.Golpe != 0 || e.Hairpin != HairpinNone || e.WahPedal != WahPedalNone
 }
 
 func gpifGraceTarget(target *Beat, grace *Note, percussion bool) int {
@@ -123,16 +150,20 @@ func gpifGraceEffect(note *Note, duration *Duration, onBeat bool, sequence int) 
 		}
 	}
 	return GraceEffect{
-		Duration:                  uint8(min(uint16(math.MaxUint8), duration.Value)),
-		Fret:                      legacyFret,
-		ExactFret:                 exactFret,
-		PercussionArticulation:    note.PercussionArticulation,
-		HasPercussionArticulation: note.HasPercussionArticulation,
-		IsDead:                    note.Kind == NoteTypeDead,
-		IsOnBeat:                  onBeat,
-		Sequence:                  uint8(min(sequence, math.MaxUint8)),
-		Transition:                transition,
-		Velocity:                  note.Velocity,
+		AccidentalMode:             note.AccidentalMode,
+		accidentalSource:           note.accidentalSource,
+		percussionPitchPlaceholder: note.percussionPitchPlaceholder,
+		percussionStaffPosition:    note.percussionStaffPosition,
+		Duration:                   uint8(duration.Value),
+		Fret:                       legacyFret,
+		ExactFret:                  exactFret,
+		PercussionArticulation:     note.PercussionArticulation,
+		HasPercussionArticulation:  note.HasPercussionArticulation,
+		IsDead:                     note.Kind == NoteTypeDead,
+		IsOnBeat:                   onBeat,
+		Sequence:                   uint8(sequence),
+		Transition:                 transition,
+		Velocity:                   note.Velocity,
 	}
 }
 
@@ -154,14 +185,14 @@ func gpifReadStaffStrings(staff gpifStaff) ([]GuitarString, error) {
 			continue
 		}
 		values := splitIDs(property.Pitches)
-		if len(values) > math.MaxInt8 {
-			return nil, fmt.Errorf("tuning has %d strings; maximum is %d", len(values), math.MaxInt8)
+		if len(values) == 0 || len(values) > math.MaxInt8 {
+			return nil, fmt.Errorf("invalid tuning length %d", len(values))
 		}
 		strings := make([]GuitarString, 0, len(values))
 		for sourceIndex := len(values) - 1; sourceIndex >= 0; sourceIndex-- {
-			value, err := strconv.ParseInt(values[sourceIndex], 10, 64)
-			if err != nil || value < 0 || value > 127 {
-				return nil, fmt.Errorf("tuning pitch %q is not a MIDI value in 0..127", values[sourceIndex])
+			value, err := strconv.ParseUint(values[sourceIndex], 10, 7)
+			if err != nil {
+				return nil, fmt.Errorf("invalid tuning pitch %q", values[sourceIndex])
 			}
 			strings = append(strings, GuitarString{
 				Number: int8(len(strings) + 1),
@@ -330,10 +361,10 @@ func gpifChordFingerings(id string, diagram *gpifDiagram, strings []int8) ([]Fin
 		if fingerings[publicIndex] != FingeringUnknown {
 			return nil, nil, fmt.Errorf("diagram %q repeats fingering for string %d", id, *position.String)
 		}
-		if position.Fret > math.MaxInt-diagram.BaseFret {
-			return nil, nil, fmt.Errorf("diagram %q fingering fret %d plus base fret %d overflows int", id, position.Fret, diagram.BaseFret)
+		if position.Fret > math.MaxInt64-int64(diagram.BaseFret) {
+			return nil, nil, fmt.Errorf("diagram %q fingering fret %d plus base fret %d overflows int64", id, position.Fret, diagram.BaseFret)
 		}
-		absoluteFret := diagram.BaseFret + position.Fret
+		absoluteFret := int64(diagram.BaseFret) + position.Fret
 		if position.Finger == "None" && position.Fret == math.MaxUint32 {
 			absoluteFret = -1
 		}
@@ -367,6 +398,9 @@ func gpifChordFingerings(id string, diagram *gpifDiagram, strings []int8) ([]Fin
 		for _, position := range positions[1:] {
 			start = min(start, position)
 			end = max(end, position)
+		}
+		if end > math.MaxInt8 {
+			return nil, nil, fmt.Errorf("diagram %q barre positions %d..%d exceed the maximum position %d", id, start, end, math.MaxInt8)
 		}
 		barres = append(barres, Barre{Fret: key.fret, Start: int8(start), End: int8(end)})
 	}

@@ -239,10 +239,18 @@ func TestHammerGraceAndOccurrenceIsolation(t *testing.T) {
 		t.Fatal(e)
 	}
 	result, e := ParseWithOptions(conformanceGPIFArchive(t, string(raw)), ParseOptions{})
-	if e != nil || !slices.ContainsFunc(result.Diagnostics, func(d ParseDiagnostic) bool {
-		return d.Code == "GPIF.Note.HammerDestination.Grace" && d.Location.NoteID == "0"
-	}) {
-		t.Fatal("grace loss missing", e, result.Diagnostics)
+	if e != nil {
+		t.Fatal(e)
+	}
+	reopened, err := Parse(mustStringNumberExport(t, result.Song))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, song := range []*Song{result.Song, reopened} {
+		group := song.Tracks[0].Measures[0].Voices[0].Beats
+		if len(group) < 2 || !group[0].isGrace || !group[0].Notes[0].Effect.HammerDestination || group[1].Notes[0].Effect.HammerDestination {
+			t.Fatal("grace destination lost or moved to owner")
+		}
 	}
 	doc = conformanceWireDocument(t, data)
 	doc.Beats.Beats[1].Notes = doc.Beats.Beats[0].Notes

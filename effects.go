@@ -36,6 +36,7 @@ type BendPoint struct {
 
 	importedPosition       uint8
 	hasImportedExactOffset bool
+	hold                   *bendHold
 }
 
 // BendEffect describes string bends and tremolo bars.
@@ -49,6 +50,14 @@ type BendEffect struct {
 
 // GraceEffect represents a grace note effect.
 type GraceEffect struct {
+	// AccidentalMode controls this grace's spelling independently of its owner.
+	AccidentalMode             NoteAccidentalMode
+	accidentalSource           *noteAccidentalSource
+	percussionPitchPlaceholder bool
+	percussionStaffPosition    drumPosition
+	// PreferredBeamDirection is the grace beat's stem override, independent
+	// of the main beat. Set the same direction on every note of a grace chord.
+	PreferredBeamDirection VoiceDirection
 	// Timer owns the timer mark on this grace beat. Nil means no timer.
 	// Notes in one grace chord must request equal timer states. Each parsed
 	// occurrence owns independent storage; edit all chord members together.
@@ -71,6 +80,35 @@ type GraceEffect struct {
 	Sequence   uint8
 	Transition GraceEffectTransition
 	Velocity   int16
+}
+
+func (grace *GraceEffect) pitchedNote(stringNumber int8) Note {
+	n := defaultNote()
+	n.String, n.Value = stringNumber, grace.resolvedFret()
+	n.AccidentalMode, n.accidentalSource = grace.AccidentalMode, grace.accidentalSource
+	n.Velocity = grace.Velocity
+	n.Kind = NoteTypeNormal
+	if grace.IsDead {
+		n.Kind = NoteTypeDead
+	}
+	switch grace.Transition {
+	case GraceEffectTransitionSlide:
+		n.Effect.Slides = []SlideType{SlideLegatoSlideTo}
+	case GraceEffectTransitionHammer:
+		n.Effect.Hammer = true
+	}
+	return n
+}
+
+func (grace *GraceEffect) resolvedFret() int16 {
+	if grace.ExactFret != nil {
+		return int16(*grace.ExactFret)
+	}
+	// A legacy dead grace can omit its fret. GP8 carries the dead state separately.
+	if grace.IsDead && grace.Fret == -1 {
+		return 0
+	}
+	return int16(grace.Fret)
 }
 
 // HarmonicEffect represents a harmonic note effect.
@@ -165,12 +203,15 @@ func (s *Song) readBendEffect(c *cursor) (*BendEffect, error) {
 	if err != nil {
 		return nil, err
 	}
+	if val < math.MinInt16 || val > math.MaxInt16 {
+		return nil, fmt.Errorf("bend summary %d exceeds the signed 16-bit range", val)
+	}
 	be.Value = int16(val)
-	count, err := c.readInt()
+	count, err := c.readCount(9, "bend point count")
 	if err != nil {
 		return nil, err
 	}
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		posRaw, err := c.readInt()
 		if err != nil {
 			return nil, err
@@ -186,7 +227,11 @@ func (s *Song) readBendEffect(c *cursor) (*BendEffect, error) {
 		if posRaw < 0 || posRaw > int32(GPBendPosition) {
 			return nil, fmt.Errorf("bend point %d position %d is outside 0..%d", i, posRaw, int32(GPBendPosition))
 		}
-		bp := importedBendPoint(float64(posRaw)*100/float64(GPBendPosition), int8(math.Round(float64(int16(valRaw))/float64(GPBendSemitone))), vibrato)
+		height := math.Round(float64(valRaw) / float64(GPBendSemitone))
+		if height < math.MinInt8 || height > math.MaxInt8 {
+			return nil, fmt.Errorf("bend point %d height %d exceeds the signed 8-bit bend scale", i, valRaw)
+		}
+		bp := importedBendPoint(float64(posRaw)*100/float64(GPBendPosition), int8(height), vibrato)
 		be.Points = append(be.Points, bp)
 	}
 	if count > 0 {
@@ -219,7 +264,7 @@ func canonicalizeStandardBendPoints(points []BendPoint) []BendPoint {
 			destination.Value == origin.Value && middle1.Value > origin.Value {
 			return points
 		}
-		return []BendPoint{origin, destination}
+		return standardBendEndpoints(origin, middle1, destination)
 	}
 	if len(points) == 3 {
 		origin, middle, destination := points[0], points[1], points[2]
@@ -230,7 +275,7 @@ func canonicalizeStandardBendPoints(points []BendPoint) []BendPoint {
 			destination.Value == origin.Value && middle.Value > origin.Value {
 			return []BendPoint{origin, cloneBendPoint(middle), cloneBendPoint(middle), destination}
 		}
-		return []BendPoint{origin, destination}
+		return standardBendEndpoints(origin, middle, destination)
 	}
 	return points
 }
@@ -291,6 +336,9 @@ func (s *Song) readGraceEffect(c *cursor) (GraceEffect, error) {
 	if err != nil {
 		return g, err
 	}
+	if durByte > 7 {
+		return g, fmt.Errorf("invalid grace duration code %d", durByte)
+	}
 	g.Duration = 1 << (7 - durByte)
 	g.IsDead = g.Fret == -1
 	g.Transition = GraceEffectTransition(transByte)
@@ -318,6 +366,9 @@ func (s *Song) readGraceEffectV5(c *cursor) (GraceEffect, error) {
 	durByte, err := c.readByte()
 	if err != nil {
 		return g, err
+	}
+	if durByte > 7 {
+		return g, fmt.Errorf("invalid grace duration code %d", durByte)
 	}
 	g.Duration = 1 << (7 - durByte)
 	flags, err := c.readByte()
@@ -410,7 +461,7 @@ func (s *Song) readHarmonicV5ForNote(c *cursor, note *Note) (HarmonicEffect, err
 		}
 		oct := Octave(octByte)
 		he.Octave = &oct
-		playedPitch := int(s.realNoteValue(note, s.currentTrackOrZero())) % 12
+		playedPitch := s.realNoteValue(note, s.currentTrackOrZero()) % 12
 		targetHarmonic := int(semitone) + int(accidental) + int(octByte)*12
 		if targetHarmonic < playedPitch {
 			targetHarmonic += 12

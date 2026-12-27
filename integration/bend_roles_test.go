@@ -142,3 +142,88 @@ func TestGP8BendTerminalHoldDoesNotInventControlRoles(t *testing.T) {
 		}
 	}
 }
+
+func TestBendReleaseBeforeTerminalHold(t *testing.T) {
+	song := dynamicPolicySong(t, 47, false)
+	points := []gp.BendPoint{{}, {Position: 3, Value: 2}, {Position: 6, Value: 2}, {Position: 9}, {Position: 12}}
+	beat := &song.Tracks[0].Measures[0].Voices[0].Beats[1]
+	beat.Notes[0].Effect.Bend = &gp.BendEffect{Points: points}
+	parsed := boundaryParse(t, boundaryExport(t, song))
+	curve := parsed.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend
+	if curve == nil || !reflect.DeepEqual(curve.Points, points[:4]) {
+		t.Fatalf("bend and release lost before terminal hold: %+v", curve)
+	}
+}
+
+func TestDelayedBendTiming(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		points []gp.BendPoint
+		end    int
+	}{
+		{"rise", []gp.BendPoint{{}, {Position: 3}, {Position: 9, Value: 2}, {Position: 12, Value: 2}}, 3},
+		{"release", []gp.BendPoint{{Value: 4}, {Position: 3, Value: 4}, {Position: 9}, {Position: 12}}, 3},
+		{"rise and release", []gp.BendPoint{{}, {Position: 2}, {Position: 4, Value: 2}, {Position: 6, Value: 2}, {Position: 9}, {Position: 12}}, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			song := dynamicPolicySong(t, 47, false)
+			before := append([]gp.BendPoint(nil), tc.points...)
+			beat := &song.Tracks[0].Measures[0].Voices[0].Beats[1]
+			beat.Notes[0].Effect.Bend = &gp.BendEffect{Points: tc.points}
+			parsed := boundaryParse(t, boundaryExport(t, song))
+			got := parsed.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend
+			if got == nil || !reflect.DeepEqual(got.Points, before[1:tc.end]) || !reflect.DeepEqual(before, tc.points) {
+				t.Fatalf("lost delayed ramp: %+v", got)
+			}
+		})
+	}
+}
+
+func TestBendPitchControls(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		points, want []gp.BendPoint
+	}{
+		{"vibrato on a plateau", []gp.BendPoint{{}, {Position: 2, Value: 4}, {Position: 4, Value: 4, Vibrato: true}, {Position: 6, Value: 4}, {Position: 9}, {Position: 12}}, []gp.BendPoint{{}, {Position: 2, Value: 4}, {Position: 6, Value: 4}, {Position: 9}}},
+		{"prebend return", []gp.BendPoint{{Value: 4}, {Position: 1}, {Position: 5, Value: 4}, {Position: 12, Value: 4}}, []gp.BendPoint{{Value: 4}, {Position: 1}, {Position: 1}, {Position: 5, Value: 4}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			song := dynamicPolicySong(t, 47, false)
+			before := append([]gp.BendPoint(nil), tc.points...)
+			beat := &song.Tracks[0].Measures[0].Voices[0].Beats[1]
+			beat.Notes[0].Effect.Bend = &gp.BendEffect{Points: tc.points}
+			parsed := boundaryParse(t, boundaryExport(t, song))
+			got := parsed.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Bend
+			if got == nil || !reflect.DeepEqual(got.Points, tc.want) || !reflect.DeepEqual(tc.points, before) {
+				t.Fatalf("got %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestLegacyBendArrival(t *testing.T) {
+	s, err := gp.ParseFile("../testdata/gp3/bends.gp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		bend := s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Bend
+		want := []gp.BendPoint{{}, {Position: 3, Value: 4}, {Position: 12, Value: 4}}
+		if got := bend.PlaybackPoints(); !reflect.DeepEqual(got, want) {
+			t.Fatalf("pass %d: arrival %+v", i, got)
+		}
+		raw := boundaryExport(t, s)
+		xml := boundaryGPIF(t, raw)
+		middle := strings.SplitN(xml, `name="BendMiddleOffset1"`, 2)
+		if len(middle) != 2 || !strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(middle[1], ">")), "<Float>25</Float>") {
+			t.Fatalf("pass %d: bend no longer arrives at the first quarter", i)
+		}
+		s = boundaryParse(t, raw)
+	}
+
+	bend := s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Bend
+	bend.Points[1].Position = 9
+	if got := bend.PlaybackPoints(); len(got) != 2 || got[1].Position != 9 {
+		t.Fatalf("stale hold after edit: %+v", got)
+	}
+}

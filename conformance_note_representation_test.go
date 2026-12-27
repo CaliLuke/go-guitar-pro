@@ -50,7 +50,7 @@ func runConformanceNoteRepresentation(run *conformanceRun) {
 		run.Preserved("Note.Kind", note.Kind, notes[index].Kind)
 		run.ClaimPrimary(claimSite("ties", "import", "M09-NOTE-REPRESENTATION", "tie origin and destination"), claimSite("ties", "model", "M09-NOTE-REPRESENTATION", "tie origin and destination")).Preserved("Note.TieOrigin", note.TieOrigin, notes[index].TieOrigin)
 		run.Omitted("Note.SwapAccidentals", note.SwapAccidentals, notes[index].SwapAccidentals)
-		run.ClaimPrimary(claimSite("sound-duration", "import", "M09-NOTE-REPRESENTATION", "half duration percentage")).Omitted("Note.DurationPercent", note.DurationPercent, notes[index].DurationPercent)
+		run.ClaimPrimary(claimSite("sound-duration", "import", "M09-NOTE-REPRESENTATION", "half duration percentage")).Preserved("Note.DurationPercent", note.DurationPercent, notes[index].DurationPercent)
 		run.Preserved("Note.HasPercussionArticulation", note.HasPercussionArticulation, false)
 		run.Preserved("Note.PercussionArticulation", note.PercussionArticulation, 0)
 		run.Preserved("Note.Velocity", note.Velocity, Forte)
@@ -92,17 +92,19 @@ func runConformanceNoteRepresentation(run *conformanceRun) {
 		}
 	}
 	run.Field("Note.SwapAccidentals", gotBeats[4].Notes[0].SwapAccidentals, false)
-	run.ClaimPrimary(claimSite("sound-duration", "model", "M09-NOTE-REPRESENTATION", "half duration percentage")).Field("Note.DurationPercent", gotBeats[5].Notes[0].DurationPercent, float32(1))
+	run.ClaimPrimary(claimSite("sound-duration", "model", "M09-NOTE-REPRESENTATION", "half duration percentage")).Field("Note.DurationPercent", gotBeats[5].Notes[0].DurationPercent, float32(0.5))
 
 	values := extractGPIFLeafText(t, data)
 	wireNotes := extractNotes(t, data)
 	run.Wire("gpifNotes.Notes", len(wireNotes.ids), 6)
 	run.Wire("gpifNote.ID", wireNotes.ids, []string{"0", "1", "2", "3", "4", "5"})
 	run.Wire("gpifNote.Properties", len(wireNotes.propertyNames) > 0, true)
-	run.Wire("gpifProperties.Properties", len(wireNotes.propertyNames), 30)
+	run.Wire("gpifProperties.Properties", len(wireNotes.propertyNames), 34)
 	run.Wire("gpifProperty.Name", slices.Contains(wireNotes.propertyNames, "Muted"), true)
 	run.Wire("gpifProperty.Fret", values["GPIF/Notes/Note/Properties/Property/Fret"], "00001275")
-	run.ClaimSerialization(claimSite("absolute-pitch", "export", "M09-NOTE-REPRESENTATION", "open and fretted end strings")).Wire("gpifProperty.Number", values["GPIF/Notes/Note/Properties/Property/Number"], "646464012745")
+	run.ClaimSerialization(claimSite("absolute-pitch", "export", "M09-NOTE-REPRESENTATION", "open and fretted end strings")).Wire("gpifProperty.Number", values["GPIF/Notes/Note/Properties/Property/Number"], "646464001271045")
+	run.Wire("gpifProperty.Step", values["GPIF/Notes/Note/Properties/Property/Step"], "07")
+	run.Dispatch("gpifNoteToNote:p.Name", values["GPIF/Notes/Note/Properties/Property/Step"], "07")
 	run.Wire("gpifProperty.String", values["GPIF/Notes/Note/Properties/Property/String"], "5550")
 	run.Wire("gpifBeat.Notes", values["GPIF/Beats/Beat/Notes"], "012345")
 	run.ClaimSerialization(claimSite("ties", "export", "M09-NOTE-REPRESENTATION", "tie origin and destination")).Wire("gpifNote.Tie", len(wireNotes.ties), 3)
@@ -236,5 +238,117 @@ func runConformanceNoteValidation(run *conformanceRun) {
 	}
 	if _, _, err := ExportWithReport(unbound, ExportFormatGP8, ExportOptions{}); err != nil {
 		t.Fatalf("encoding an excerpt tie: %v", err)
+	}
+}
+
+const legacyTieFixture = "testdata/gp5/beat-text-lyrics.gp5"
+
+func TestConformanceLegacyTiePitch(t *testing.T) {
+	runConformanceLegacyTiePitch(newConformanceRun(t))
+}
+
+func runConformanceLegacyTiePitch(run *conformanceRun) {
+	song := parseTestFixture(run.t, legacyTieFixture)
+	data, err := Export(song, ExportFormatGP8)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	roundTrip, err := Parse(data)
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	for _, score := range []*Song{song, roundTrip} {
+		beats := score.Tracks[0].Measures[7].Voices[0].Beats
+		origin := beats[1].Notes[0]
+		for _, beat := range beats[2:4] {
+			dest := beat.Notes[0]
+			run.Field("Note.Kind", dest.Kind, NoteTypeTie)
+			run.Field("Note.String", dest.String, origin.String)
+			run.Field("Note.Value", dest.Value, origin.Value)
+		}
+	}
+}
+
+func TestAlphaTabLegacyTiePitch(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := parseTestFixture(t, legacyTieFixture)
+	data, err := Export(song, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{legacyTieFixture, writeConformanceFixture(t, data)} {
+		var facts []accidentalFact
+		readAlphaTabOracleFacts(t, "--accidental-facts", path, &facts)
+		count := 0
+		for _, fact := range facts {
+			if fact.Track != 0 || fact.Staff != 0 || fact.Voice != 0 || fact.Bar != 7 || fact.Beat < 1 || fact.Beat > 3 || fact.Note != 0 {
+				continue
+			}
+			note := song.Tracks[0].Measures[7].Voices[0].Beats[fact.Beat].Notes[0]
+			if fact.Fret != int(note.Value) {
+				t.Errorf("tie chain fret differs at beat %d in %s", fact.Beat, path)
+			}
+			count++
+		}
+		if count != 3 {
+			t.Fatalf("expected origin and two destinations in %s, got %d", path, count)
+		}
+	}
+}
+
+func TestAlphaTabGP6AbsolutePitch(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp6/full-song.gpx"
+	song := parseTestFixture(t, path)
+	type pitch struct{ Track, Staff, Bar, Voice, Beat, Note, MIDI int }
+	read := func(path string) []pitch {
+		var all []pitch
+		readAlphaTabOracleFacts(t, "--accidental-facts", path, &all)
+		return slices.DeleteFunc(all, func(p pitch) bool {
+			return !slices.Contains([]int{0, 1, 2, 5, 8, 9}, p.Track)
+		})
+	}
+	before := read(path)
+	after := read(writeConformanceFixture(t, mustStringNumberExport(t, song)))
+	if len(before) != 1487 || len(before) != len(after) {
+		t.Fatalf("GP6 absolute notes: source %d output %d", len(before), len(after))
+	}
+	for i, p := range before {
+		if p != after[i] {
+			t.Fatalf("GP6 pitch %d changed from %+v to %+v", i, p, after[i])
+		}
+	}
+	t.Logf("matched %d absolute pitches", len(before))
+	flat := accidentalSong(t, NoteAccidentalFlat, 61)
+	n := &flat.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
+	n.String, n.Value = 0, 61
+	var facts []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, mustStringNumberExport(t, flat)), &facts)
+	if len(facts) != 1 || facts[0].MIDI != 61 || facts[0].Mode != 5 {
+		t.Fatalf("absolute spelling: %+v", facts)
+	}
+}
+
+func TestGPIFAbsolutePitchBounds(t *testing.T) {
+	octave := func(i int) gpifProperty { return gpifProperty{Name: "Octave", Number: &i} }
+	tone := func(i int) gpifProperty { return gpifProperty{Name: "Tone", Step: &i} }
+	parse := func(properties ...gpifProperty) (Note, error) {
+		return gpifNoteToNote(&gpifNote{Properties: gpifProperties{Properties: properties}}, 0, false)
+	}
+	if n, err := parse(octave(5)); err != nil || n.Value != 60 {
+		t.Fatalf("zero tone: %d, %v", n.Value, err)
+	}
+	if n, err := parse(tone(7), octave(10)); err != nil || n.Value != 127 {
+		t.Fatalf("high pitch: %d, %v", n.Value, err)
+	}
+	for _, properties := range [][]gpifProperty{
+		{octave(-1)}, {octave(11)}, {octave(10), tone(8)}, {tone(5)}, {octave(4), tone(-1)}, {octave(4), tone(12)}, {octave(1), octave(2)}, {octave(1), tone(3), tone(4)},
+		{octave(5), {Name: "Midi", Number: ptrTo(61)}},
+		{octave(5), {Name: "Fret", Fret: ptrTo(60)}, {Name: "Midi", Number: ptrTo(61)}},
+		{octave(5), {Name: "Midi", Number: ptrTo(61)}, {Name: "Fret", Fret: ptrTo(60)}},
+	} {
+		if _, err := parse(properties...); err == nil {
+			t.Errorf("accepted inconsistent absolute pitch %+v", properties)
+		}
 	}
 }

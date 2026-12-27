@@ -145,6 +145,20 @@ func scoreDisplayWireSource(t *testing.T) []binaryStyleRecord {
 	t.Helper()
 	return parseTestFixture(t, "testdata/gp8/track-names.gp").Style.records
 }
+func TestAlphaTabGP5UniformDisplay(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := parseTestFixture(t, "testdata/gp5/bends.gp5")
+	for _, show := range []bool{false, true} {
+		track := &song.Tracks[0]
+		track.IndicateTuning, track.Settings.DiagramList, track.Settings.DiagramInScore = show, !show, show
+		var got scoreStyleFacts
+		readAlphaTabOracleFacts(t, "--score-style", writeConformanceFixture(t, mustStringNumberExport(t, song)), &got)
+		if got.Other["globalDisplayTuning"] != show || got.Other["globalDisplayChordDiagramsOnTop"] != !show || got.Other["globalDisplayChordDiagramsInScore"] != show {
+			t.Fatalf("GP5 display requests changed: %+v", got.Other)
+		}
+	}
+}
+
 func TestAlphaTabScoreDisplay(t *testing.T) {
 	requireAlphaTabConformance(t)
 	for _, fixture := range []string{"testdata/gp7/brackets-braces-none.gp", "testdata/gp7/brackets-braces-staves.gp", "testdata/gp7/brackets-braces-similar.gp", "testdata/gp7/system-divider.gp", "testdata/gp8/track-names.gp", "testdata/gp8/track-names-hidden.gp", "testdata/gp8/hide-tuning.gp", "testdata/gp8/hide-diagrams.gp", "testdata/gp8/show-diagrams-in-score.gp", "testdata/gp8/directions.gp"} {

@@ -157,7 +157,7 @@ func testOracleGoAdapterContracts(t *testing.T) {
 	percussionStaff := normalizeGoStaves(&percussionSong, 0)[0].(map[string]any)
 	percussionBar := percussionStaff["bars"].([]any)[0].(map[string]any)
 	percussionNote := percussionBar["voices"].([]any)[0].(map[string]any)["beats"].([]any)[0].(map[string]any)["notes"].([]any)[0].(map[string]any)
-	if percussionStaff["percussion"] != true || len(percussionStaff["tuning"].([]any)) != 0 || percussionBar["clef"] != "neutral" || percussionNote["string"] != int8(-1) || percussionNote["fret"] != nil {
+	if percussionStaff["percussion"] != true || len(percussionStaff["tuning"].([]any)) != 2 || percussionBar["clef"] != "neutral" || percussionNote["string"] != int8(2) || percussionNote["fret"] != nil {
 		t.Fatalf("track-level percussion normalization = staff %#v, bar %#v, note %#v", percussionStaff, percussionBar, percussionNote)
 	}
 

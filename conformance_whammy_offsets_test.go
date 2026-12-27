@@ -170,3 +170,16 @@ func TestWhammyNonmonotonicGestureLoss(t *testing.T) {
 		t.Fatalf("consumer gesture %#v want %#v", facts, want)
 	}
 }
+
+func TestAlphaTabWhammyPlateauVibrato(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := conformanceCurveSong(t)
+	curve := &BendEffect{Points: []BendPoint{{}, {Position: 3, Value: -4}, {Position: 6, Value: -4, Vibrato: true}, {Position: 9, Value: -4}, {Position: 12}}}
+	conformanceCurveSetCurve(song, "whammy", curve)
+	data, _ := assertConsumerLossPolicy(t, song, []string{"gp8.normalize.whammy-curve", "gp8.omit.whammy-point-vibrato"})
+	var facts []retainedWhammyFact
+	readAlphaTabOracleFacts(t, "--whammy-controls", writeConformanceFixture(t, data), &facts)
+	if !curve.Points[2].Vibrato || len(facts) != 1 || !slices.Equal(facts[0].Points, []retainedBendControl{{0, 0}, {15, -4}, {45, -4}, {60, 0}}) {
+		t.Errorf("whammy controls %+v, source %+v", facts, curve)
+	}
+}

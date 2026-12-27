@@ -5,6 +5,7 @@ package integration_test
 import (
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 
 	gp "github.com/CaliLuke/go-guitar-pro"
@@ -59,6 +60,40 @@ func TestGP8RejectsInvalidDurationPercentages(t *testing.T) {
 		data, _, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
 		if err == nil || len(data) != 0 {
 			t.Fatalf("invalid fraction %v exported", value)
+		}
+	}
+}
+
+func TestGP8NotePlaybackDuration(t *testing.T) {
+	s := noteTargetPolicySong(t)
+	n := &s.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	n.Effect.LetRing = false
+	for _, v := range []float32{.5, .75, 2, 12, 1} {
+		n.DurationPercent = v
+		data := boundaryExport(t, s)
+		parsed := boundaryParse(t, data)
+		beat := parsed.Tracks[0].Measures[0].Voices[0].Beats[1]
+		if beat.Notes[0].DurationPercent != v || beat.Duration != s.Tracks[0].Measures[0].Voices[0].Beats[1].Duration {
+			t.Fatalf("duration %g became %g, beat %+v", v, beat.Notes[0].DurationPercent, beat.Duration)
+		}
+		s = parsed
+		n = &s.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	}
+}
+
+func TestGP8MalformedPlaybackDuration(t *testing.T) {
+	s := noteTargetPolicySong(t)
+	n := &s.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	n.Effect.LetRing = false
+	n.DurationPercent = .75
+	base := boundaryGPIF(t, boundaryExport(t, s))
+	for _, v := range []string{"-1", "0", "NaN", "Inf", "1e40", "1e-50", "bad"} {
+		raw := strings.Replace(base, "<Duration>0.75</Duration>", "<Duration>"+v+"</Duration>", 1)
+		if raw == base {
+			t.Fatal("missing note duration")
+		}
+		if _, err := gp.Parse(boundaryArchive(t, raw)); err == nil {
+			t.Errorf("accepted invalid note duration %s", v)
 		}
 	}
 }

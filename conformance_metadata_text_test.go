@@ -13,20 +13,8 @@ import (
 
 const metadataTextCase = "M01-METADATA-TEXT"
 
-type metadataTextScenario struct {
-	value, consumer string
-	trim            bool
-}
-
-func metadataTextScenarios() []metadataTextScenario {
-	return []metadataTextScenario{
-		{"line\nnext\t<&> 日本語", "line\nnext\t<&> 日本語", false},
-		{" \n\tboundary\t\n ", " \n\tboundary\t\n ", false},
-		{"A<&]]>B", "A<&]]>B", false},
-		{"\n\tA<&]]>B\t\n", "A<&]]>B", true},
-		{"carriage\rreturn", "carriage\rreturn", false},
-		{"\rboundary\r\n", "boundary", true},
-	}
+func metadataTextScenarios() []string {
+	return []string{"line\nnext\t<&> 日本語", " \n\tboundary\t\n ", "A<&]]>B", "\n\tA<&]]>B\t\n", "carriage\rreturn", "\rboundary\r\n"}
 }
 
 func metadataTextFields(song *Song) []struct{ public, wire, oracle, value string } {
@@ -51,30 +39,27 @@ func metadataTextSong(t *testing.T, value string) *Song {
 func TestConformanceMetadataText(t *testing.T) { runConformanceMetadataText(newConformanceRun(t)) }
 func runConformanceMetadataText(run *conformanceRun) {
 	for _, scenario := range metadataTextScenarios() {
-		run.t.Run(scenario.value, func(t *testing.T) {
-			song := metadataTextSong(t, scenario.value)
+		run.t.Run(scenario, func(t *testing.T) {
+			song := metadataTextSong(t, scenario)
 			codes := []string(nil)
-			if strings.Contains(scenario.value, "\n") {
+			if strings.Contains(scenario, "\n") {
 				codes = append(codes, "gp8.normalize.notice-lines")
-			}
-			if scenario.trim {
-				codes = append(codes, "gp8.normalize.metadata-text-consumer")
 			}
 			data, report := assertMetadataTextPolicy(t, song, codes)
 			run.Report(metadataTextCase, reportCodes(report), append([]string{}, codes...))
 			wire := extractGPIFLeafText(t, data)
 			for _, field := range metadataTextFields(song) {
-				run.Preserved("Song."+field.public, field.value, scenario.value)
-				run.Wire("gpifScore."+field.wire, wire["GPIF/Score/"+field.wire], scenario.value)
+				run.Preserved("Song."+field.public, field.value, scenario)
+				run.Wire("gpifScore."+field.wire, wire["GPIF/Score/"+field.wire], scenario)
 			}
-			run.Normalized("Song.Notice", song.Notice, []string{scenario.value})
-			run.Wire("gpifScore.Notices", wire["GPIF/Score/Notices"], scenario.value)
+			run.Normalized("Song.Notice", song.Notice, []string{scenario})
+			run.Wire("gpifScore.Notices", wire["GPIF/Score/Notices"], scenario)
 			parsed, err := Parse(data)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, field := range metadataTextFields(parsed) {
-				if field.value != scenario.value {
+				if field.value != scenario {
 					t.Fatalf("%s=%q", field.public, field.value)
 				}
 			}
@@ -166,8 +151,8 @@ func runConformanceLegacyMetadataLosses(run *conformanceRun) {
 func TestAlphaTabMetadataText(t *testing.T) {
 	requireAlphaTabConformance(t)
 	for _, scenario := range metadataTextScenarios() {
-		t.Run(scenario.value, func(t *testing.T) {
-			song := metadataTextSong(t, scenario.value)
+		t.Run(scenario, func(t *testing.T) {
+			song := metadataTextSong(t, scenario)
 			output, _, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{})
 			if err != nil {
 				t.Fatal(err)
@@ -175,12 +160,12 @@ func TestAlphaTabMetadataText(t *testing.T) {
 			var got map[string]string
 			readAlphaTabOracleFacts(t, "--metadata-text", writeConformanceFixture(t, output), &got)
 			for _, field := range metadataTextFields(song) {
-				if got[field.oracle] != scenario.consumer {
-					t.Fatalf("%s got%q want%q", field.oracle, got[field.oracle], scenario.consumer)
+				if got[field.oracle] != scenario {
+					t.Fatalf("%s got%q want%q", field.oracle, got[field.oracle], scenario)
 				}
 			}
-			if got["notices"] != scenario.consumer {
-				t.Fatalf("notices=%q want%q", got["notices"], scenario.consumer)
+			if got["notices"] != scenario {
+				t.Fatalf("notices=%q want%q", got["notices"], scenario)
 			}
 		})
 	}

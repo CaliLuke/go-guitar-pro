@@ -43,3 +43,17 @@ func TestGPXRejectsAbsurdDecompressedLength(t *testing.T) {
 		t.Error("gpxDecompress() error = nil")
 	}
 }
+
+func TestInvalidBinaryDurations(t *testing.T) {
+	for _, value := range []byte{0xfd, 6, 127} {
+		if _, err := readDuration(newCursor([]byte{value}), 0); err == nil {
+			t.Errorf("beat duration byte %d accepted", value)
+		}
+	}
+	song := Song{}
+	for _, read := range []func(*cursor) (GraceEffect, error){song.readGraceEffect, song.readGraceEffectV5} {
+		if _, err := read(newCursor([]byte{3, 6, 0, 8, 0})); err == nil {
+			t.Error("invalid grace duration accepted")
+		}
+	}
+}

@@ -773,6 +773,31 @@ func durationPercentFacts(score any) []any {
 	return collectConformanceFacts(canonical, map[string]bool{"durationPercent": true}, nil)
 }
 
+// Read the pinned blob even if the developer checkout follows another branch.
+// A clean conformance checkout may not have a populated working tree at all.
+func pinnedAlphaTabFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	var oracle struct{ SourceRevision string }
+	data, err := os.ReadFile("conformance/oracle.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(data, &oracle); err != nil {
+		t.Fatal(err)
+	}
+	const checkout = "references/alphaTab"
+	if os.Getenv("ALPHATAB_CONFORMANCE") != "1" {
+		if err = exec.Command("git", "-C", checkout, "cat-file", "-e", oracle.SourceRevision+"^{commit}").Run(); err != nil {
+			t.Skip("pinned AlphaTab revision unavailable outside conformance gate")
+		}
+	}
+	data, err = exec.Command("git", "-C", checkout, "show", oracle.SourceRevision+":packages/alphatab/test-data/"+name).Output()
+	if err != nil {
+		t.Fatalf("reading pinned AlphaTab fixture %s: %v", name, err)
+	}
+	return data
+}
+
 func requireAlphaTabConformance(t *testing.T) {
 	t.Helper()
 	if os.Getenv("ALPHATAB_CONFORMANCE") != "1" {

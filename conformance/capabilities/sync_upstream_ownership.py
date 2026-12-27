@@ -24,7 +24,7 @@ def refresh():
     data = json.loads(PATH.read_text())
     sources, constructs = manage.discover()
     declarations = {c["name"]: c for c in constructs
-                    if c["kind"] in ("field", "enum-member") and "/model/" in c["path"]}
+                    if c["kind"] in ("field", "set", "enum-member") and "/model/" in c["path"]}
     existing = {review["construct_id"]: review for review in data["construct_reviews"]}
     required = []
     for construct in constructs:

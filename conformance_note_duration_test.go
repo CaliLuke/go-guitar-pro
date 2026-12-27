@@ -3,7 +3,9 @@
 package goguitarpro
 
 import (
+	"encoding/binary"
 	"encoding/xml"
+	"math"
 	"reflect"
 	"testing"
 )
@@ -25,7 +27,7 @@ func runConformanceNoteDurationPercentLoss(run *conformanceRun) {
 	for _, value := range []float32{.5, .75, 1} {
 		song := conformanceDurationPercentSong(t, value)
 		source := song.Tracks[0].Measures[0].Voices[0].Beats
-		run.Omitted("Note.DurationPercent", source[1].Notes[0].DurationPercent, value)
+		run.Preserved("Note.DurationPercent", source[1].Notes[0].DurationPercent, value)
 		codes := []string{}
 		if value != 1 {
 			codes = append(codes, "gp8.omit.note-duration-percent")
@@ -50,6 +52,20 @@ func runConformanceNoteDurationPercentLoss(run *conformanceRun) {
 			run.Preserved("NoteEffect.LetRing", note.Effect.LetRing, true)
 		}
 		assertNoteTargetRhythmWire(run, data)
+		source[1].Notes[0].Effect.LetRing = false
+		data, report = assertConsumerLossPolicy(t, song, codes)
+		run.Report("M09-DURATION-PERCENT-LOSS", reportCodes(report), codes)
+		doc := conformanceWireDocument(t, data)
+		var want *float64
+		if value != 1 {
+			want = ptrTo(float64(value))
+		}
+		run.Wire("gpifNote.Duration", doc.Notes.Notes[0].Duration, want)
+		got, err := Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run.Preserved("Note.DurationPercent", got.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].DurationPercent, value)
 	}
 }
 func conformanceNoteTargetSong(t *testing.T) *Song {
@@ -135,5 +151,59 @@ func TestAlphaTabNoteDurationPercentLoss(t *testing.T) {
 		if !reflect.DeepEqual(facts, want) {
 			t.Fatalf("fraction %v raw GPIF consumer %#v want %#v", value, facts, want)
 		}
+		song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.LetRing = false
+		want[0].LetRing = false
+		var custom []noteDurationTrillFact
+		readAlphaTabOracleFacts(t, "--note-duration-trill", writeConformanceFixture(t, mustStringNumberExport(t, song)), &custom)
+		if !reflect.DeepEqual(custom, want) {
+			t.Fatalf("duration %g consumer values %+v, want %+v", value, custom, want)
+		}
+
+	}
+}
+
+func TestBinaryNoteDurationBounds(t *testing.T) {
+	for _, tc := range []struct {
+		raw   float64
+		valid bool
+	}{
+		{0, true}, {2.0 / 3, true}, {2, true}, {math.MaxFloat32, true}, {math.SmallestNonzeroFloat32, true},
+		{-1, false}, {math.Inf(1), false}, {math.NaN(), false}, {math.MaxFloat64, false}, {math.SmallestNonzeroFloat64, false},
+	} {
+		var data [9]byte
+		binary.LittleEndian.PutUint64(data[:], math.Float64bits(tc.raw))
+		var note Note
+		err := new(Song).readNoteV5(newCursor(data[:]), &note, GuitarString{}, 0, 1)
+		if (err == nil) != tc.valid || tc.valid && note.DurationPercent != float32(tc.raw) {
+			t.Errorf("duration %g: %g, %v", tc.raw, note.DurationPercent, err)
+		}
+	}
+}
+
+func TestPlaybackDurationPrecision(t *testing.T) {
+	song := conformanceNoteTargetSong(t)
+	note := &song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	note.Effect.LetRing = false
+	const ratio = 2.0 / 3
+	var data [9]byte
+	binary.LittleEndian.PutUint64(data[:], math.Float64bits(ratio))
+	if err := song.readNoteV5(newCursor(data[:]), note, GuitarString{Number: 6}, 0, 1); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []float64{ratio, ratio, .75} {
+		if want == .75 {
+			note.DurationPercent = .75
+		}
+		out := mustStringNumberExport(t, song)
+		doc := conformanceWireDocument(t, out)
+		if got := doc.Notes.Notes[0].Duration; got == nil || *got != want {
+			t.Fatalf("wire duration %v, want %.17g", got, want)
+		}
+		var err error
+		song, err = Parse(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		note = &song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
 	}
 }

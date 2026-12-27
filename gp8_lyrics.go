@@ -3,9 +3,7 @@
 package goguitarpro
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 )
 
 // The explicit track list wins; score lyrics are a fallback for its selected track.
@@ -50,14 +48,6 @@ func (builder *gp8Builder) reportLyricConsumerLimits() {
 		if beatLyrics {
 			builder.addReport("gp8.omit.track-lyrics-consumer-dispatch", "score-core", ExportDispositionOmitted, location, "pinned AlphaTab skips all track lyric dispatch when any beat lyric element is present; GPIF retains the independent track and beat lyrics")
 		}
-		var trimmed []string
-		for index, line := range track.Lyrics.Lines {
-			if gpifTextConsumerTrims(line.Text) {
-				trimmed = append(trimmed, fmt.Sprint(index))
-			}
-		}
-		if len(trimmed) > 0 {
-			builder.addReport("gp8.normalize.track-lyrics-text-consumer", "score-core", ExportDispositionNormalized, location, "pinned AlphaTab trims boundary whitespace from escaped lyric text on lines "+strings.Join(trimmed, ", ")+"; GPIF retains the full text")
-		}
+
 	}
 }

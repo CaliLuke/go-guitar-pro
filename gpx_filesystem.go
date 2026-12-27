@@ -107,6 +107,9 @@ func gpxDecompressPayload(data []byte, expectedLength int) []byte {
 // Data starts after the 4-byte header (already stripped).
 func gpxReadUncompressedBlock(data []byte) (map[string][]byte, error) {
 	const sectorSize = 0x1000
+	if len(data) > maxGPXDecompressedSize {
+		return nil, fmt.Errorf("GPX container exceeds %d-byte limit", maxGPXDecompressedSize)
+	}
 	files := make(map[string][]byte)
 	var totalFileDataSize uint64
 	offset := sectorSize // First sector is padding
@@ -128,7 +131,7 @@ func gpxReadUncompressedBlock(data []byte) (map[string][]byte, error) {
 
 			// fileSize at offset+0x8c
 			if offset+0x90 > len(data) {
-				break
+				return nil, fmt.Errorf("truncated GPX directory entry %q", fileName)
 			}
 			fileSize := uint64(binary.LittleEndian.Uint32(data[offset+0x8c : offset+0x90]))
 			if fileSize > maxGPXExtractedFilesSize-totalFileDataSize {
@@ -144,8 +147,8 @@ func gpxReadUncompressedBlock(data []byte) (map[string][]byte, error) {
 			nextEntryOffset := offset
 			for {
 				ptrOff := dataPointerOffset + 4*sectorCount
-				if ptrOff+4 > len(data) {
-					break
+				if ptrOff+4 > min(offset+sectorSize, len(data)) {
+					return nil, fmt.Errorf("GPX member %q has an unterminated sector list", fileName)
 				}
 				sector := binary.LittleEndian.Uint32(data[ptrOff : ptrOff+4])
 				if sector == 0 {
@@ -155,8 +158,11 @@ func gpxReadUncompressedBlock(data []byte) (map[string][]byte, error) {
 					return nil, fmt.Errorf("file %q has more sectors than its declared size %d requires", fileName, fileSize)
 				}
 				sectorStart64 := uint64(sector) * sectorSize
+				if sectorStart64 == uint64(offset) {
+					return nil, fmt.Errorf("GPX member %q references its own directory", fileName)
+				}
 				if sectorStart64 >= uint64(len(data)) {
-					return nil, fmt.Errorf("file %q references sector %d outside the GPX block", fileName, sector)
+					return nil, fmt.Errorf("GPX member file %q references sector %d outside the GPX block", fileName, sector)
 				}
 				sectorStart := int(sectorStart64)
 				sectorEnd := len(data)
@@ -174,7 +180,7 @@ func gpxReadUncompressedBlock(data []byte) (map[string][]byte, error) {
 				sectorCount++
 			}
 			if uint64(len(fileData)) != fileSize {
-				return nil, fmt.Errorf("file %q contains %d of %d declared bytes", fileName, len(fileData), fileSize)
+				return nil, fmt.Errorf("GPX member file %q contains %d of %d declared bytes", fileName, len(fileData), fileSize)
 			}
 
 			files[fileName] = fileData
@@ -249,10 +255,8 @@ func parseGPXWithContext(data []byte, context *parseContext) (*Song, error) {
 			return nil, applyErr
 		}
 	}
-	if configuration, exists := files["PartConfiguration"]; exists {
-		if applyErr := applyPartConfiguration(song, configuration); applyErr != nil {
-			return nil, applyErr
-		}
+	if err = applyPartConfiguration(song, files["PartConfiguration"], files["LayoutConfiguration"]); err != nil {
+		return nil, err
 	}
 	return song, nil
 }

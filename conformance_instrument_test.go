@@ -27,11 +27,16 @@ func TestAlphaTabTuningBoundaries(t *testing.T) {
 
 func runConformanceInstrumentContext(run *conformanceRun) {
 	t := run.t
-	for _, pitches := range []string{"64", "40 45 50 55 59 64", "35 40 45 50 55 59 64"} {
-		strings, err := gpifReadStaffStrings(gpifStaff{Properties: []gpifStaffProperty{{Name: "Tuning", Pitches: pitches}}})
+	readStrings := func(pitches string) []GuitarString {
+		t.Helper()
+		result, err := gpifReadStaffStrings(gpifStaff{Properties: []gpifStaffProperty{{Name: "Tuning", Pitches: pitches}}})
 		if err != nil {
-			t.Fatalf("read valid tuning %q: %v", pitches, err)
+			t.Fatal(err)
 		}
+		return result
+	}
+	for _, pitches := range []string{"64", "40 45 50 55 59 64", "35 40 45 50 55 59 64"} {
+		strings := readStrings(pitches)
 		run.Normalized("GuitarString.Number", strings[0].Number, int8(1))
 		run.Preserved("GuitarString.Value", strings[0].Value, int8(64))
 		run.Field("Track.Strings", len(strings), len(splitIDs(pitches)))

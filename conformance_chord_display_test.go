@@ -152,10 +152,6 @@ func TestAlphaTabChordDisplay(t *testing.T) {
 			want[0].ShowFingering = true
 		}
 		readAlphaTabOracleFacts(t, "--chord-display", writeConformanceFixture(t, mustStringNumberExport(t, song)), &got)
-		// An absent source Diagram has no string entries; the existing writer emits an empty six-string diagram.
-		for _, index := range []int{9, 21} {
-			want[index].Strings = []int{-1, -1, -1, -1, -1, -1}
-		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("edited=%t consumer=%#v", edited, got)
 		}

@@ -102,8 +102,8 @@ func runConformanceAssignedLyrics(run *conformanceRun) {
 	}
 	textLimit := assignedLyricSong(t)
 	textLimit.Lyrics.Lines[0].Text = "\n\tA<&]]>B\t\n"
-	_, textReport := assertMetadataTextPolicy(t, textLimit, []string{"gp8.normalize.track-lyrics-text-consumer"})
-	run.Report(assignedLyricsCase, reportCodes(textReport), []string{"gp8.normalize.track-lyrics-text-consumer"})
+	_, textReport := assertMetadataTextPolicy(t, textLimit, []string{})
+	run.Report(assignedLyricsCase, reportCodes(textReport), []string{})
 	for _, path := range []string{"testdata/gp4/score-info.gp4", "testdata/gp5/score-info.gp5"} {
 		source := parseTestFixture(t, path)
 		output, exportReport, exportErr := ExportWithReport(source, ExportFormatGP8, ExportOptions{})
@@ -192,10 +192,7 @@ func TestAlphaTabAssignedLyricsTextLimit(t *testing.T) {
 	requireAlphaTabConformance(t)
 	song := assignedLyricSong(t)
 	song.Lyrics.Lines = []LyricLine{{Text: "\n\tA<&]]>B\t\n", StartMeasureIndex: 1}}
-	data, report := assertMetadataTextPolicy(t, song, []string{"gp8.normalize.track-lyrics-text-consumer"})
-	if report.Entries[0].Location.Track != 1 {
-		t.Fatal(report)
-	}
+	data, _ := assertMetadataTextPolicy(t, song, nil)
 	parsed, err := Parse(data)
 	if err != nil {
 		t.Fatal(err)
@@ -205,7 +202,7 @@ func TestAlphaTabAssignedLyricsTextLimit(t *testing.T) {
 	}
 	var facts assignedLyricFacts
 	readAlphaTabOracleFacts(t, "--assigned-lyrics", writeConformanceFixture(t, data), &facts)
-	if !reflect.DeepEqual(facts.Lines, []assignedLyricTrackFact{{Track: 1, Lines: []TrackLyricLine{{Text: "A<&]]>B", Offset: 1}}}}) {
+	if !reflect.DeepEqual(facts.Lines, []assignedLyricTrackFact{{Track: 1, Lines: []TrackLyricLine{{Text: song.Lyrics.Lines[0].Text, Offset: 1}}}}) {
 		t.Fatalf("consumer text=%#v", facts.Lines)
 	}
 }

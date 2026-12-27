@@ -17,22 +17,33 @@ type gp8WhammyConversion struct {
 	normalized bool
 }
 
+func gp8PitchControls(bend *BendEffect) []BendPoint {
+	// Point vibrato is reported separately. It must not consume a pitch
+	// control or cause an otherwise representable bend to disappear.
+	controls := slices.Clone(bend.Points)
+	for i := range controls {
+		controls[i].Vibrato = false
+	}
+	return simplifyNoteBendPoints(controls)
+}
+
 func gp8ConvertWhammy(bend *BendEffect) gp8WhammyConversion {
 	if bend == nil {
 		return gp8WhammyConversion{}
 	}
-	points := simplifyNoteBendPoints(slices.Clone(bend.Points))
-	if len(points) < 2 || len(points) > 4 {
-		return gp8WhammyConversion{omitted: len(points) != 0}
+	points := bend.Points
+	controls := gp8PitchControls(bend)
+	if len(controls) < 2 || len(controls) > 4 {
+		return gp8WhammyConversion{omitted: len(controls) != 0}
 	}
-	origin := points[0]
-	destination := points[len(points)-1]
+	origin := controls[0]
+	destination := controls[len(controls)-1]
 	middle1, middle2 := origin, destination
-	switch len(points) {
+	switch len(controls) {
 	case 4:
-		middle1, middle2 = points[1], points[2]
+		middle1, middle2 = controls[1], controls[2]
 	case 3:
-		middle1, middle2 = points[1], points[1]
+		middle1, middle2 = controls[1], controls[1]
 	case 2:
 		middle1 = bendPointWithOffset((resolvedBendOffset(origin)+resolvedBendOffset(destination))/2, int8((int16(origin.Value)+int16(destination.Value))/2))
 		middle2 = middle1
@@ -48,9 +59,6 @@ func gp8ConvertWhammy(bend *BendEffect) gp8WhammyConversion {
 	}
 	encoded := []BendPoint{cloneBendPoint(origin), cloneBendPoint(middle1), cloneBendPoint(middle2), cloneBendPoint(destination)}
 	encoded[2].Value = middle1.Value
-	for index := range encoded {
-		encoded[index].Vibrato = false
-	}
 
 	return gp8WhammyConversion{
 		whammy:     whammy,
@@ -82,7 +90,20 @@ func gp8ConvertBend(bend *BendEffect) gp8BendConversion {
 	if bend == nil {
 		return gp8BendConversion{}
 	}
-	points := simplifyNoteBendPoints(slices.Clone(bend.Points))
+	points := gp8PitchControls(bend)
+	// GPIF holds the origin up to its offset and the destination from
+	// its offset onward. Reserve controls for the moving part of the curve.
+	if len(points) >= 3 && !nonmonotonicBendControlRoles(points) {
+		if points[0].Value == points[1].Value && points[1].Value != points[2].Value {
+			points = points[1:]
+		}
+		if last := len(points) - 1; last >= 3 && points[last].Value == points[last-1].Value {
+			start, turn, end := points[0].Value, points[last-2].Value, points[last].Value
+			if turn > max(start, end) || turn < min(start, end) {
+				points = points[:last]
+			}
+		}
+	}
 	if len(points) < 2 || len(points) > 4 {
 		return gp8BendConversion{omitted: len(points) != 0}
 	}
@@ -91,30 +112,21 @@ func gp8ConvertBend(bend *BendEffect) gp8BendConversion {
 	var middle1, middle2 BendPoint
 	switch len(points) {
 	case 4:
-		if !nonmonotonicBendControlRoles(points) && points[0].Value == points[1].Value && points[2].Value == points[3].Value {
-			// GPIF keeps the destination value through the end of the note. Encode
-			// an initial hold and release by ending the explicit curve where the
-			// final value is reached.
-			middle1 = points[1]
-			middle2 = cloneBendPoint(points[1])
-			destination = points[2]
-		} else {
-			middle1 = points[1]
-			middle2 = points[2]
-		}
+		middle1, middle2 = points[1], points[2]
 	case 3:
-		middle1 = points[1]
+		middle1, middle2 = points[1], cloneBendPoint(points[1])
 		if points[1].Value == points[2].Value {
 			// A destination before the end denotes a bend followed by a hold.
 			destination = cloneBendPoint(points[1])
-			// The final hold is implicit after the destination. Do not create a
-			// nonmonotonic role tuple from the redundant terminal hold point.
-			middle2 = cloneBendPoint(points[1])
-		} else {
-			middle2 = cloneBendPoint(points[1])
 		}
 	default:
-		middle1 = bendPointWithOffset((resolvedBendOffset(origin)+resolvedBendOffset(destination))/2, int8((int16(origin.Value)+int16(destination.Value))/2))
+		// Round toward the origin so a one-step release does not look like
+		// a hold that reaches its destination halfway through the note.
+		height := int16(origin.Value) + (int16(destination.Value)-int16(origin.Value))/2
+		middle1 = bendPointWithOffset((resolvedBendOffset(origin)+resolvedBendOffset(destination))/2, int8(height))
+		if arrival, ok := bendArrival(bend.Points); ok {
+			middle1 = arrival
+		}
 		middle2 = cloneBendPoint(middle1)
 	}
 	originOffset := gp8BendOffset(origin)
@@ -141,13 +153,14 @@ func gp8ConvertBend(bend *BendEffect) gp8BendConversion {
 		middleOffset2:        middleOffset2.value,
 		hasMiddleOffset2:     true,
 		middleValue:          middle1.Value,
+		exactMiddleValue:     true,
 		destinationOffset:    destinationOffset.value,
 		hasDestinationOffset: true,
 		destinationValue:     destination.Value,
 	}
 	return gp8BendConversion{
 		properties: properties,
-		normalized: !sameBendPoints(simplifyNoteBendPoints(encoded.effect().Points), simplifyNoteBendPoints(points)),
+		normalized: encoded.interiorDip() || !sameBendPoints(simplifyNoteBendPoints(encoded.effect().Points), simplifyNoteBendPoints(bend.Points)),
 	}
 }
 

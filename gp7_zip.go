@@ -5,7 +5,6 @@ package goguitarpro
 import (
 	"archive/zip"
 	"bytes"
-	"encoding/binary"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -13,11 +12,8 @@ import (
 	"strings"
 )
 
-const (
-	maxGPIFXMLSize             = 16 << 20
-	maxBackingTrackSize        = 256 << 20
-	maxLayoutConfigurationSize = 1 << 20
-)
+const maxGPIFXMLSize = 16 << 20
+const maxBackingTrackSize = 256 << 20
 
 func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 	r, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
@@ -25,50 +21,36 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 		return nil, fmt.Errorf("opening ZIP: %w", err)
 	}
 
-	var song *Song
-	for _, f := range r.File {
-		if filepath.Base(f.Name) == "score.gpif" {
-			gpifData, readErr := readGP7Member(f, maxGPIFXMLSize)
-			if readErr != nil {
-				return nil, readErr
-			}
-			song, err = parseGPIFWithContext(gpifData, context)
-			if err != nil {
-				return nil, err
-			}
-			break
-		}
+	score, err := readGP7Member(r, "score.gpif", maxGPIFXMLSize)
+	if err != nil {
+		return nil, err
 	}
-	if song == nil {
+	if score == nil {
 		return nil, fmt.Errorf("no score.gpif found in ZIP archive")
 	}
-	for _, configuration := range []struct {
-		name  string
-		limit int
-		apply func(*Song, []byte) error
-	}{
-		{"BinaryStylesheet", maxBinaryStylesheetSize, applyBinaryStylesheet},
-		{"PartConfiguration", maxPartConfigurationSize, applyPartConfiguration},
-	} {
-		if applyErr := applyGP7Configuration(r, song, configuration.name, configuration.limit, configuration.apply); applyErr != nil {
-			return nil, applyErr
+	song, err := parseGPIFWithContext(score, context)
+	if err != nil {
+		return nil, err
+	}
+	stylesheet, err := readGP7Member(r, "BinaryStylesheet", maxBinaryStylesheetSize)
+	if err != nil {
+		return nil, err
+	}
+	if stylesheet != nil {
+		if err = applyBinaryStylesheet(song, stylesheet); err != nil {
+			return nil, err
 		}
 	}
-
-	for _, f := range r.File {
-		if filepath.Base(f.Name) != "LayoutConfiguration" {
-			continue
-		}
-		layout, readErr := readGP7Member(f, maxLayoutConfigurationSize)
-		if readErr != nil {
-			return nil, readErr
-		}
-		if len(layout) >= 6+len(song.Tracks) && binary.BigEndian.Uint32(layout[:4]) == 4 {
-			for index := range song.Tracks {
-				song.Tracks[index].Visible = layout[6+index] != 0
-			}
-		}
-		break
+	part, err := readGP7Member(r, "PartConfiguration", maxPartConfigurationSize)
+	if err != nil {
+		return nil, err
+	}
+	layout, err := readGP7Member(r, "LayoutConfiguration", maxPartConfigurationSize)
+	if err != nil {
+		return nil, err
+	}
+	if err = applyPartConfiguration(song, part, layout); err != nil {
+		return nil, err
 	}
 	if song.BackingTrack == nil {
 		return song, nil
@@ -78,13 +60,11 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 	}
 	embeddedReferenceSource := diagnosticSource("GPIF.BackingTrack.EmbeddedFile.Reference", "score-core", ParseDiagnosticInvalidData)
 	if song.BackingTrack.EmbeddedFilePath == "" {
-		if song.BackingTrack.Enabled && strings.EqualFold(song.BackingTrack.Source, "Local") {
-			context.add(embeddedReferenceSource, ParseDiagnostic{
-				SourcePath: "/GPIF/Assets/Asset[@id=" + strconv.Quote(song.BackingTrack.AssetID) + "]/EmbeddedFilePath",
-				ObjectID:   song.BackingTrack.AssetID,
-				Reason:     "enabled local backing track has no embedded file path",
-			})
-		}
+		context.add(embeddedReferenceSource, ParseDiagnostic{
+			SourcePath: "/GPIF/Assets/Asset[@id=" + strconv.Quote(song.BackingTrack.AssetID) + "]/EmbeddedFilePath",
+			ObjectID:   song.BackingTrack.AssetID,
+			Reason:     "enabled local backing track has no embedded file path",
+		})
 		return song, nil
 	}
 
@@ -94,7 +74,7 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 			continue
 		}
 		foundBackingTrack = true
-		song.BackingTrack.AudioData, err = readGP7Member(f, maxBackingTrackSize)
+		song.BackingTrack.AudioData, err = readGP7Payload(f, maxBackingTrackSize)
 		if err != nil {
 			return nil, err
 		}
@@ -117,24 +97,20 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 	return song, nil
 }
 
-// applyGP7Configuration reads one bounded binary metadata member.
-func applyGP7Configuration(archive *zip.Reader, song *Song, name string, limit int, apply func(*Song, []byte) error) error {
+// readGP7Member reads one bounded score or configuration member.
+func readGP7Member(archive *zip.Reader, name string, limit int) ([]byte, error) {
 	for _, file := range archive.File {
 		if filepath.Base(file.Name) != name {
 			continue
 		}
-		data, err := readGP7Member(file, limit)
-		if err != nil {
-			return err
-		}
-		return apply(song, data)
+		return readGP7Payload(file, limit)
 	}
-	return nil
+	return nil, nil
 }
 
-// readGP7Member enforces the same allocation and integrity boundary for every
+// readGP7Payload enforces the same allocation and integrity boundary for every
 // ZIP payload the parser consumes, including optional metadata and audio.
-func readGP7Member(file *zip.File, limit int) ([]byte, error) {
+func readGP7Payload(file *zip.File, limit int) ([]byte, error) {
 	if file.UncompressedSize64 > uint64(limit) {
 		return nil, fmt.Errorf("%s size %d exceeds %d-byte limit", file.Name, file.UncompressedSize64, limit)
 	}

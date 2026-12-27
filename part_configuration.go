@@ -69,13 +69,23 @@ type partConfigurationView struct {
 	flags     []byte `wire:"track-flags"`
 }
 
-func applyPartConfiguration(song *Song, data []byte) error {
+func applyPartConfiguration(song *Song, data, layout []byte) error {
+	if data == nil {
+		return nil
+	}
 	views, err := readPartConfiguration(data)
 	if err != nil {
 		return fmt.Errorf("reading PartConfiguration: %w", err)
 	}
 	if len(views) == 0 {
 		return nil
+	}
+	// Layout begins with four zoom bytes, a view mode and a cursor flag.
+	// Its visibility bytes follow the group counts in PartConfiguration.
+	// Only the first view controls the score. Later views belong to parts.
+	const headerSize = 6
+	if layout != nil && (len(layout) > maxPartConfigurationSize || len(layout) < headerSize+len(views[0].flags)) {
+		return fmt.Errorf("reading LayoutConfiguration: invalid length %d for %d score groups", len(layout), len(views[0].flags))
 	}
 	if song.Style == nil {
 		song.Style = &ScoreStyle{}
@@ -94,11 +104,14 @@ func applyPartConfiguration(song *Song, data []byte) error {
 			flag = 1
 		} // The pinned consumer enables standard notation for zero.
 		track := &song.Tracks[index]
+		if layout != nil {
+			track.Visible = layout[headerSize+index] != 0
+		}
 		track.Settings.Notation = flag&1 != 0
-		track.Settings.Tablature = flag&2 != 0 && !track.PercussionTrack
+		track.Settings.Tablature = flag&2 != 0
 		for staffIndex := range track.Staves {
 			staff := &track.Staves[staffIndex]
-			staff.NotationSettings = &StaffNotationSettings{Standard: flag&1 != 0, Tablature: flag&2 != 0 && !staff.PercussionTrack, Slash: flag&4 != 0, Numbered: flag&8 != 0}
+			staff.NotationSettings = &StaffNotationSettings{Standard: flag&1 != 0, Tablature: flag&2 != 0, Slash: flag&4 != 0, Numbered: flag&8 != 0}
 		}
 		track.markNotationCompatibility()
 	}
@@ -167,13 +180,6 @@ func (builder *gp8Builder) reportStaffNotation(trackIndex int) {
 	for staffIndex := 0; staffIndex < max(1, len(track.Staves)); staffIndex++ {
 		value := track.resolvedStaffNotation(staffIndex)
 		location := ScoreLocation{Track: trackIndex, Staff: staffIndex}
-		percussion := track.PercussionTrack
-		if staffIndex < len(track.Staves) {
-			percussion = track.Staves[staffIndex].PercussionTrack
-		}
-		if percussion && value.Tablature {
-			builder.addReport("gp8.omit.percussion-tablature", "score-core", ExportDispositionOmitted, location, "the pinned consumer suppresses tablature on percussion staves")
-		}
 		if staffIndex == 0 {
 			continue
 		}

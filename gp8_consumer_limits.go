@@ -67,7 +67,7 @@ func (builder *gp8Builder) reportChordConsumerLimit(chord *Chord, location Score
 	if chord.FirstFret != nil && *chord.FirstFret > 0 {
 		baseFret = int(*chord.FirstFret) - 1
 	}
-	ringPositions := make(map[int]int)
+	ringPositions := make(map[int64]int)
 	for _, position := range gp8ChordPositions(chord, baseFret) {
 		if position.Finger != "Ring" {
 			continue
@@ -75,25 +75,41 @@ func (builder *gp8Builder) reportChordConsumerLimit(chord *Chord, location Score
 		ringPositions[position.Fret]++
 		if ringPositions[position.Fret] == 2 {
 			builder.addReport("gp8.omit.chord-annular-consumer-barre", "chord-diagram", ExportDispositionOmitted, location,
-				fmt.Sprintf("pinned AlphaTab ignores the Ring finger token and loses the annular barre at fret %d; GPIF retains the authored finger meaning", baseFret+position.Fret))
+				fmt.Sprintf("pinned AlphaTab ignores the Ring finger token and loses the annular barre at fret %d; GPIF retains the authored finger meaning", int64(baseFret)+position.Fret))
 		}
 	}
 }
 
-func buildGP8ChannelStripAutomations(song *Song, trackIndex int) gpifAutomations {
-	var result gpifAutomations
-	for _, automation := range song.VolumeAutomations {
-		if automation.Track == trackIndex {
-			result.Automations = append(result.Automations, gpifAutomation{
-				Type: "DSPParam_12", Bar: automation.Bar, Position: automation.Position, Linear: automation.Linear,
-				Value: gpifAutomationValue{Text: strconv.FormatFloat(automation.Value, 'g', -1, 64)},
-			})
+func buildGP8ChannelStripAutomations(song *Song, trackIndex int, channel MidiChannel) gpifAutomations {
+	track := &song.Tracks[trackIndex]
+	volume := mixControllerEvents(song.VolumeAutomations, trackIndex, "DSPParam_12", channel.Volume, track.volumeOpening, song.importedMixTableAutomations)
+	pan := mixControllerEvents(song.PanAutomations, trackIndex, "DSPParam_11", channel.Balance, track.panOpening, song.importedMixTableAutomations)
+	return gpifAutomations{Automations: append(volume, pan...)}
+}
+
+// A single controller change is ignored without a starting point. Guitar Pro
+// writes that point as a hidden step at the start of the first bar.
+func mixControllerEvents[T VolumeAutomation | PanAutomation](events []T, track int, kind string, controller int8, opening mixOpening, legacy bool) []gpifAutomation {
+	var result []gpifAutomation
+	for _, item := range events {
+		event := VolumeAutomation(item)
+		if event.Track != track {
+			continue
 		}
+		result = append(result, gpifAutomation{Type: kind, Bar: event.Bar, Position: event.Position, Linear: event.Linear, Value: gpifAutomationValue{Text: strconv.FormatFloat(event.Value, 'g', -1, 64)}})
 	}
-	for _, automation := range song.PanAutomations {
-		if automation.Track == trackIndex {
-			result.Automations = append(result.Automations, gpifAutomation{Type: "DSPParam_11", Bar: automation.Bar, Position: automation.Position, Linear: automation.Linear, Value: gpifAutomationValue{Text: strconv.FormatFloat(automation.Value, 'g', -1, 64)}})
-		}
+	if len(result) == 0 || len(result) > 1 && !opening.present {
+		return result
 	}
-	return result
+	if result[0].Bar == 0 && result[0].Position == 0 && !legacy && !opening.present {
+		return result
+	}
+	value := float64(controller) / 127
+	if opening.present && opening.controller == controller {
+		value = opening.value
+	} else if legacy {
+		value = legacyControllerLevel(controller, kind)
+	}
+	start := gpifAutomation{Type: kind, Visible: "false", Value: gpifAutomationValue{Text: strconv.FormatFloat(value, 'g', -1, 64)}}
+	return append([]gpifAutomation{start}, result...)
 }

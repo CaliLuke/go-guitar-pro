@@ -45,6 +45,13 @@ func TestConformancePitchSpelling(t *testing.T) { runConformancePitchSpelling(ne
 func runConformancePitchSpelling(run *conformanceRun) {
 	assertPitchSpellingBounds(run)
 	t := run.t
+	graceSong := accidentalSong(t, NoteAccidentalFlat, 61)
+	graceSong.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces = []GraceEffect{{Duration: 32, Velocity: Forte, AccidentalMode: NoteAccidentalNatural}}
+	reopened, err := Parse(mustStringNumberExport(t, graceSong))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Preserved("GraceEffect.AccidentalMode", reopened.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces[0].AccidentalMode, NoteAccidentalNatural)
 	for _, test := range accidentalCases() {
 		song := accidentalSong(t, test.mode, test.midi)
 		note := song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
@@ -205,7 +212,7 @@ func TestAlphaTabPitchSpelling(t *testing.T) {
 	var before, after []accidentalFact
 	readAlphaTabOracleFacts(t, "--accidental-facts", "testdata/gp5/No Wah.gp5", &before)
 	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, data), &after)
-	if len(before) == 0 || len(after) == 0 || before[0].Mode != 0 || after[0].Mode != 2 || before[0].MIDI != after[0].MIDI {
+	if len(before) == 0 || len(after) == 0 || before[0].Mode != 0 || after[0].Mode != before[0].Mode || before[0].MIDI != after[0].MIDI {
 		t.Fatalf("No Wah default spelling source %#v output %#v", before, after)
 	}
 }
@@ -214,7 +221,14 @@ func TestPitchSpellingContextPolicies(t *testing.T) {
 	runConformancePitchSpellingContexts(newConformanceRun(t))
 }
 func runConformancePitchSpellingContexts(run *conformanceRun) {
+	assertNumberedPitch(run)
 	t := run.t
+	drums := parseTestFixture(t, "testdata/gp7/drum-tabs.gp")
+	first := drums.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
+	run.Dispatch("gpifPercussionPlaceholder:property.Name", first.percussionPitchPlaceholder, true)
+	run.Dispatch("gpifPercussionPlaceholder:property.Name", gpifPercussionPlaceholder([]gpifProperty{
+		{Name: "TransposedPitch", Pitch: &gpifPitch{Step: "C", Octave: -1, Accidental: ptrTo("")}},
+	}), false)
 	for _, kind := range []string{"natural harmonic", "sounding transposition", "absolute note", "percussion"} {
 		s, want, _ := accidentalContextSong(t, kind)
 		note := &s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
@@ -222,7 +236,7 @@ func runConformancePitchSpellingContexts(run *conformanceRun) {
 		run.Report("M09-PITCH-CONTEXT", reportCodes(report), want)
 		run.Wire("gpifProperty.Pitch", strings.Contains(string(readCurveGPIF(t, data)), "TransposedPitch"), kind != "percussion")
 		run.Field("Note.AccidentalMode", note.AccidentalMode, NoteAccidentalNatural)
-		if report.Entries[len(report.Entries)-1].Location != (ScoreLocation{}) {
+		if len(report.Entries) > 0 && report.Entries[len(report.Entries)-1].Location != (ScoreLocation{}) {
 			t.Fatalf("context loss location %#v", report)
 		}
 	}
@@ -242,14 +256,15 @@ func accidentalContextSong(t *testing.T, kind string) (*Song, []string, int) {
 		want = []string{"gp8.omit.staff-sounding-transposition", "gp8.omit.note-accidental-context"}
 	case "absolute note":
 		note.String = 0
-		note.Value = 61
-		consumerMIDI = 0
+		note.Value = 60
+		want = []string{}
+		consumerMIDI = 60
 	case "percussion":
 		s.Tracks[0].PercussionTrack = true
 		s.Tracks[0].Staves[0].PercussionTrack = true
 		note.String = 0
 		note.Value = 38
-		consumerMIDI = 0 // The raw pitched-value getter is zero for percussion.
+		consumerMIDI = 38
 	default:
 		t.Fatalf("unknown context %s", kind)
 	}
@@ -263,9 +278,6 @@ func TestAlphaTabPitchSpellingContexts(t *testing.T) {
 		var facts []accidentalFact
 		readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, data), &facts)
 		wantMode := 2
-		if kind == "absolute note" {
-			wantMode = 3
-		}
 		if kind == "percussion" {
 			wantMode = 0
 		}
@@ -320,44 +332,50 @@ func TestPitchSpellingGraceIsolation(t *testing.T) {
 	requireAlphaTabConformance(t)
 	var facts []accidentalFact
 	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, data), &facts)
-	if len(facts) != 2 || facts[0].Mode != 2 || facts[0].MIDI != 60 || facts[1].Mode != 5 || facts[1].MIDI != 61 {
+	if len(facts) != 2 || facts[0].Mode != 0 || facts[0].MIDI != 60 || facts[1].Mode != 5 || facts[1].MIDI != 61 {
 		t.Fatalf("owner spelling leaked to grace %#v", facts)
 	}
 }
 
-func TestGPIFGraceSpellingLimit(t *testing.T) {
-	result, err := ParseFileWithOptions("testdata/gp7/grace.gp", ParseOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.ContainsFunc(result.Diagnostics, func(d ParseDiagnostic) bool {
-		return d.Code == "GPIF.Note.Pitch.Context" && strings.Contains(d.Reason, "ordered GraceEffect") && d.Location.NoteID != ""
-	}) {
-		t.Fatalf("missing precise grace-spelling limit %#v", result.Diagnostics)
-	}
-	// An orphan retains its Note, so the ordered-grace loss does not apply.
-	grace := defaultBeat()
-	grace.Notes = []Note{{String: 1, AccidentalMode: NoteAccidentalSharp}}
-	context := &parseContext{}
-	orphans := gpifApplyPendingGrace(nil, []gpifPendingGrace{{beat: grace, noteIDs: []string{"authored"}}}, false, context)
-	if len(context.diagnostics) != 0 || len(orphans) != 1 || orphans[0].Notes[0].AccidentalMode != NoteAccidentalSharp {
-		t.Fatalf("orphan lost mode %#v %#v", orphans, context.diagnostics)
+func TestAlphaTabGPIFGraceSpelling(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp7/grace.gp"
+	parsed := parseTestFixture(t, path)
+	var source, after []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", path, &source)
+	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, mustStringNumberExport(t, parsed)), &after)
+	if len(source) == 0 || !reflect.DeepEqual(source, after) {
+		t.Fatalf("grace source spelling changed: %+v to %+v", source, after)
 	}
 }
 
-func TestGPIFNumberedPitchSpellingLimit(t *testing.T) {
+func assertNumberedPitch(run *conformanceRun) {
+	t := run.t
 	result, err := ParseFileWithOptions("testdata/gp7/numbered.gp", ParseOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(result.Diagnostics, func(d ParseDiagnostic) bool {
-		return d.Code == "GPIF.Note.Pitch.Context" && d.Location.NoteID == "14" && strings.Contains(d.Reason, "negative derived fret")
+	if slices.ContainsFunc(result.Diagnostics, func(d ParseDiagnostic) bool {
+		return (d.Code == "GPIF.Note.Pitch.Context" || d.Code == "GPIF.Note.Pitch.Invalid") && d.Location.NoteID == "14"
 	}) {
-		t.Fatal("missing numbered-note spelling limitation")
+		t.Fatal("numbered pitch was treated as an unsupported fret")
 	}
 	n := result.Song.Tracks[0].Measures[0].Voices[0].Beats[14].Notes[0]
-	if n.Value != 37 || n.String != 6 || n.AccidentalMode != NoteAccidentalDefault {
-		t.Fatalf("negative-fret fallback changed %#v", n)
+	run.Preserved("Note.Value", n.Value, int16(37))
+	run.Preserved("Note.String", n.String, int8(0))
+	if n.AccidentalMode != NoteAccidentalFlat {
+		t.Fatal("lost authored flat")
+	}
+}
+
+func TestNegativeFretWithoutPitch(t *testing.T) {
+	for _, props := range [][]gpifProperty{
+		{{Name: "Fret", Fret: ptrTo(-4)}},
+		{{Name: "Fret", Fret: ptrTo(-4)}, {Name: "Midi", Number: ptrTo(36)}, {Name: "Fret", Fret: ptrTo(4)}},
+	} {
+		if _, err := gpifNoteToNote(&gpifNote{Properties: gpifProperties{Properties: props}}, 6, false); err == nil {
+			t.Fatal("accepted ambiguous negative fret")
+		}
 	}
 }
 
@@ -584,4 +602,44 @@ func replaceFirstNotePitch(t *testing.T, raw, properties string) string {
 	pattern := regexp.MustCompile(`(?s)<Property name="(?:ConcertPitch|TransposedPitch)">.*?</Property>`)
 	raw = raw[:start] + pattern.ReplaceAllString(raw[start:end], "") + raw[end:]
 	return insertFirstNoteProperty(t, raw, properties)
+}
+
+func TestAlphaTabPreservesPercussionPitchPlaceholders(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp7/drum-tabs.gp"
+	var source, after []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", path, &source)
+	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &after)
+	if len(source) != 94 || len(after) != len(source) {
+		t.Fatalf("drum occurrence count changed: %d to %d", len(source), len(after))
+	}
+	for i, fact := range source {
+		if fact.Mode != 2 || after[i].Mode != fact.Mode || after[i].PercussionMIDI != fact.PercussionMIDI {
+			t.Fatalf("drum occurrence %d: %+v to %+v", i, fact, after[i])
+		}
+	}
+}
+
+func TestAlphaTabNumberedAbsolutePitch(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp7/numbered.gp"
+	var before, after []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", path, &before)
+	readAlphaTabOracleFacts(t, "--accidental-facts", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &after)
+	if len(before) != len(after) {
+		t.Fatalf("note count %d to %d", len(before), len(after))
+	}
+	count := 0
+	for i, want := range before {
+		got := after[i]
+		if want.Fret < 0 {
+			count++
+		}
+		if want.MIDI != got.MIDI || want.Mode != got.Mode || want.Display != got.Display || want.Bar != got.Bar || want.Beat != got.Beat || want.Track != got.Track || want.Voice != got.Voice || want.Note != got.Note || want.Staff != got.Staff {
+			t.Errorf("occurrence %d: pitch/display/mode %d/%d/%d became %d/%d/%d", i, want.MIDI, want.Display, want.Mode, got.MIDI, got.Display, got.Mode)
+		}
+	}
+	if count != 7 {
+		t.Fatalf("expected seven negative fret positions, got %d", count)
+	}
 }

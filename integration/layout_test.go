@@ -124,9 +124,12 @@ func TestPublicLayoutEditsAndInheritance(t *testing.T) {
 	}
 }
 func TestPublicLayoutRejectsInvalidValues(t *testing.T) {
-	for _, count := range []int{-1, 0, 2147483648} {
+	for _, count := range []int64{-1, 0, math.MaxInt32 + 1} {
+		if count > math.MaxInt {
+			continue // BarsPerSystem cannot express this case on 32-bit platforms.
+		}
 		s := notationPublicSong(t)
-		s.SystemLayout = &gp.SystemLayout{BarsPerSystem: []int{count}}
+		s.SystemLayout = &gp.SystemLayout{BarsPerSystem: []int{int(count)}}
 		out, _, e := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
 		if e == nil || len(out) != 0 {
 			t.Fatalf("invalid count %d accepted", count)
@@ -197,5 +200,66 @@ func TestPublicLayoutEmptyScopeRemainsExplicit(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLayoutTrackVisibility(t *testing.T) {
+	for _, test := range []struct {
+		path    string
+		visible []bool
+	}{
+		{"gp6/layout-configuration-multi-track-1-3.gpx", []bool{true, false, true}},
+		{"gp7/multibar-rest.gp", []bool{true, true, false}},
+		{"gp8/faulty.gp", nil},
+	} {
+		t.Run(test.path, func(t *testing.T) {
+			s, err := gp.ParseFile("../testdata/" + test.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, song := range []*gp.Song{s, boundaryParse(t, boundaryExport(t, s))} {
+				if test.visible != nil && len(song.Tracks) != len(test.visible) {
+					t.Fatal("wrong track count")
+				}
+				for i, tr := range song.Tracks {
+					want := test.visible == nil || test.visible[i]
+					if tr.Visible != want {
+						t.Errorf("track %d visibility=%v, want %v", i, tr.Visible, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestGP5UniformDisplaySettings(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/bends.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, show := range []bool{false, true} {
+		track := &song.Tracks[0]
+		track.IndicateTuning = show
+		track.Settings.DiagramList = !show
+		track.Settings.DiagramInScore = show
+		style := boundaryParse(t, boundaryExport(t, song)).Style
+		if style == nil || style.DisplayTuning == nil || *style.DisplayTuning != show ||
+			style.ChordDiagramsOnTop == nil || *style.ChordDiagramsOnTop == show ||
+			style.ChordDiagramsInScore == nil || *style.ChordDiagramsInScore != show {
+			t.Fatalf("uniform GP5 display flags lost for tuning=%v", show)
+		}
+	}
+	hide := false
+	song.Style = &gp.ScoreStyle{DisplayTuning: &hide}
+	if *boundaryParse(t, boundaryExport(t, song)).Style.DisplayTuning {
+		t.Fatal("track overrode an explicit score preference")
+	}
+	multi, err := gp.ParseFile("../testdata/gp5/colors.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	multi.Tracks[0].IndicateTuning, multi.Tracks[1].IndicateTuning = true, false
+	if style := boundaryParse(t, boundaryExport(t, multi)).Style; style != nil && style.DisplayTuning != nil {
+		t.Fatal("mixed tuning preferences forced a global value")
 	}
 }

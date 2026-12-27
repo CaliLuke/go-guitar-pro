@@ -44,8 +44,14 @@ func TestGP8NativePitchRecords(t *testing.T) {
 			if p.Name != "ConcertPitch" && p.Name != "TransposedPitch" {
 				continue
 			}
-			if p.Pitch == nil || p.Pitch.Step != "C" || p.Pitch.Accidental != "#" || p.Pitch.Octave != 5 {
-				t.Fatalf("note %d %s does not spell MIDI 61: %#v", i, p.Name, p.Pitch)
+			// Guitar Pro's original-native.gp writes the guitar one octave
+			// above concert pitch while keeping the sounding MIDI at 61.
+			octave := 5
+			if p.Name == "TransposedPitch" {
+				octave = 6
+			}
+			if p.Pitch == nil || p.Pitch.Step != "C" || p.Pitch.Accidental != "#" || p.Pitch.Octave != octave {
+				t.Fatalf("note %d %s does not spell C sharp in octave %d: %#v", i, p.Name, octave, p.Pitch)
 			}
 			found[p.Name] = true
 		}
@@ -252,6 +258,133 @@ func TestGP8TransposedKeyTonic(t *testing.T) {
 			if gotTonic != wantTonic {
 				t.Fatalf("concert key %d display %d: written key %d has tonic %d, want %d", key, display, actual, gotTonic, wantTonic)
 			}
+		}
+	}
+}
+
+func TestAutomaticNaturalKeepsSpellingChoice(t *testing.T) {
+	for _, mode := range []gp.NoteAccidentalMode{gp.NoteAccidentalDefault, gp.NoteAccidentalNatural} {
+		song := accidentalPublicSong(t)
+		song.MeasureHeaders[0].KeySignature.Key = 0
+		staff := &song.Tracks[0].Staves[0]
+		staff.DisplayTranspositionPitch = -12
+		note := &staff.Measures[0].Voices[0].Beats[1].Notes[0]
+		note.String, note.Value, note.AccidentalMode = 1, 0, mode
+		data, err := gp.Export(song, gp.ExportFormatGP8)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reopened, err := gp.Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := reopened.Tracks[0].Staves[0].Measures[0].Voices[0].Beats[1].Notes[0]
+		if got.AccidentalMode != mode || got.String != 1 || got.Value != 0 {
+			t.Fatalf("mode %v became %v on string %d fret %d", mode, got.AccidentalMode, got.String, got.Value)
+		}
+	}
+}
+
+func TestGraceAccidentalIsIndependent(t *testing.T) {
+	s := accidentalPublicSong(t)
+	parent := &s.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	parent.String, parent.Value, parent.AccidentalMode = 1, 1, gp.NoteAccidentalFlat
+	parent.Effect.Graces = []gp.GraceEffect{{Duration: 32, Velocity: gp.Forte, AccidentalMode: gp.NoteAccidentalNatural}}
+	data := boundaryExport(t, s)
+	reopened := boundaryParse(t, data)
+	owner := &reopened.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	if owner.AccidentalMode != gp.NoteAccidentalFlat || len(owner.Effect.Graces) != 1 || owner.Effect.Graces[0].AccidentalMode != gp.NoteAccidentalNatural {
+		t.Fatal("grace spelling lost or moved to main note")
+	}
+	owner.Effect.Graces[0].AccidentalMode = gp.NoteAccidentalFlat
+	if data, err := gp.Export(reopened, gp.ExportFormatGP8); err == nil || len(data) > 0 {
+		t.Fatal("accepted incompatible authored grace spelling")
+	}
+}
+
+func TestPercussionPlaceholderPitch(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp7/drum-tabs.gp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := strings.Join(strings.Fields(boundaryGPIF(t, boundaryExport(t, song))), " ")
+	raw = strings.ReplaceAll(raw, "> <", "><")
+	for _, name := range []string{"ConcertPitch", "TransposedPitch"} {
+		want := `<Property name="` + name + `"><Pitch><Step>C</Step><Accidental></Accidental><Octave>-1</Octave></Pitch></Property>`
+		if got := strings.Count(raw, want); got != 94 {
+			t.Fatalf("%s placeholders = %d, want 94", name, got)
+		}
+	}
+}
+
+func TestGP6AbsolutePitchAndGP8Spelling(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp6/full-song.gpx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var values []int16
+	for _, bar := range song.Tracks[0].Measures {
+		for _, voice := range bar.Voices {
+			for _, beat := range voice.Beats {
+				for _, n := range beat.Notes {
+					if n.String == 0 && n.Value > 0 {
+						values = append(values, n.Value)
+					}
+				}
+			}
+		}
+	}
+	if len(values) == 0 {
+		t.Error("GP6 octave and tone produced no nonzero absolute pitches")
+	}
+	s := accidentalPublicSong(t)
+	note := &s.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	note.String, note.Value, note.AccidentalMode = 0, 61, gp.NoteAccidentalFlat
+	out := boundaryExport(t, s)
+	after := boundaryParse(t, out).Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	if after.Value != 61 || after.String != 0 || after.AccidentalMode != gp.NoteAccidentalFlat {
+		t.Fatalf("absolute spelling changed: %d %d %d", after.Value, after.String, after.AccidentalMode)
+	}
+}
+
+func TestNumberedPitchBelowTuning(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp7/numbered.gp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(s *gp.Song, value int16, mode gp.NoteAccidentalMode) {
+		t.Helper()
+		n := s.Tracks[0].Measures[0].Voices[0].Beats[14].Notes[0]
+		if n.String != 0 || n.Value != value || n.AccidentalMode != mode {
+			t.Fatalf("string %d value %d mode %v", n.String, n.Value, n.AccidentalMode)
+		}
+	}
+	check(song, 37, gp.NoteAccidentalFlat)
+	check(boundaryParse(t, boundaryExport(t, song)), 37, gp.NoteAccidentalFlat)
+	n := &song.Tracks[0].Measures[0].Voices[0].Beats[14].Notes[0]
+	n.Value, n.AccidentalMode = 38, gp.NoteAccidentalNatural
+	check(boundaryParse(t, boundaryExport(t, song)), 38, gp.NoteAccidentalNatural)
+}
+
+func TestAutomaticWrittenNatural(t *testing.T) {
+	for _, tc := range []struct {
+		key  int8
+		fret int16
+		want gp.NoteAccidentalMode
+	}{
+		{-2, 10, gp.NoteAccidentalDefault}, // Concert B-flat becomes written C in C major.
+		{0, 3, gp.NoteAccidentalNatural},   // Written F cancels the F-sharp in D major.
+	} {
+		song := accidentalPublicSong(t)
+		song.MeasureHeaders[0].KeySignature.Key = tc.key
+		staff := &song.Tracks[0].Staves[0]
+		staff.DisplayTranspositionPitch = -2
+		note := &staff.Measures[0].Voices[0].Beats[1].Notes[0]
+		note.String, note.Value, note.AccidentalMode = 1, tc.fret, gp.NoteAccidentalDefault
+		parsed := boundaryParse(t, boundaryExport(t, song))
+		got := parsed.Tracks[0].Staves[0].Measures[0].Voices[0].Beats[1].Notes[0]
+		if got.Value != tc.fret || got.AccidentalMode != tc.want {
+			t.Errorf("key %d: fret %d, mode %d, want %d", tc.key, got.Value, got.AccidentalMode, tc.want)
 		}
 	}
 }

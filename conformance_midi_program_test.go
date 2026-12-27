@@ -5,7 +5,6 @@ package goguitarpro
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"os"
 	"reflect"
 	"slices"
@@ -25,15 +24,18 @@ func runConformanceMIDIProgramReferences(run *conformanceRun) {
 		invalidIndices []int
 	}{
 		{path: "testdata/gp4/fade-to-black.gp4", invalidIndices: []int{25, 41, 57}},
-		{path: "references/alphaTab/packages/alphatab/test-data/guitarpro3/beat-harmonics.gp3", invalidIndices: []int{9, 25, 41, 57}},
+		{path: "guitarpro3/beat-harmonics.gp3", invalidIndices: []int{9, 25, 41, 57}},
 	} {
 		t.Run(fixture.path, func(t *testing.T) {
-			data, err := os.ReadFile(fixture.path)
-			if errors.Is(err, os.ErrNotExist) && strings.HasPrefix(fixture.path, "references/") {
-				t.Skip("pinned AlphaTab source checkout is not present")
-			}
-			if err != nil {
-				t.Fatal(err)
+			var data []byte
+			if strings.HasPrefix(fixture.path, "guitarpro") {
+				data = pinnedAlphaTabFixture(t, fixture.path)
+			} else {
+				var err error
+				data, err = os.ReadFile(fixture.path)
+				if err != nil {
+					t.Fatal(err)
+				}
 			}
 			result, err := ParseWithOptions(data, ParseOptions{})
 			if err != nil {
@@ -75,13 +77,13 @@ func runConformanceMIDIProgramReferences(run *conformanceRun) {
 			if !reflect.DeepEqual(exported, report) {
 				t.Fatalf("export report differs from preflight: got %#v, want %#v", exported.Entries, report.Entries)
 			}
-			if fixture.path == "testdata/gp4/fade-to-black.gp4" {
-				if len(output) != 0 || exportErr == nil || !hasExportCode(report, "gp8.reject.score.note.kind") || strings.Contains(strings.ToLower(exportErr.Error()), "midi program") {
-					t.Fatalf("fade-to-black export = %d bytes, %#v, %v", len(output), report.Entries, exportErr)
-				}
-			} else if len(output) == 0 || exportErr != nil {
-				t.Fatalf("beat-harmonics export = %d bytes, %#v, %v", len(output), report.Entries, exportErr)
+			if len(output) == 0 || exportErr != nil || hasExportCode(report, "gp8.reject.score.note.kind") {
+				t.Fatalf("%s export = %d bytes, %v", fixture.path, len(output), exportErr)
 			}
+			if _, err := Parse(output); err != nil {
+				t.Fatalf("reopen %s: %v", fixture.path, err)
+			}
+
 		})
 	}
 
@@ -178,7 +180,7 @@ func assertBinarySelectedMIDIProgramIsNotCoerced(t *testing.T) {
 		}
 	}
 	song := Song{Channels: []MidiChannel{{Channel: 0, EffectChannel: 1, Instrument: -7}}}
-	track := Track{}
+	track := Track{Port: 1}
 	if err := song.readChannel(newCursor(data.Bytes()), &track); err != nil {
 		t.Fatal(err)
 	}

@@ -47,6 +47,7 @@ func TestConformanceBeaming(t *testing.T) {
 }
 
 func runConformanceBeaming(run *conformanceRun) {
+	assertGraceStemDirections(run)
 	t := run.t
 	source := parseTestFixture(t, "testdata/gp7/tap.gp")
 	rules := source.MeasureHeaders[0].BeamingRules
@@ -496,4 +497,43 @@ func conformanceTwoBarBeamingSong(t *testing.T) *Song {
 		t.Fatalf("two-bar beaming diagnostics = %#v", diagnostics)
 	}
 	return song
+}
+
+func assertGraceStemDirections(run *conformanceRun) {
+	t := run.t
+	s := graceTimerSong(t)
+	notes := s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes
+	for i := range notes {
+		notes[i].Effect.Graces[0].PreferredBeamDirection = VoiceDirectionDown
+	}
+	out, _ := assertConsumerLossPolicy(t, s, []string{})
+	first := conformanceWireDocument(t, out).Beats.Beats[0]
+	run.Wire("gpifBeat.TransposedPitchStemOrientation", first.TransposedPitchStemOrientation, "Downward")
+	run.Wire("gpifBeat.UserTransposedPitchStemOrientation", first.UserTransposedPitchStemOrientation, "Downward")
+	parsed, err := Parse(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, note := range parsed.Tracks[0].Measures[0].Voices[0].Beats[0].Notes {
+		run.Preserved("GraceEffect.PreferredBeamDirection", note.Effect.Graces[0].PreferredBeamDirection, VoiceDirectionDown)
+	}
+	notes[0].Effect.Graces[0].PreferredBeamDirection = VoiceDirectionUp
+	if scoreDiagnosticWithCode(ValidateSong(s), "score.grace.beam-direction-conflict") == nil {
+		t.Fatal("conflicting grace stems accepted")
+	}
+	notes[0].Effect.Graces[0].PreferredBeamDirection = VoiceDirection(42)
+	if scoreDiagnosticWithCode(ValidateSong(s), "score.grace.beam-direction") == nil {
+		t.Fatal("invalid grace stem accepted")
+	}
+}
+
+func TestAlphaTabGraceStems(t *testing.T) {
+	requireAlphaTabConformance(t)
+	const path = "testdata/gp7/grace.gp"
+	var before, after conformanceBeamingFacts
+	readAlphaTabOracleFacts(t, "--beaming", path, &before)
+	readAlphaTabOracleFacts(t, "--beaming", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &after)
+	if len(before.Beats) == 0 || !reflect.DeepEqual(before.Beats, after.Beats) {
+		t.Fatalf("grace stems changed: %#v -> %#v", before.Beats, after.Beats)
+	}
 }

@@ -2,6 +2,8 @@
 
 package goguitarpro
 
+import "fmt"
+
 // Duration constants use note values from Guitar Pro and internal tick timing.
 const (
 	DurationQuarterTime         int64 = 960
@@ -94,6 +96,9 @@ func readDuration(c *cursor, flags byte) (Duration, error) {
 	b, err := c.readSignedByte()
 	if err != nil {
 		return Duration{}, err
+	}
+	if b < -2 || b > 5 {
+		return Duration{}, fmt.Errorf("binary duration code %d outside -2..5", b)
 	}
 	d := defaultDuration()
 	d.Value = 1 << (b + 2)

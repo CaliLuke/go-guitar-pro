@@ -105,7 +105,7 @@ func verifyCorpusSnapshot(t *testing.T) error {
 	if err != nil {
 		return err
 	}
-	actual := conformanceCorpusSnapshot{SchemaVersion: 2, Oracle: "@coderline/alphatab@1.8.4", Fixtures: make([]conformanceCorpusFixtureReceipt, 0, len(inventory.Fixtures))}
+	actual := conformanceCorpusSnapshot{SchemaVersion: 2, Oracle: "@coderline/alphatab@1.9.0", Fixtures: make([]conformanceCorpusFixtureReceipt, 0, len(inventory.Fixtures))}
 	for _, fixture := range inventory.Fixtures {
 		data, readErr := os.ReadFile(fixture.Path)
 		if readErr != nil {
@@ -195,7 +195,7 @@ func verifyCorpusSnapshot(t *testing.T) error {
 }
 
 // conformanceCorpusApplyOracleLimitations removes only facts that the pinned independent
-// consumer cannot expose. AlphaTab 1.8.4 does not expose GP3 beat whammy data;
+// consumer cannot expose. AlphaTab 1.9.0 does not expose GP3 beat whammy data;
 // TestAlphaTabGP3WhammyOracleLimitation pins that behavior independently.
 func conformanceCorpusApplyOracleLimitations(fixture string, features any) any {
 	if fixture != "testdata/gp3/Effects.gp3" {

@@ -1,6 +1,6 @@
 # Capability database
 
-This directory tracks Guitar Pro capability gaps against pinned AlphaTab 1.8.4.
+This directory tracks Guitar Pro capability gaps against pinned AlphaTab 1.9.0.
 It contains development tools. The production Go library has no database dependency.
 
 Use [the capability list](CAPABILITIES.md) and [the work backlog](BACKLOG.md) to browse the database.

@@ -3,10 +3,14 @@
 package goguitarpro
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/xml"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // ExportDisposition describes how one source value is handled by a target writer.
@@ -118,7 +122,7 @@ func PreflightExport(song *Song, target ExportFormat, options ExportOptions) Exp
 }
 
 type gp8ExportPlan struct {
-	document          gpifDocument
+	gpif              []byte
 	backingTrackAsset *gp8BackingTrackAsset
 }
 
@@ -172,16 +176,21 @@ func planExport(song *Song, target ExportFormat, options ExportOptions) (ExportR
 		add("gp8.reject.options", "score-core", ExportDispositionRejected, ScoreLocation{}, err.Error())
 		return report, nil
 	}
-	if _, conflict, err := gp8ResolvedFieldTempo(song); err == nil && conflict {
+	fieldTempo, conflict, _ := gp8ResolvedFieldTempo(song)
+	if conflict {
 		add("gp8.normalize.tempo-compatibility", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "the edited score tempo representation takes precedence over its stale compatibility value")
 	}
-	if fieldTempo, _, err := gp8ResolvedFieldTempo(song); err == nil && fieldTempo > 0 {
-		for _, automation := range song.TempoAutomations {
-			if automation.Bar == 0 && automation.Position == 0 && automation.Tempo != fieldTempo {
-				add("gp8.normalize.tempo-automation-authority", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "the authored opening automation takes precedence over conflicting score tempo fields")
-				break
-			}
+	for _, event := range song.TempoAutomations {
+		if event.Bar != 0 || event.Position != 0 {
+			continue
 		}
+		if !conflict && fieldTempo > 0 && event.Tempo != fieldTempo {
+			add("gp8.normalize.tempo-automation-authority", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "the authored opening automation takes precedence over conflicting score tempo fields")
+		}
+		if event.Text != "" && song.TempoName != "" && event.Text != song.TempoName {
+			add("gp8.normalize.tempo-label-authority", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "Song.TempoName overrides the conflicting opening automation text")
+		}
+		break
 	}
 	if song.BackingTrack != nil && !gp8EmbedsBackingTrack(song.BackingTrack) {
 		add("gp8.omit.backing-track", "score-core", ExportDispositionOmitted, ScoreLocation{}, "GP8 writer does not emit backing-track assets")
@@ -233,7 +242,24 @@ func planExport(song *Song, target ExportFormat, options ExportOptions) (ExportR
 		add("gp8.reject.conversion", "score-core", ExportDispositionRejected, ScoreLocation{}, err.Error())
 		return report, nil
 	}
-	plan := &gp8ExportPlan{document: document}
+	if err := checkGPIFStructure(&document); err != nil {
+		add("gp8.reject.structure", "score-core", ExportDispositionRejected, ScoreLocation{}, err.Error())
+		return report, nil
+	}
+	gpif, marshalErr := xml.MarshalIndent(document, "", "  ")
+	if marshalErr != nil {
+		add("gp8.reject.xml", "score-core", ExportDispositionRejected, ScoreLocation{}, marshalErr.Error())
+		return report, nil
+	}
+	if bytes.ContainsRune(gpif, utf8.RuneError) && invalidGPIFText(reflect.ValueOf(document)) {
+		add("gp8.reject.xml", "score-core", ExportDispositionRejected, ScoreLocation{}, "score contains invalid XML text")
+		return report, nil
+	}
+	if len(gpif)+len(xml.Header)+1 > maxGPIFXMLSize {
+		add("gp8.reject.size", "score-core", ExportDispositionRejected, ScoreLocation{}, fmt.Sprintf("score.gpif exceeds %d-byte limit", maxGPIFXMLSize))
+		return report, nil
+	}
+	plan := &gp8ExportPlan{gpif: append(append([]byte(xml.Header), gpif...), '\n')}
 	if gp8EmbedsBackingTrack(song.BackingTrack) {
 		plan.backingTrackAsset = &gp8BackingTrackAsset{
 			name: song.BackingTrack.EmbeddedFilePath,

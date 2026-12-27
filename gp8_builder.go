@@ -11,12 +11,27 @@ import (
 	"strings"
 )
 
+// A shared chord without explicit strings takes its width from each staff.
+type gp8ChordKey struct {
+	chord *Chord
+	width int
+}
+
+func chordKey(chord *Chord, staffStrings []GuitarString) gp8ChordKey {
+	width := len(chord.Strings)
+	if width == 0 {
+		width = len(staffStrings)
+	}
+	return gp8ChordKey{chord, width}
+}
+
 type gp8Builder struct {
 	song               *Song
+	style              *ScoreStyle
 	options            GP8ExportOptions
 	doc                gpifDocument
 	rhythmIDs          map[Duration]string
-	chordIDs           []map[*Chord]string
+	chordIDs           []map[gp8ChordKey]string
 	articulationIDs    []map[int16]int
 	percussionElements [][]gpifElement
 	spellingStaff      *Staff
@@ -31,9 +46,10 @@ type gp8Builder struct {
 func buildGP8DocumentWithReport(song *Song, options GP8ExportOptions, report *ExportReport) (gpifDocument, error) {
 	builder := gp8Builder{
 		song:               song,
+		style:              gp8ScoreStyle(song),
 		options:            options,
 		rhythmIDs:          make(map[Duration]string),
-		chordIDs:           make([]map[*Chord]string, len(song.Tracks)),
+		chordIDs:           make([]map[gp8ChordKey]string, len(song.Tracks)),
 		articulationIDs:    make([]map[int16]int, len(song.Tracks)),
 		percussionElements: make([][]gpifElement, len(song.Tracks)),
 		report:             report,
@@ -70,7 +86,7 @@ func buildGP8DocumentWithReport(song *Song, options GP8ExportOptions, report *Ex
 }
 
 func gp8EmbedsBackingTrack(backingTrack *BackingTrack) bool {
-	return backingTrack != nil && backingTrack.Enabled && backingTrack.Source == "Local"
+	return backingTrack != nil && backingTrack.Enabled && strings.EqualFold(backingTrack.Source, "Local")
 }
 
 func buildGP8BackingTrack(backingTrack *BackingTrack, document *gpifDocument) {
@@ -80,7 +96,7 @@ func buildGP8BackingTrack(backingTrack *BackingTrack, document *gpifDocument) {
 	document.BackingTrack = &gpifBackingTrack{
 		Name:         backingTrack.Name,
 		Enabled:      backingTrack.Enabled,
-		Source:       backingTrack.Source,
+		Source:       "Local",
 		AssetID:      backingTrack.AssetID,
 		FramePadding: strconv.FormatInt(backingTrack.FramePadding, 10),
 	}
@@ -153,20 +169,6 @@ func (builder *gp8Builder) buildScore() gpifScore {
 		Instructions: song.Instructions,
 		Notices:      strings.Join(song.Notice, "\n"),
 	}
-	var trimmed []string
-	for _, field := range []struct{ name, value string }{
-		{"Title", score.Title}, {"SubTitle", score.SubTitle}, {"Artist", score.Artist},
-		{"Album", score.Album}, {"Words", score.Words}, {"Music", score.Music},
-		{"Copyright", score.Copyright}, {"Tabber", score.Tabber},
-		{"Instructions", score.Instructions}, {"Notices", score.Notices},
-	} {
-		if gpifTextConsumerTrims(field.value) {
-			trimmed = append(trimmed, field.name)
-		}
-	}
-	if len(trimmed) > 0 {
-		builder.addReport("gp8.normalize.metadata-text-consumer", "score-core", ExportDispositionNormalized, ScoreLocation{}, "pinned AlphaTab trims boundary whitespace from escaped metadata text in "+strings.Join(trimmed, ", ")+"; GPIF retains the full text")
-	}
 	return score
 }
 
@@ -222,6 +224,13 @@ func gp8ResolvedFieldTempo(song *Song) (float64, bool, error) {
 			}
 			legacy, legacyErr := exact.LegacyTempo()
 			if legacyErr == nil && legacy == song.Tempo {
+				if song.importedOpeningTempo > 0 && song.importedOpeningTempo != exact {
+					for _, event := range song.TempoAutomations {
+						if event.Bar == 0 && event.Position == 0 {
+							return float64(exact), event.Tempo == float64(song.importedOpeningTempo), nil
+						}
+					}
+				}
 				return float64(exact), false, nil
 			}
 			for _, automation := range song.TempoAutomations {
@@ -256,15 +265,16 @@ func gp8LegacyTempo(tempo int16, conflict bool) (float64, bool, error) {
 
 func (builder *gp8Builder) prepareTrack(trackIndex int) {
 	track := &builder.song.Tracks[trackIndex]
-	chords := make(map[*Chord]string)
+	chords := make(map[gp8ChordKey]string)
 	for _, staff := range gp8ExportStaves(track) {
 		for measureIndex := range staff.Measures {
 			for voiceIndex := range staff.Measures[measureIndex].Voices {
 				for beatIndex := range staff.Measures[measureIndex].Voices[voiceIndex].Beats {
 					chord := staff.Measures[measureIndex].Voices[voiceIndex].Beats[beatIndex].Effect.Chord
 					if chord != nil {
-						if _, exists := chords[chord]; !exists {
-							chords[chord] = strconv.Itoa(len(chords))
+						key := chordKey(chord, staff.Strings)
+						if _, exists := chords[key]; !exists {
+							chords[key] = strconv.Itoa(len(chords))
 						}
 					}
 				}
@@ -306,10 +316,17 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 	if track.Rse.Humanize != 0 || track.Rse.AutoAccentuation != AccentuationNone || track.Rse.Equalizer.Gain != 0 || len(track.Rse.Equalizer.Knobs) != 0 || track.Rse.Instrument != (RseInstrument{}) {
 		builder.addReport("gp8.omit.track-rse", "score-core", ExportDispositionOmitted, location, "GP8 writer does not emit the legacy track RSE record")
 	}
-	if track.IndicateTuning {
-		builder.addReport("gp8.omit.track-indicate-tuning", "score-core", ExportDispositionOmitted, location, "GP8 writer does not emit the tuning-display preference")
-	}
+	tuningOmitted := track.IndicateTuning
 	unsupportedSettings := track.Settings
+	if builder.song.Version.Number[0] == 5 && builder.style != nil {
+		style := builder.style
+		tuningOmitted = style.DisplayTuning == nil || *style.DisplayTuning != track.IndicateTuning
+		unsupportedSettings.DiagramList = style.ChordDiagramsOnTop == nil || *style.ChordDiagramsOnTop != track.Settings.DiagramList
+		unsupportedSettings.DiagramInScore = style.ChordDiagramsInScore == nil || *style.ChordDiagramsInScore != track.Settings.DiagramInScore
+	}
+	if tuningOmitted {
+		builder.addReport("gp8.omit.track-indicate-tuning", "score-core", ExportDispositionOmitted, location, "GP8 cannot preserve this separate tuning-display preference")
+	}
 	unsupportedSettings.Tablature = false
 	unsupportedSettings.Notation = false
 	if unsupportedSettings != (TrackSettings{}) {
@@ -336,9 +353,6 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 		builder.addReport("gp8.normalize.sound-authority", "midi-bank", ExportDispositionNormalized, location, "the first explicit track sound is authoritative over the channel program and bank mirror")
 	}
 
-	if track.ShortName != nil && gpifTextConsumerTrims(*track.ShortName) {
-		builder.addReport("gp8.omit.short-name-consumer-whitespace", "score-core", ExportDispositionOmitted, location, "the pinned consumer trims boundary whitespace in short names containing a CDATA terminator or carriage return")
-	}
 	if track.ShortName != nil && *track.ShortName == "" && track.Name != "" {
 		builder.addReport("gp8.omit.short-name-consumer-empty", "score-core", ExportDispositionOmitted, location, "the pinned consumer replaces an authored empty short name with a derived full-name abbreviation")
 	}
@@ -369,7 +383,7 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 		}}},
 		RSE: &gpifTrackRSE{ChannelStrip: gpifChannelStrip{
 			Parameters:  gp8ChannelStripParameters(channel),
-			Automations: buildGP8ChannelStripAutomations(builder.song, trackIndex),
+			Automations: buildGP8ChannelStripAutomations(builder.song, trackIndex, channel),
 		}},
 		MidiConnection: gpifMidiConnection{
 			Port:             int(channel.Channel) / 16,
@@ -490,8 +504,8 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 	}
 	if len(builder.chordIDs[trackIndex]) > 0 {
 		items := make([]gpifItem, 0, len(builder.chordIDs[trackIndex]))
-		for chord, id := range builder.chordIDs[trackIndex] {
-			items = append(items, gp8ChordItem(id, chord, len(staves[0].Strings)))
+		for key, id := range builder.chordIDs[trackIndex] {
+			items = append(items, gp8ChordItem(id, key.chord, key.width))
 		}
 		slices.SortFunc(items, func(a, b gpifItem) int { return cmp.Compare(a.ID, b.ID) })
 		result.Properties = append(result.Properties, gpifStaffProperty{Name: "DiagramCollection", Items: &gpifItems{Items: items}})
@@ -610,10 +624,12 @@ func gp8ChannelStripParameters(channel MidiChannel) string {
 	return strings.Join(values, " ")
 }
 
-func gp8ChordItem(id string, chord *Chord, fallbackStringCount int) gpifItem {
-	stringCount := len(chord.Strings)
-	if stringCount == 0 {
-		stringCount = fallbackStringCount
+func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
+	// A name-only GPIF item has no diagram. Creating one would add muted
+	// strings and a first fret that the author never selected.
+	if len(chord.Strings) == 0 && chord.Length == 0 && chord.FirstFret == nil && len(chord.Barres) == 0 && chord.Fingerings == nil &&
+		chord.ShowName != nil && *chord.ShowName && chord.ShowDiagram != nil && !*chord.ShowDiagram && chord.ShowFingering != nil && !*chord.ShowFingering {
+		return gpifItem{ID: id, Name: chord.Name, Chord: &struct{}{}}
 	}
 	baseFret := 0
 	if chord.FirstFret != nil && *chord.FirstFret > 0 {
@@ -645,17 +661,17 @@ func gp8ChordItem(id string, chord *Chord, fallbackStringCount int) gpifItem {
 }
 
 func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
-	if validateGP8ChordDiagram(chord) != nil {
-		return nil
-	}
 	if chord.Fingerings != nil {
+		if validateGP8FingerPositions(chord) != nil || validateGP8FingerRanges(chord, false) != nil {
+			return nil
+		}
 		positions := make([]gpifDiagramPosition, 0, len(chord.Fingerings))
 		for index, finger := range chord.Fingerings {
 			if finger == FingeringUnknown {
 				continue
 			}
 			wireString := len(chord.Strings) - index - 1
-			wireFret := int(chord.Strings[index]) - baseFret
+			wireFret := int64(chord.Strings[index]) - int64(baseFret)
 			if finger == FingeringOpen && chord.Strings[index] < 0 {
 				wireFret = math.MaxUint32
 			}
@@ -667,6 +683,29 @@ func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
 		}
 		return positions
 	}
+	if validateGP8ChordDiagram(chord) != nil {
+		if validateChordDiagramStructure(chord) != nil {
+			return nil
+		}
+		// GP3 can specify a wider barre than the strings fretted by it.
+		// Only use positions that actually sound at the requested fret.
+		// Preflight still reports the original range and strict mode rejects it.
+		projected := *chord
+		projected.Barres = slices.Clone(chord.Barres)
+		for i := range projected.Barres {
+			b := &projected.Barres[i]
+			for b.Start < b.End && chord.Strings[b.Start-1] != b.Fret {
+				b.Start++
+			}
+			for b.Start < b.End && chord.Strings[b.End-1] != b.Fret {
+				b.End--
+			}
+		}
+		if validateGP8ChordDiagram(&projected) != nil {
+			return nil
+		}
+		chord = &projected
+	}
 	fingers := [...]Fingering{FingeringIndex, FingeringMiddle, FingeringAnnular, FingeringLittle, FingeringThumb}
 	positions := make([]gpifDiagramPosition, 0, len(chord.Barres)*2)
 	for barreIndex, barre := range chord.Barres {
@@ -675,7 +714,7 @@ func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
 			index := int(publicPosition) - 1
 			wireString := len(chord.Strings) - index - 1
 			positions = append(positions, gpifDiagramPosition{
-				Fret:   int(barre.Fret) - baseFret,
+				Fret:   int64(barre.Fret) - int64(baseFret),
 				Finger: gp8ChordFingerToken(finger),
 				String: &wireString,
 			})
@@ -711,12 +750,6 @@ func (builder *gp8Builder) buildScoreGraph() error {
 		builder.reportFermataConsumerLimits(header, headerLocation)
 		if header.DoubleBar && measureIndex == len(builder.song.MeasureHeaders)-1 {
 			builder.addReport("gp8.omit.double-bar-consumer-terminal", "score-core", ExportDispositionOmitted, headerLocation, "GPIF retains the authored final DoubleBar flag, but pinned AlphaTab clears it and resolves the terminal line to LightHeavy")
-		}
-		if header.Marker != nil {
-			letter, text := header.Marker.sectionValues()
-			if gpifTextConsumerTrims(letter) || gpifTextConsumerTrims(text) {
-				builder.addReport("gp8.omit.section-consumer-whitespace", "score-core", ExportDispositionOmitted, headerLocation, "the pinned consumer trims boundary whitespace in section fields containing a CDATA terminator or carriage return")
-			}
 		}
 		if header.Marker != nil && header.Marker.sectionTitleConflict() {
 			builder.addReport("gp8.normalize.section-title", "score-core", ExportDispositionNormalized, headerLocation, "the edited legacy marker title overrides the conflicting section text and preserves its letter")
@@ -911,8 +944,14 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 	if note.SwapAccidentals {
 		builder.addReport("gp8.omit.swap-accidentals", "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer does not emit the legacy accidental-swap preference")
 	}
-	if note.DurationPercent != 1 {
-		builder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 has no note duration-percent field")
+	if duration := note.playbackDuration(); duration != 1 {
+		reason := "GPIF retains Duration but the pinned AlphaTab importer ignores this playback ratio"
+		if duration == 0 {
+			reason = "GP8 note playback duration requires a positive ratio"
+		} else if note.Effect.LetRing {
+			reason = "GP8 let ring takes precedence over custom playback duration"
+		}
+		builder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, reason)
 	}
 	if _, conflict := gp8ResolveNoteAccent(note.Effect); conflict {
 		builder.addReport("gp8.normalize.note-accent-authority", "note-and-beat-semantics", ExportDispositionNormalized, location, "the typed note accent takes precedence over conflicting legacy accent booleans")
@@ -957,6 +996,12 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 	graceVelocityChanged := false
 	graceBendOmitted := false
 	for _, grace := range note.Effect.Graces {
+		if grace.AccidentalMode != NoteAccidentalDefault && builder.spellingStaff != nil {
+			pitched := grace.pitchedNote(note.String)
+			if reason := accidentalContextLimit(builder.spellingStaff, &pitched); reason != "" {
+				builder.addReport("gp8.omit.note-accidental-context", "note-and-beat-semantics", ExportDispositionOmitted, location, "grace: "+reason)
+			}
+		}
 		if _, supported := gp8NoteValue(uint16(grace.Duration)); !supported {
 			graceDurationChanged = true
 		}
@@ -1007,7 +1052,7 @@ func (builder *gp8Builder) reportCurveConversion(effect *BendEffect, omitted, no
 		builder.addReport(spec.omittedCode, "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer supports "+spec.name+" curves with two through four non-collinear points")
 	}
 	if normalized {
-		builder.addReport(spec.normalizedCode, "note-and-beat-semantics", ExportDispositionNormalized, location, "GPIF uses one value for both middle "+spec.name+" points")
+		builder.addReport(spec.normalizedCode, "note-and-beat-semantics", ExportDispositionNormalized, location, "GPIF uses shared middle values and implicit holds for the "+spec.name+" curve")
 	}
 	if effect.Kind != BendTypeNone || effect.Value != 0 {
 		builder.addReport(spec.summaryCode, "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer derives the "+spec.name+" from points and omits the summary fields")

@@ -143,7 +143,7 @@ func TestGP5TrackMixerUsesNormalizedMidiRange(t *testing.T) {
 
 func TestGP5PlaybackChannelsUseAuthoredPairs(t *testing.T) {
 	song := parseTestFixture(t, "testdata/gp5/Demo v5.gp5")
-	want := [][2]uint8{{0, 1}, {4, 3}, {12, 7}, {8, 5}, {9, 9}}
+	want := [][2]uint8{{0, 1}, {2, 3}, {6, 7}, {4, 5}, {9, 9}}
 	if len(song.Tracks) != len(want) {
 		t.Fatalf("tracks = %d, want %d", len(song.Tracks), len(want))
 	}

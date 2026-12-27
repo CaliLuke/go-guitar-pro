@@ -9,19 +9,8 @@ import "fmt"
 func automaticPitch(midi int64, key KeySignature) (gpifPitch, bool) {
 	steps := [...]string{"C", "D", "E", "F", "G", "A", "B"}
 	naturals := [...]int64{0, 2, 4, 5, 7, 9, 11}
-	order := "FCGDAEB"
-	alteration := int64(1)
-	count := int(key.Key)
-	if count < 0 {
-		order, alteration, count = "BEADGCF", -1, -count
-	}
 	for i, step := range steps {
-		delta := int64(0)
-		for j := 0; j < count && j < len(order); j++ {
-			if string(order[j]) == step {
-				delta = alteration
-			}
-		}
+		delta := keyStepAlteration(step, key)
 		if (midi-naturals[i]-delta)%12 != 0 {
 			continue
 		}
@@ -54,6 +43,9 @@ func (builder *gp8Builder) nativeNotePitch(note *Note) ([]gpifProperty, int, err
 	// Sounding transposition has an existing explicit omission. Derive metadata
 	// from the actual exported tuning, capo and fret, never from an omitted offset.
 	concertMIDI := soundingNoteMIDI(staff, note) + int64(staff.TranspositionPitch)
+	if concertMIDI < 0 || concertMIDI > 127 || note.Value < 0 {
+		return nil, 0, fmt.Errorf("native pitch records cannot represent fret or pitch %d with concert MIDI %d", note.Value, concertMIDI)
+	}
 	writtenMIDI := concertMIDI - int64(staff.DisplayTranspositionPitch) - octavePitch(measure.ClefOctave) - octavePitch(beat.Octave)
 	concert, concertOK := automaticPitch(concertMIDI, builder.spellingKey)
 	writtenKey := transposeKeySignature(builder.spellingKey, staff.DisplayTranspositionPitch)
@@ -79,8 +71,36 @@ func (builder *gp8Builder) nativeNotePitch(note *Note) ([]gpifProperty, int, err
 			}
 		}
 	}
+	// A missing accidental leaves an unaltered step automatic. An empty
+	// one explicitly forces a natural. Never drop a chromatic alteration
+	// or a cancellation required by the key signature.
+	if note.AccidentalMode == NoteAccidentalDefault {
+		if automaticNatural(concert, builder.spellingKey) {
+			concert.Accidental = nil
+		}
+		if automaticNatural(written, writtenKey) {
+			written.Accidental = nil
+		}
+	}
 	if !concertOK || !writtenOK {
 		return nil, 0, fmt.Errorf("native pitch records cannot represent concert pitch %d and written pitch %d within GPIF octave bounds", concertMIDI, writtenMIDI)
 	}
 	return []gpifProperty{{Name: "ConcertPitch", Pitch: &concert}, {Name: "TransposedPitch", Pitch: &written}}, int(concertMIDI), nil
+}
+
+func automaticNatural(pitch gpifPitch, key KeySignature) bool {
+	return pitch.Accidental != nil && *pitch.Accidental == "" && keyStepAlteration(pitch.Step, key) == 0
+}
+
+func keyStepAlteration(step string, key KeySignature) int64 {
+	order, count, delta := "FCGDAEB", int(key.Key), int64(1)
+	if count < 0 {
+		order, count, delta = "BEADGCF", -count, -1
+	}
+	for i := 0; i < count && i < len(order); i++ {
+		if step == string(order[i]) {
+			return delta
+		}
+	}
+	return 0
 }

@@ -2,7 +2,10 @@
 
 package goguitarpro
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // BeatDisplay contains parameters of beat display.
 type BeatDisplay struct {
@@ -190,17 +193,11 @@ func defaultBeat() Beat {
 	}
 }
 
-var debugBeatRange [2]int // set in tests
-
 func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (int64, error) {
 	beatStartPos := c.pos
-	dbg := beatStartPos >= debugBeatRange[0] && beatStartPos <= debugBeatRange[1]
 	flags, err := c.readByte()
 	if err != nil {
 		return 0, fmt.Errorf("readBeat flags at %d: %w", beatStartPos, err)
-	}
-	if dbg {
-		fmt.Printf("  readBeat pos=%d flags=0x%02x\n", beatStartPos, flags)
 	}
 
 	beat := defaultBeat()
@@ -219,37 +216,22 @@ func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (i
 	if err != nil {
 		return 0, fmt.Errorf("readBeat duration (flags=0x%02x pos=%d): %w", flags, c.pos, err)
 	}
-	if dbg {
-		fmt.Printf("    after duration pos=%d\n", c.pos)
-	}
 
 	noteEffect := defaultNoteEffect()
 
 	if (flags & 0x02) == 0x02 {
-		if dbg {
-			fmt.Printf("    reading chord at pos=%d\n", c.pos)
-		}
 		chord, err := s.readChord(c, uint8(len(s.Tracks[trackIndex].Strings)))
 		if err != nil {
 			return 0, fmt.Errorf("readBeat chord at %d: %w", c.pos, err)
 		}
 		beat.Effect.Chord = &chord
-		if dbg {
-			fmt.Printf("    after chord pos=%d\n", c.pos)
-		}
 	}
 	if (flags & 0x04) == 0x04 {
-		if dbg {
-			fmt.Printf("    reading text at pos=%d\n", c.pos)
-		}
 		text, err := c.readIntByteSizeString()
 		if err != nil {
 			return 0, fmt.Errorf("readBeat text at %d (flags=0x%02x): %w", c.pos, flags, err)
 		}
 		beat.Text = text
-		if dbg {
-			fmt.Printf("    after text pos=%d text=%q\n", c.pos, text)
-		}
 	}
 	if (flags & 0x08) == 0x08 {
 		savedChord := beat.Effect.Chord
@@ -277,10 +259,8 @@ func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (i
 		beat.Effect.MixTableChange = &mtc
 	}
 
-	if dbg {
-		fmt.Printf("    reading notes at pos=%d\n", c.pos)
-	}
-	if err := s.readNotes(c, trackIndex, &beat, &duration, noteEffect); err != nil {
+	beat.Duration = duration
+	if err := s.readNotes(c, trackIndex, &beat, voice, noteEffect); err != nil {
 		return 0, fmt.Errorf("readBeat notes at %d (flags=0x%02x): %w", c.pos, flags, err)
 	}
 	beat.promoteLegacyTremoloPicking()
@@ -290,9 +270,6 @@ func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (i
 		beat.Effect.WahPedal = legacyWah(value)
 	}
 	beat.Effect.rememberWah()
-	if dbg {
-		fmt.Printf("    after notes pos=%d noteCount=%d\n", c.pos, len(beat.Notes))
-	}
 
 	voice.Beats = append(voice.Beats, beat)
 
@@ -303,17 +280,12 @@ func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (i
 }
 
 func (s *Song) readBeatV5(c *cursor, voice *Voice, start *int64, trackIndex int) (int64, error) {
-	v5Start := c.pos
 	dur, err := s.readBeat(c, voice, *start, trackIndex)
 	if err != nil {
 		return 0, err
 	}
 
 	b := len(voice.Beats) - 1
-	dbg := v5Start >= debugBeatRange[0] && v5Start <= debugBeatRange[1]
-	if dbg {
-		fmt.Printf("  readBeatV5 reading flags2 at pos=%d\n", c.pos)
-	}
 	flags2, err := c.readShort()
 	if err != nil {
 		return 0, err
@@ -544,10 +516,14 @@ func (s *Song) readTremoloBar(c *cursor) (BendEffect, error) {
 	if err != nil {
 		return BendEffect{}, err
 	}
+	height := -int64(val) / int64(GPBendSemitone)
+	if height < math.MinInt8 || height > math.MaxInt8 {
+		return BendEffect{}, fmt.Errorf("tremolo bar depth %d exceeds the signed 8-bit bend scale", val)
+	}
 	be := BendEffect{Kind: BendTypeDip, Value: int16(val)}
 	be.Points = []BendPoint{
 		{Position: 0, Value: 0},
-		{Position: uint8(BendEffectMaxPosition) / 2, Value: int8(-float32(be.Value) / GPBendSemitone)},
+		{Position: uint8(BendEffectMaxPosition) / 2, Value: int8(height)},
 		{Position: uint8(BendEffectMaxPosition), Value: 0},
 	}
 	return be, nil

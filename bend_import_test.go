@@ -3,6 +3,7 @@
 package goguitarpro
 
 import (
+	"encoding/binary"
 	"fmt"
 	"slices"
 	"strings"
@@ -110,5 +111,42 @@ func TestAlphaTabBendCorpusConformance(t *testing.T) {
 	}
 	if len(bendDifferences) > 0 {
 		t.Fatalf("found %d bend differences:\n%s", len(bendDifferences), strings.Join(bendDifferences, "\n"))
+	}
+}
+
+func TestBinaryBendBounds(t *testing.T) {
+	for _, tc := range []struct {
+		summary, count, point int32
+		valid                 bool
+	}{
+		{32767, 1, 3175, true}, {-32768, 1, -3200, true},
+		{32768, 1, 0, false}, {-32769, 1, 0, false}, {0, -1, 0, false},
+		{0, 1, 3200, false}, {0, 1, -3225, false}, {0, 1, 65536, false},
+	} {
+		data := make([]byte, 18)
+		binary.LittleEndian.PutUint32(data[1:], uint32(tc.summary))
+		binary.LittleEndian.PutUint32(data[5:], uint32(tc.count))
+		binary.LittleEndian.PutUint32(data[13:], uint32(tc.point))
+		bend, err := new(Song).readBendEffect(newCursor(data))
+		if (err == nil) != tc.valid || tc.valid && (bend == nil || int32(bend.Value) != tc.summary || len(bend.Points) != 1 || int32(bend.Points[0].Value)*25 != tc.point) {
+			t.Errorf("binary bend %+v got %+v, %v", tc, bend, err)
+		}
+	}
+}
+
+func TestBinaryTremoloBarBounds(t *testing.T) {
+	for _, tc := range []struct {
+		raw   int32
+		want  int8
+		valid bool
+	}{
+		{3200, -128, true}, {-3175, 127, true}, {3225, 0, false}, {-3200, 0, false}, {65536, 0, false}, {-2147483648, 0, false},
+	} {
+		var data [4]byte
+		binary.LittleEndian.PutUint32(data[:], uint32(tc.raw))
+		b, err := new(Song).readTremoloBar(newCursor(data[:]))
+		if (err == nil) != tc.valid || tc.valid && (len(b.Points) != 3 || b.Points[1].Value != tc.want || int32(b.Value) != tc.raw) {
+			t.Errorf("dip %d: %+v, %v", tc.raw, b, err)
+		}
 	}
 }

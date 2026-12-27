@@ -3,7 +3,6 @@
 package integration_test
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -143,20 +142,12 @@ func TestValidateSongRejectsNegativeStringAndGraceFrets(t *testing.T) {
 }
 
 func TestValidateSongAllowsLegacyDeadGraceSentinel(t *testing.T) {
-	data, err := os.ReadFile("../testdata/gp4/fade-to-black.gp4")
-	if err != nil {
-		t.Fatal(err)
-	}
-	song, err := gp.Parse(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	grace := song.Tracks[2].Measures[20].Voices[0].Beats[4].Notes[1].Effect.Graces[0]
-	if grace.Fret != -1 || !grace.IsDead || grace.ExactFret != nil || grace.RawFret == nil || *grace.RawFret != -1 {
-		t.Fatalf("fixture grace = %#v, want the legacy dead-grace sentinel", grace)
-	}
+	song := dynamicPolicySong(t, 47, false)
+	raw := int8(-1)
+	note := &song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	note.Effect.Graces = []gp.GraceEffect{{Fret: -1, IsDead: true, RawFret: &raw, Duration: 32, Velocity: 47}}
 	for _, diagnostic := range gp.ValidateSong(song) {
-		if diagnostic.Location == (gp.ScoreLocation{Track: 2, Staff: 0, Measure: 20, Voice: 0, Beat: 4, Note: 1}) &&
+		if diagnostic.Location == (gp.ScoreLocation{Track: 0, Staff: 0, Measure: 0, Voice: 0, Beat: 1, Note: 0}) &&
 			(diagnostic.Code == "score.grace.fret" || diagnostic.Code == "score.grace.sounding-midi") {
 			t.Fatalf("dead-grace sentinel validation = %#v", diagnostic)
 		}

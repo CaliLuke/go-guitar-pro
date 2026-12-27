@@ -5,7 +5,6 @@ package goguitarpro
 import (
 	"fmt"
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -67,51 +66,4 @@ func validatePanAutomations(song *Song, diagnostics *[]ScoreDiagnostic) {
 		}
 		previous[a.Track] = a
 	}
-}
-
-func readBinaryPanAutomations(song *Song) {
-	for ti, track := range song.Tracks {
-		for bi, measure := range track.Measures {
-			header := song.MeasureHeaders[bi]
-			length := float64(header.TimeSignature.Numerator) * float64(DurationQuarterTime) * 4 / float64(header.TimeSignature.Denominator.Value)
-			for _, voice := range measure.Voices {
-				for _, beat := range voice.Beats {
-					mt := beat.Effect.MixTableChange
-					if mt == nil || mt.Balance == nil || beat.Start == nil {
-						continue
-					}
-					offset := float64(*beat.Start - header.Start)
-					if beat.ExactStart != nil {
-						if exact, err := beat.ExactStart.Subtract(header.ExactStart); err == nil {
-							offset = float64(exact.Numerator()) / float64(exact.Denominator())
-						}
-					}
-					a := PanAutomation{Track: ti, Bar: bi, Position: offset / length, Value: float64(mt.Balance.Value) / 16, Linear: true}
-					if mt.Balance.AllTracks {
-						for target := range song.Tracks {
-							a.Track = target
-							song.PanAutomations = append(song.PanAutomations, a)
-						}
-					} else {
-						song.PanAutomations = append(song.PanAutomations, a)
-					}
-				}
-			}
-		}
-	}
-	slices.SortStableFunc(song.PanAutomations, func(a, b PanAutomation) int {
-		if a.Track != b.Track {
-			return a.Track - b.Track
-		}
-		if a.Bar != b.Bar {
-			return a.Bar - b.Bar
-		}
-		if a.Position < b.Position {
-			return -1
-		}
-		if a.Position > b.Position {
-			return 1
-		}
-		return 0
-	})
 }

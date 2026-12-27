@@ -303,7 +303,7 @@ def index_body(items, meta):
     scoped = [c for c in caps if c['scope'] == 'guitar-pro']
     incomplete = sum(any(s != 'supported' for s in c['stages'].values()) for c in scoped)
     lines = [marker('backlog-index'), '',
-             'Track the remaining Guitar Pro import, public model, and GP8 export differences against pinned AlphaTab 1.8.4.', '',
+             f"Track the remaining Guitar Pro import, public model, and GP8 export differences against pinned AlphaTab {read(ROOT / 'conformance/oracle.json')['version']}.", '',
              f"The audit contains {len(caps)} capabilities ({len(scoped)} in scope). These {len(items)} work items cover all {incomplete} currently incomplete capability rows, including separately scoped diagnostic and audit blockers.",
              'Implementation tickets have bounded observable requirements. Investigation tickets first classify unresolved behavior and record follow-up defects or explicit limits.', '',
              f"[Database and agent workflow]({BASE}/blob/main/conformance/capabilities/README.md) · [Inventory]({BASE}/blob/main/conformance/capabilities/CAPABILITIES.md) · [Backlog]({BASE}/blob/main/conformance/capabilities/BACKLOG.md)", '',

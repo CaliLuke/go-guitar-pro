@@ -3,6 +3,7 @@
 package goguitarpro
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"math"
@@ -15,6 +16,11 @@ type cursor struct {
 	data    []byte
 	pos     int
 	context *parseContext
+	// Binary ties follow the preceding note on this string in the same voice.
+	voice int
+	frets map[[3]int]tiePitch
+	// Preserve original table entries before track-specific bank and routing edits.
+	channelDefaults map[int]MidiChannel
 }
 
 func newCursor(data []byte) *cursor {
@@ -83,7 +89,7 @@ func (c *cursor) readDouble() (float64, error) {
 }
 
 func (c *cursor) skip(n int) error {
-	if c.pos+n > len(c.data) {
+	if n < 0 || n > c.remaining() {
 		return fmt.Errorf("unexpected end of data at offset %d, skip %d", c.pos, n)
 	}
 	c.pos += n
@@ -107,13 +113,15 @@ func (c *cursor) readCount(minBytesPerElement int, label string) (int, error) {
 
 // readString reads a string of 'size' bytes, using only 'length' of them.
 func (c *cursor) readString(size int, length int) (string, error) {
-	if c.pos+size > len(c.data) {
+	if size < 0 || length < 0 || size > c.remaining() {
 		return "", fmt.Errorf("unexpected end of data at offset %d, string size %d", c.pos, size)
 	}
+	raw := c.data[c.pos : c.pos+min(length, size)]
 	if length > size {
-		length = size
+		// A stale length in a fixed-width field can include its NUL padding.
+		// Consume the entire field, without borrowing bytes from the next one.
+		raw = bytes.TrimRight(raw, "\x00")
 	}
-	raw := c.data[c.pos : c.pos+length]
 	// Try Windows-1252 decoding
 	decoder := charmap.Windows1252.NewDecoder()
 	decoded, err := decoder.Bytes(raw)
@@ -145,11 +153,10 @@ func (c *cursor) readIntByteSizeString() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	size := int(n) - 1
-	if size < 0 {
-		size = 0
+	if n < 0 {
+		return "", fmt.Errorf("negative string size %d at offset %d", n, c.pos)
 	}
-	return c.readByteSizeString(size)
+	return c.readByteSizeString(max(0, int(n)-1))
 }
 
 // readByteSizeString reads a byte for actual length, then reads 'size' bytes using 'length' of them.
@@ -196,7 +203,7 @@ var versions = []versionEntry{
 	{number: [3]byte{4, 0, 6}, clipboard: true, str: "CLIPBOARD GUITAR PRO 4.0 [c6]"},
 	{number: [3]byte{5, 0, 0}, clipboard: false, str: "FICHIER GUITAR PRO v5.00"},
 	{number: [3]byte{5, 1, 0}, clipboard: false, str: "FICHIER GUITAR PRO v5.10"},
-	{number: [3]byte{5, 2, 0}, clipboard: false, str: "FICHIER GUITAR PRO v5.10"}, // sic
+	{number: [3]byte{5, 2, 0}, clipboard: false, str: "FICHIER GUITAR PRO v5.20"},
 	{number: [3]byte{5, 0, 0}, clipboard: true, str: "CLIPBOARD GP 5.0"},
 	{number: [3]byte{5, 1, 0}, clipboard: true, str: "CLIPBOARD GP 5.1"},
 	{number: [3]byte{5, 2, 0}, clipboard: true, str: "CLIPBOARD GP 5.2"},
@@ -207,7 +214,7 @@ func (c *cursor) readVersionString() (Version, error) {
 	if err != nil {
 		return Version{}, fmt.Errorf("reading version: %w", err)
 	}
-	v := Version{Data: s, Number: [3]byte{5, 2, 0}}
+	v := Version{Data: s}
 	for _, entry := range versions {
 		if s == entry.str {
 			v.Number = entry.number

@@ -160,11 +160,13 @@ func runConformanceAutomaticPitchKeys(run *conformanceRun) {
 		display                    int32
 		midi                       int16
 		concert, written           string
-		concertToken, writtenToken string
+		concertToken, writtenToken *string
 	}{
-		{-2, 0, 0, 70, "B", "B", "b", "b"},
-		{2, -2, 0, 70, "A", "A", "#", "#"},
-		{0, 0, -3, 60, "C", "E", "", "b"},
+		{-2, 0, 0, 70, "B", "B", ptrTo("b"), ptrTo("b")},
+		{2, -2, 0, 70, "A", "A", ptrTo("#"), ptrTo("#")},
+		{0, 0, -3, 60, "C", "E", nil, ptrTo("b")},
+		{-2, 0, -2, 70, "B", "C", ptrTo("b"), nil},
+		{0, 0, -2, 63, "D", "F", ptrTo("#"), ptrTo("")},
 	} {
 		song := automaticKeySong(run.t, test.master, test.compatibility, test.display, test.midi)
 		data, err := Export(song, ExportFormatGP8)
@@ -181,7 +183,7 @@ func runConformanceAutomaticPitchKeys(run *conformanceRun) {
 				step, token = test.written, test.writtenToken
 			}
 			run.Wire("gpifPitch.Step", property.Pitch.Step, step)
-			run.Wire("gpifPitch.Accidental", *property.Pitch.Accidental, token)
+			run.Wire("gpifPitch.Accidental", property.Pitch.Accidental, token)
 		}
 	}
 }
@@ -197,6 +199,8 @@ func TestAlphaTabAutomaticPitchKeyAuthority(t *testing.T) {
 		{-2, 0, 0, 70, 5, 70},
 		{2, -2, 0, 70, 3, 70},
 		{0, 0, -3, 60, 5, 63},
+		{-2, 0, -2, 70, 0, 72},
+		{0, 0, -2, 63, 2, 65},
 	} {
 		data, err := Export(automaticKeySong(t, test.master, test.compatibility, test.display, test.midi), ExportFormatGP8)
 		if err != nil {

@@ -248,6 +248,9 @@ func (s *Song) readMeasureHeader(c *cursor, number int, previous *MeasureHeader)
 
 func (s *Song) readMeasureHeaderBody(c *cursor, flag byte, number int, previous *MeasureHeader) (MeasureHeader, error) {
 	mh := defaultMeasureHeader()
+	if number > 65535 {
+		return mh, fmt.Errorf("measure number %d exceeds 65535", number)
+	}
 	mh.Number = uint16(number)
 	mh.Start = 0
 	mh.TripletFeel = s.TripletFeel

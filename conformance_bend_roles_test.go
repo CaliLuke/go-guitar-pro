@@ -28,6 +28,25 @@ func TestConformanceBendControlRoles(t *testing.T) {
 func runConformanceBendControlRoles(run *conformanceRun) {
 	runConformanceBendTerminalHold(run)
 	t := run.t
+	legacy := parseTestFixture(t, "testdata/gp3/bends.gp3")
+	legacyWire := conformanceOwnedBendWire(t, mustStringNumberExport(t, legacy), 0, 0, 0, 0, 0)
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(legacyWire), []string{"0", "25", "25", "100"})
+	release := conformanceCurveSong(t)
+	conformanceCurveSetCurve(release, "bend", &BendEffect{Points: []BendPoint{{Value: 7}, {Position: 12, Value: 6}}})
+	releaseWire := readCurveWire(t, mustStringNumberExport(t, release)).bend
+	run.Wire("gpifProperty.Float", releaseWire["BendMiddleValue"], "175.000000")
+	delayed := conformanceCurveSong(t)
+	conformanceCurveSetCurve(delayed, "bend", &BendEffect{Points: []BendPoint{{}, {Position: 3}, {Position: 6, Value: 2}, {Position: 9, Value: 2}, {Position: 11}, {Position: 12}}})
+	data, report := assertConsumerLossPolicy(t, delayed, []string{"gp8.normalize.bend-curve"})
+	run.Report("M12-BEND-CONTROL-ROLES", reportCodes(report), []string{"gp8.normalize.bend-curve"})
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(readCurveWire(t, data).bend), []string{"25", "50", "75", "91.66666666666667"})
+	dip := conformanceCurveSong(t)
+	conformanceCurveSetCurve(dip, "bend", &BendEffect{Points: []BendPoint{{Value: 4}, {Position: 3}, {Position: 9, Value: 4}, {Position: 12, Value: 4}}})
+	data, report = assertConsumerLossPolicy(t, dip, []string{"gp8.normalize.bend-curve"})
+	run.Report("M12-BEND-CONTROL-ROLES", reportCodes(report), []string{"gp8.normalize.bend-curve"})
+	wire := readCurveWire(t, data).bend
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(wire), []string{"0", "25", "25", "75"})
+	run.Wire("gpifProperty.Float", wire["BendMiddleValue"], "0.000000")
 	for _, values := range [][4]int8{{0, 2, 2, 0}, {4, 4, 4, 4}, {0, 0, 0, 0}} {
 		song := conformanceRoleSong(t, values)
 		bend := firstConformanceBend(t, song)
@@ -261,5 +280,60 @@ func TestAlphaTabBendTerminalHold(t *testing.T) {
 	}
 	if got := conformanceRoleOffsets(firstConformanceBend(t, parsed).Points); !slices.Equal(got, []float64{0, 25, 100, 25}) {
 		t.Fatal("authored role tuple changed", got)
+	}
+}
+
+func TestAlphaTabBendReleaseBeforeHold(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := conformanceCurveSong(t)
+	conformanceCurveSetCurve(song, "bend", &BendEffect{Points: []BendPoint{{}, {Position: 3, Value: 2}, {Position: 6, Value: 2}, {Position: 9}, {Position: 12}}})
+	output, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{})
+	if err != nil || !hasExportCode(report, "gp8.normalize.bend-curve") || hasExportCode(report, "gp8.omit.bend-curve") {
+		t.Fatalf("bend release export: %+v, %v", report, err)
+	}
+	var facts []curveGraceFact
+	readAlphaTabOracleFacts(t, "--curve-grace", writeConformanceFixture(t, output), &facts)
+	want := []retainedBendControl{{0, 0}, {15, 2}, {30, 2}, {45, 0}}
+	if len(facts) != 1 || !slices.Equal(facts[0].Bend, want) {
+		t.Fatalf("release before hold: %+v", facts)
+	}
+}
+
+func TestAlphaTabDelayedBend(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, tc := range []struct {
+		points []BendPoint
+		want   []retainedBendControl
+	}{
+		{[]BendPoint{{}, {Position: 3}, {Position: 9, Value: 2}, {Position: 12, Value: 2}}, []retainedBendControl{{15, 0}, {45, 2}}},
+		{[]BendPoint{{Value: 4}, {Position: 3, Value: 4}, {Position: 9}, {Position: 12}}, []retainedBendControl{{15, 4}, {45, 0}}},
+		{[]BendPoint{{}, {Position: 2}, {Position: 4, Value: 2}, {Position: 6, Value: 2}, {Position: 9}, {Position: 12}}, []retainedBendControl{{10, 0}, {20, 2}, {30, 2}, {45, 0}}},
+		{[]BendPoint{{}, {Position: 2, Value: 4}, {Position: 4, Value: 4, Vibrato: true}, {Position: 6, Value: 4}, {Position: 9}, {Position: 12}}, []retainedBendControl{{0, 0}, {10, 4}, {30, 4}, {45, 0}}},
+	} {
+		song := conformanceCurveSong(t)
+		conformanceCurveSetCurve(song, "bend", &BendEffect{Points: tc.points})
+		var facts []curveGraceFact
+		readAlphaTabOracleFacts(t, "--curve-grace", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+		if len(facts) != 1 || !slices.Equal(facts[0].Bend, tc.want) {
+			t.Errorf("delayed ramp: %+v", facts)
+		}
+	}
+}
+
+func TestGPIFHalfStepMidpoint(t *testing.T) {
+	song := conformanceCurveSong(t)
+	conformanceCurveSetCurve(song, "bend", &BendEffect{Points: []BendPoint{{}, {Position: 12, Value: 1}}})
+	data := rewriteConformanceGPIF(t, mustStringNumberExport(t, song), func(raw string) string {
+		return regexp.MustCompile(`(<Property name="BendMiddleValue">\s*<Float>)0.000000(</Float>)`).ReplaceAllString(raw, "${1}12.5${2}")
+	})
+	if readCurveWire(t, data).bend["BendMiddleValue"] != "12.5" {
+		t.Fatal("missing half-step control")
+	}
+	restored, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if points := firstConformanceBend(t, restored).PlaybackPoints(); len(points) != 2 || points[1].Position != 12 {
+		t.Errorf("fractional midpoint invented hold: %+v", points)
 	}
 }

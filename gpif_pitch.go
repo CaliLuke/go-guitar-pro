@@ -37,14 +37,6 @@ func gpifAuditNoteSpelling(context *parseContext, source *gpifNote, note *Note, 
 		return
 	} // GPIF percussion pitch records are placeholders.
 	path := gpifObjectPath("Notes/Note", source.ID) + "/Properties"
-	for _, property := range source.Properties.Properties {
-		if property.Name == "Fret" && property.Fret != nil && *property.Fret < 0 {
-			if mode, _ := gpifAuthoredAccidental(source.Properties.Properties); mode != NoteAccidentalDefault {
-				context.add(gpifPitchContextSource, ParseDiagnostic{SourcePath: path, ObjectID: source.ID, Location: ParseLocation{NoteID: source.ID}, Reason: "negative derived fret uses an absolute-MIDI fallback whose retained string identity cannot preserve authored spelling"})
-			}
-			return
-		}
-	}
 	if reason := accidentalContextLimit(staff, note); reason != "" && note.AccidentalMode != NoteAccidentalDefault {
 		context.add(gpifPitchContextSource, ParseDiagnostic{SourcePath: path, ObjectID: source.ID, Location: ParseLocation{NoteID: source.ID}, Reason: reason})
 		return
@@ -107,4 +99,25 @@ func gpifAuditNoteSpelling(context *parseContext, source *gpifNote, note *Note, 
 	if concert && transposed && concertMode != transposedMode {
 		context.add(gpifPitchAuthoritySource, ParseDiagnostic{SourcePath: path, ObjectID: source.ID, Location: ParseLocation{NoteID: source.ID}, Reason: "TransposedPitch controls the public accidental mode; a distinct ConcertPitch spelling is not independently editable"})
 	}
+}
+
+// Guitar Pro writes paired C/-1 sentinels on unpitched drum notes. They
+// describe neither a sounding MIDI pitch nor a user-forced accidental.
+func gpifPercussionPlaceholder(properties []gpifProperty) bool {
+	var concert, written bool
+	for _, property := range properties {
+		if property.Name != "ConcertPitch" && property.Name != "TransposedPitch" {
+			continue
+		}
+		pitch := property.Pitch
+		if pitch == nil || pitch.Step != "C" || pitch.Octave != -1 || pitch.Accidental == nil || *pitch.Accidental != "" {
+			return false
+		}
+		if property.Name == "ConcertPitch" {
+			concert = true
+		} else {
+			written = true
+		}
+	}
+	return concert && written
 }

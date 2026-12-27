@@ -240,11 +240,6 @@ func conformanceNamesConsumerPolicy(t *testing.T, run *conformanceRun) {
 		edit func(*Song)
 	}{
 		{"gp8.omit.short-name-consumer-empty", func(s *Song) { s.Tracks[0].ShortName = stringPointer("") }},
-		{"gp8.omit.short-name-consumer-whitespace", func(s *Song) { s.Tracks[0].ShortName = stringPointer("  x ]]>  ") }},
-		{"gp8.omit.section-consumer-whitespace", func(s *Song) { s.MeasureHeaders[0].Marker.Text = "  x ]]>  " }},
-		{"gp8.omit.short-name-consumer-whitespace", func(s *Song) { s.Tracks[0].ShortName = stringPointer("\rboundary\r\n") }},
-		{"gp8.omit.section-consumer-whitespace", func(s *Song) { s.MeasureHeaders[0].Marker.Letter = "\rboundary\r\n" }},
-		{"gp8.omit.section-consumer-whitespace", func(s *Song) { s.MeasureHeaders[0].Marker.Text = "\rboundary\r\n" }},
 	} {
 		song := conformanceNamesSong(t)
 		test.edit(song)
@@ -280,6 +275,14 @@ func mustExportNames(t *testing.T, song *Song) []byte {
 
 func TestAlphaTabSectionTrackNames(t *testing.T) {
 	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp6/effects.gpx", "testdata/gp7/cursor-snapping.gp"} {
+		var original, output sectionTrackNameFacts
+		readAlphaTabOracleFacts(t, "--section-track-names", path, &original)
+		readAlphaTabOracleFacts(t, "--section-track-names", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &output)
+		if len(original.Sections) == 0 || !reflect.DeepEqual(original.Sections, output.Sections) {
+			t.Fatalf("section text changed in %s", path)
+		}
+	}
 	var source sectionTrackNameFacts
 	readAlphaTabOracleFacts(t, "--section-track-names", sectionNamesFixture, &source)
 	want := sectionTrackNameFacts{Tracks: []trackNameFact{{"Lead guitar", "Gtr Ω <&>", "Gtr Ω <&>"}, {"Bass guitar", "Bass long label 日本語", "Bass long label 日本語"}}, Sections: []*sectionNameFact{{"A", "Verse"}, {"", `Text Ω <&> " ]]>`}, {"B <&>", ""}, {"", ""}, nil, {"C", "Coda"}}}
@@ -315,9 +318,6 @@ func TestAlphaTabSectionTrackNames(t *testing.T) {
 			}
 		} else {
 			expected := value
-			if gpifTextConsumerTrims(value) {
-				expected = strings.Trim(strings.TrimSpace(value), "\ufeff")
-			}
 			if got.Tracks[0].RawShortName != expected || got.Tracks[0].ShortName != expected || got.Sections[0].Text != expected || got.Sections[0].Letter != expected {
 				t.Fatalf("consumer text %q = %#v", value, got)
 			}

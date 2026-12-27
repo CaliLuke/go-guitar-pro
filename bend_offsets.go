@@ -82,3 +82,47 @@ func nonmonotonicBendControlRoles(points []BendPoint) bool {
 	middle2, destination := resolvedBendOffset(points[2]), resolvedBendOffset(points[3])
 	return origin <= middle1 && middle1 <= middle2 && origin <= destination && destination < middle2
 }
+
+// Standard gestures expose two compatibility endpoints. Preserve where the
+// destination pitch was actually reached before a trailing hold.
+type bendHold struct {
+	start, arrival, end float64
+	from, to            int8
+}
+
+func standardBendEndpoints(origin, middle, destination BendPoint) []BendPoint {
+	start, arrival, end := resolvedBendOffset(origin), resolvedBendOffset(middle), resolvedBendOffset(destination)
+	if origin.Value != destination.Value && middle.Value == destination.Value && start < arrival && arrival < end {
+		destination.hold = &bendHold{start, arrival, end, origin.Value, destination.Value}
+	}
+	return []BendPoint{origin, destination}
+}
+
+func bendArrival(points []BendPoint) (BendPoint, bool) {
+	if len(points) == 2 {
+		h := points[1].hold
+		if h != nil && points[0].Value == h.from && points[1].Value == h.to && resolvedBendOffset(points[0]) == h.start && resolvedBendOffset(points[1]) == h.end {
+			return importedBendPoint(h.arrival, h.to, false), true
+		}
+	}
+	return BendPoint{}, false
+}
+
+// PlaybackPoints returns an independent curve including an imported hold
+// that starts before the end of a standard bend. Editing the pitch or time
+// of either endpoint replaces that gesture with the edited points.
+func (bend *BendEffect) PlaybackPoints() []BendPoint {
+	if bend == nil || len(bend.Points) == 0 {
+		return nil
+	}
+	arrival, held := bendArrival(bend.Points)
+	result := make([]BendPoint, 0, len(bend.Points)+1)
+	for i, p := range bend.Points {
+		if i == 1 && held {
+			result = append(result, arrival)
+		}
+		p.hold = nil
+		result = append(result, cloneBendPoint(p))
+	}
+	return result
+}

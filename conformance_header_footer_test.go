@@ -56,7 +56,7 @@ func runConformanceHeaderFooter(run *conformanceRun) {
 		}
 		want := []string{"gp8.normalize.track-name-page-policy"}
 		if format == "gp5" {
-			want = []string{"gp8.omit.page-setup", "gp8.normalize.empty-beat", "gp8.normalize.empty-beat"}
+			want = []string{"gp8.omit.page-setup", "gp8.normalize.empty-beat"}
 		}
 		run.ClaimReport(claimSite("page-setup", "export", headerFooterCase, headerFooterValue)).Report(headerFooterCase, reportCodes(report), want)
 	}

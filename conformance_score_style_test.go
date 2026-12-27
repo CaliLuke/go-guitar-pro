@@ -163,7 +163,7 @@ func TestAlphaTabScoreBarlines(t *testing.T) {
 		song.Style.ExtendedBarLines = nil
 		song.Style.BarNumbers = nil
 		original.Extended = false
-		original.Numbers = "AllBars"
+		original.Numbers = "FirstOfSystem"
 		readAlphaTabOracleFacts(t, "--score-style", writeConformanceFixture(t, mustStringNumberExport(t, song)), &got)
 		if !reflect.DeepEqual(got, original) {
 			t.Fatalf("absent policy defaults=%#v", got)

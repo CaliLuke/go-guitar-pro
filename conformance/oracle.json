@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
   "package": "@coderline/alphatab",
-  "version": "1.8.4",
-  "integrity": "sha512-VN5rfTZZWgA63Ny1aDKCp02k3Qm9CHhg4Q9AnK0kHm7G+fNDNZo36TeToPDFoJ6VpB9+AHcCrHwHFUP1tKqdsw==",
+  "version": "1.9.0",
+  "integrity": "sha512-pG/Um03DdiTW7i9KR+rPTRRnzIW5oJBWs67altBXtCkxGvUG1RuvkgRTZO3GIaOD2vATjcw+5OevMZl9I2/T+Q==",
   "sourceRepository": "https://github.com/CoderLine/alphaTab",
-  "sourceRef": "v1.8.4",
-  "sourceRevision": "022a45c8e42370f9e12e68949d11eada370da83d",
+  "sourceRef": "v1.9.0",
+  "sourceRevision": "9f1aa10460df1b326123d28a2222f7b20d081e61",
   "importerSettings": {
     "encoding": "utf-8",
     "mergePartGroupsInMusicXml": false,
     "beatTextAsLyrics": false,
-    "maxDecodingBufferSize": 128000000
+    "maxDecodingBufferSize": 128000000,
+    "gp3To5encoding": "windows-1252"
   }
 }
