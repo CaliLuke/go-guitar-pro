@@ -15,9 +15,12 @@ type Song struct {
 	// Style owns score-wide stylesheet settings independently from per-bar notation.
 	Style                       *ScoreStyle
 	importedMixTableAutomations bool
+	binarySource                bool
+	importedTempoRamps          map[ScoreLocation]bool
 
 	Clipboard      *Clipboard
 	currentTrack   *int
+	activePart     *uint32
 	Name           string
 	Artist         string
 	Writer         string
@@ -288,6 +291,7 @@ func (s *Song) readBinary(c *cursor) error {
 			return fmt.Errorf("reading tracks: %w", err)
 		}
 	}
+	s.binarySource = true
 	s.consolidateTrackChannels()
 
 	// Measures (beats/notes)
@@ -298,10 +302,16 @@ func (s *Song) readBinary(c *cursor) error {
 		s.Tracks[trackIndex].populateSingleStaff()
 		s.Tracks[trackIndex].markCapoFretCompatibility()
 		track := &s.Tracks[trackIndex]
+		program := s.Channels[track.ChannelIndex].Instrument
+		track.ShortName = legacyInstrumentName(program, track.PercussionTrack)
 		if !track.PercussionTrack {
 			resolveLegacyTies(track, s.MeasureHeaders)
 			resolveLegacyTiedBends(track)
-			program := s.Channels[track.ChannelIndex].Instrument
+			if legacyBassClef(program) {
+				for i := range track.Measures {
+					track.Measures[i].Clef = MeasureClefBass
+				}
+			}
 			track.Staves[0].DisplayTranspositionPitch = legacyDisplayTransposition(program)
 		}
 		settings := StaffNotationSettings{Standard: track.Settings.Notation, Tablature: track.Settings.Tablature && (major >= 5 || !track.PercussionTrack)}
@@ -312,6 +322,10 @@ func (s *Song) readBinary(c *cursor) error {
 		return fmt.Errorf("finalizing timing: %w", err)
 	}
 	return nil
+}
+
+func (s *Song) binaryImport() bool {
+	return s.binarySource && s.Version.Number[0] >= 3 && s.Version.Number[0] <= 5
 }
 
 func (s *Song) readInfo(c *cursor) error {

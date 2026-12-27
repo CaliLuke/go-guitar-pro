@@ -242,6 +242,18 @@ func runLegacyRepeatedBends(run *conformanceRun) {
 	run.Wire("gpifProperty.Float", wire["BendDestinationValue"], "175.000000")
 	wire = conformanceOwnedBendWire(t, data, 5, 190, 0, 0, 0)
 	run.Wire("gpifProperty.Float", wire["BendOriginValue"], "175.000000")
+	run.Wire("gpifProperty.Float", wire["BendMiddleValue"], "162.500000")
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(wire), []string{"0", "50", "50", "100"})
+	reopened, err := ParseWithOptions(data, ParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	quantized := slices.ContainsFunc(reopened.Diagnostics, func(d ParseDiagnostic) bool { return d.Code == "GPIF.Note.Property.BendNumber.Quantized" })
+	run.Dispatch("gpifAuditDiagnostics:property.Name", quantized, false)
+	second := conformanceOwnedBendWire(t, mustStringNumberExport(t, reopened.Song), 5, 190, 0, 0, 0)
+	run.Dispatch("gpifLinearMidpoint:p.Name", second["BendMiddleValue"], "162.500000")
+	held := conformanceOwnedBendWire(t, data, 0, 196, 0, 0, 0)
+	run.Wire("gpifProperty.Float", conformanceWireRoleOffsets(held), []string{"0", "50", "100", "50"})
 	run.Wire("gpifProperty.Float", wire["BendDestinationValue"], "150.000000")
 	run.Report("M12-BEND-CONTROL-ROLES", hasExportCode(report, "gp8.omit.bend-curve"), false)
 }
@@ -269,6 +281,7 @@ func TestAlphaTabLegacyRepeatedBends(t *testing.T) {
 		{0, 90, []retainedBendControl{{0, 0}, {3, 4}}},
 		{0, 117, []retainedBendControl{{0, 0}, {17, 4}, {49, 4}, {8, 0}}},
 		{3, 117, []retainedBendControl{{0, 0}, {10, 2}}},
+		{0, 196, []retainedBendControl{{0, 0}, {30, 4}}},
 		{5, 189, []retainedBendControl{{0, 0}, {60, 7}}},
 		{5, 190, []retainedBendControl{{0, 7}, {60, 6}}},
 	} {

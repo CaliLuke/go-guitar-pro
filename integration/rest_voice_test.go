@@ -86,3 +86,44 @@ func restVoicePolicySong(t *testing.T, empty bool) *gp.Song {
 	}
 	return song
 }
+
+func TestBinaryBarCompletion(t *testing.T) {
+	for _, tc := range []struct {
+		path string
+		bar  int
+		want []gp.Duration
+	}{
+		{"gp5/key-signatures.gp5", 0, []gp.Duration{{Value: 2, Dotted: true, TupletTimes: 1, TupletEnters: 1}}},
+		{"gp3/Effects.gp3", 28, []gp.Duration{{Value: 8, TupletTimes: 2, TupletEnters: 5}, {Value: 2, Dotted: true, TupletTimes: 1, TupletEnters: 1}}},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			song, err := gp.ParseFile("../testdata/" + tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reopened := boundaryParse(t, boundaryExport(t, song))
+			beats := reopened.Tracks[0].Measures[tc.bar].Voices[0].Beats
+			if len(beats) != 1+len(tc.want) {
+				t.Fatalf("got %d beats, want %d", len(beats), 1+len(tc.want))
+			}
+			for i, d := range tc.want {
+				if beat := beats[i+1]; beat.Status != gp.BeatStatusRest || beat.Duration != d {
+					t.Errorf("rest %d: %v %v", i, beat.Status, beat.Duration)
+				}
+			}
+		})
+	}
+}
+
+func TestGP5SecondaryRestIsExportOnly(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/time-signatures.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	voice := &song.Tracks[0].Measures[3].Voices[1]
+	out := boundaryParse(t, boundaryExport(t, song))
+	voices := out.Tracks[0].Measures[3].Voices
+	if len(voice.Beats) != 0 || len(voices) != 2 || len(voices[1].Beats) != 1 || voices[1].Beats[0].Status != gp.BeatStatusRest || voices[1].Beats[0].Duration.Value != 4 {
+		t.Fatal("invalid quarter rest or changed source voice")
+	}
+}

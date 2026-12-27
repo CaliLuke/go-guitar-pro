@@ -46,6 +46,8 @@ func TestConformanceSectionTrackNames(t *testing.T) {
 }
 
 func runConformanceSectionTrackNames(run *conformanceRun) {
+	legacy := parseTestFixture(run.t, "testdata/gp5/full-song.gp5")
+	run.Preserved("Track.ShortName", legacy.Tracks[9].ShortName, stringPointer("timp."))
 	t := run.t
 	song := conformanceNamesSong(t)
 	first := song.MeasureHeaders[0].Marker
@@ -275,6 +277,11 @@ func mustExportNames(t *testing.T, song *Song) []byte {
 
 func TestAlphaTabSectionTrackNames(t *testing.T) {
 	requireAlphaTabConformance(t)
+	var legacy sectionTrackNameFacts
+	readAlphaTabOracleFacts(t, "--section-track-names", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, "testdata/gp5/full-song.gp5"))), &legacy)
+	if len(legacy.Tracks) < 10 || legacy.Tracks[9].RawShortName != "timp." {
+		t.Error("missing native timpani abbreviation")
+	}
 	for _, path := range []string{"testdata/gp6/effects.gpx", "testdata/gp7/cursor-snapping.gp"} {
 		var original, output sectionTrackNameFacts
 		readAlphaTabOracleFacts(t, "--section-track-names", path, &original)

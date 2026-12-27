@@ -367,3 +367,34 @@ func TestLegacyTiedBendSpans(t *testing.T) {
 		})
 	}
 }
+
+func TestLegacyNativeBendTiming(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/canon.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := boundaryParse(t, boundaryExport(t, song))
+	for _, tc := range []struct {
+		bar       int
+		positions []uint8
+	}{
+		{55, []uint8{0, 4, 6, 3}},
+		{196, []uint8{0, 6, 12, 6}},
+	} {
+		points := reopened.Tracks[0].Measures[tc.bar].Voices[0].Beats[0].Notes[0].Effect.Bend.Points
+		var got []uint8
+		for _, p := range points {
+			got = append(got, p.Position)
+		}
+		if !reflect.DeepEqual(got, tc.positions) {
+			t.Errorf("bar %d controls %v, want %v", tc.bar, got, tc.positions)
+		}
+	}
+	bend := song.Tracks[0].Measures[196].Voices[0].Beats[0].Notes[0].Effect.Bend
+	bend.Points[1].Position = 3
+	edited := boundaryParse(t, boundaryExport(t, song))
+	points := edited.Tracks[0].Measures[196].Voices[0].Beats[0].Notes[0].Effect.Bend.Points
+	if points[0].Position != 3 {
+		t.Fatalf("edited delayed bend starts at %d", points[0].Position)
+	}
+}

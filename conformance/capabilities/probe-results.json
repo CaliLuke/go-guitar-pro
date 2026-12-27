@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "run_at": "2026-12-27T18:04:15.217Z",
+  "run_at": "2026-12-27T18:51:19.030Z",
   "oracle": {
     "schemaVersion": 1,
     "package": "@coderline/alphatab",
@@ -17,7 +17,7 @@
       "gp3To5encoding": "windows-1252"
     }
   },
-  "source_commit": "bd8c8f5d41d498f4410d22d49e902db91003b52b",
+  "source_commit": "4054bce1841b1151ffaf9ac590c781f0d43ba189",
   "input_hashes": {
     "beaming.go": "1283536cd936a9834718f50c3bf36a45a0289731113bf0fad8b7b2e5f00b49fc",
     "beat.go": "aa5b38d82186203299e7711838f9e0dbd1e9dabed11c8e61817afbd93a0161e8",
@@ -27,7 +27,7 @@
     "beat_vibrato.go": "c44d09058f0f0af76434bc3b486b4866f73d7db668dd8668246e17361060144c",
     "bend_import_test.go": "1c6e38155689d7132f0584b55a5dfe991ece81e8043179168f240a0fa4b76211",
     "bend_offsets.go": "b94ce0aa6818e8a3ceb7099dbde02ea531a6090dd1ec6192da8348d7a4e13a6f",
-    "binary_stylesheet.go": "54ec60b1b96f90816ae17bfb76fcae90acb68d404b6b2f25ff7e8c5a727aaf1f",
+    "binary_stylesheet.go": "622a2829462b053fa72bad998a04235352fc26da772742235c5eb2f1281e28aa",
     "brush.go": "9ffff891ab2a97577d13d224c0fd9e0f597107de8ddf527753cd79f153da9d57",
     "chord.go": "d9975af32fd38a77f6cf4e8321f43f4d3b57e4ff7b3363f87c321d5587881650",
     "conformance_alphatab_test.go": "5139cb4e89561aaabc928e25af30fceec8dd60adb5e27d5a20f4e2266bc00a33",
@@ -36,12 +36,12 @@
     "conformance_backing_sync_test.go": "36e91c9f48b6dce75b73ea55544a6d70085dd0868b23b94e2ae0725128153860",
     "conformance_barre_test.go": "faf74338f6f37c87d4411cc8fa59a8ad74db3b2cd132068eb58cd9491c22472c",
     "conformance_beaming_test.go": "4f251297fc059d319027a69747481ea21d6d84ff6cf30d6dc1e1d1d41de2b541",
-    "conformance_beat_techniques_test.go": "b319ff46161d51fee88a041149e8b05236387d42e12049d3f3bc33d994cd7e05",
+    "conformance_beat_techniques_test.go": "e5f28e2cd5ab19b2d0c2cc84799ec395c95c0180e24c695beef4e13797f3f121",
     "conformance_beat_test.go": "636990c52b104b70b8ce0382054fbaac7e2e1d9121cc2942ffac3e5131098e53",
     "conformance_beat_timer_test.go": "854672d2a9c47466fb12e3ca39140041e032cb0cc05bd81294a428010f5dc284",
     "conformance_beat_vibrato_test.go": "4fc8462afc8ccd799d36073d730a72c259e5038bc739def71dabb861bf3b3883",
     "conformance_bend_offsets_test.go": "16686a38a7b4b0d4857021dada8006a6c4293370de096ed6dafa9297c19c7768",
-    "conformance_bend_roles_test.go": "ac4390601575e96b10e3ee9c8ffb4ee5736e0d9cf91d7849510d84406a6f310f",
+    "conformance_bend_roles_test.go": "ef59a50392bbff10e5ccf2d309750d2c569dc2441b0dd604155f46e0ec075bed",
     "conformance_brush_test.go": "f53963f7363473e7ec493a97950a2882530402f05ca558e45b7afccf056eab00",
     "conformance_capability_claim_test.go": "56f18015ba7bb71e90b0ba3dc8d1ae1ae8246ed1e03bc682fb62015471a46b9a",
     "conformance_capo_test.go": "89f9567edcd7b6deed43a1a7ffd47ef14a7a6f62929eb7b215cee13616accec5",
@@ -81,12 +81,12 @@
     "conformance_legacy_instrument_test.go": "8ca482fa511aecd88d7f6e911d2804b52db172b8df45b90d85605cce7584f1e3",
     "conformance_legato_test.go": "810429248966207a23a1af7abb99d97ef3e85bbd394098fd147737e802888881",
     "conformance_lyrics_test.go": "c967e99911b48cfc2051afa91dc101080b8b45c954c059867cba5bcc39d0cc93",
-    "conformance_measures_test.go": "e420942c55444ecb967d363c7c423ad57011d06e9db12b50ccba0a8c130d0964",
+    "conformance_measures_test.go": "593f7f857cb728e2922a560c995059788e076a61235df61b034629ae3207b6d9",
     "conformance_metadata_test.go": "55658050b93168f88b4f7c6ba55a888b40ede261e1766f4189f130e0c66fa30b",
     "conformance_metadata_text_test.go": "390d56752ebf9b3086a3b89b5217f12c775143472e38ef95538da56e7921a4d9",
     "conformance_midi_bank_test.go": "71244e6a382748a95d6612e25a1c18783f38260e22c76674e518f3bf134433df",
     "conformance_midi_program_test.go": "86920b7ffa264ce2e855bcdf200619417cbf37dbf7d037c796aac8affb730b4a",
-    "conformance_mix_table_test.go": "86a3f765ffdbcd0f2db027fba110b4e53fc9e2af61f7a275f11c3f205a750314",
+    "conformance_mix_table_test.go": "5e88a097a6fa9726ae29c59fba7ce528f5379c41e2212f74cbbc7b1f8ac0182f",
     "conformance_multi_rest_test.go": "e590a96d2aa076306601f4af076044cabc13e6b6bf4bcc880f09a501a8b3b04a",
     "conformance_native_pitch_test.go": "6d9f1109f0e6ad5a35a9c16583fa95e768ebcd0850399571cac0d0345a599c7c",
     "conformance_native_sound_test.go": "9cfacc8abd05ca9e44557facf320c55e6a7215243746e644cc26e36f465fe82d",
@@ -107,13 +107,13 @@
     "conformance_rasgueado_test.go": "e9e5b117033f65be6fdb5dda1f89239f167592fc5610bf80d31a651ce19dc7f8",
     "conformance_regression_test.go": "d865a1183e7e5e7ab2e1b3e35a06286b2f2f4dfe3897911a7fe451c37c22604e",
     "conformance_resilience_test.go": "6884955c5aca517df66748d83af26a8037deebd5998f611f1a971e08d87d80cc",
-    "conformance_rest_voices_test.go": "0259b3eae9dd31e98d3a298b87c4f01c29f557b8f1ad925d7ac293d9e61541d4",
-    "conformance_score_display_test.go": "f47f3550774637c8e13b5dd1c96ed86fcf101cefda1dbd3c51a358079252709d",
+    "conformance_rest_voices_test.go": "519a6cd9d6531ed5066ffcb12aae12f6f65787e6b8149a2d6b6bdea0448e30ab",
+    "conformance_score_display_test.go": "2c875b39502e29861a0e27285a204eca0fb8048b238045ae1ad21c2e9cde7405",
     "conformance_score_style_test.go": "95d151afabdff9dc738e480767c304217107c510efb27bfb08f272567ec33cb9",
-    "conformance_section_track_names_test.go": "849609c593c7118c94b6c6efc147c9f40ec65f622a0ceb91cb3794316b7b634d",
+    "conformance_section_track_names_test.go": "59ba0b61d61d1433cd670f69f1633b3f6d4b0e396596ec743c23a5aa2d216c13",
     "conformance_sound_automation_test.go": "fe6347f4f530df5ad195e30d99cab6b8584c4e049526a6bd2856d22fbaccf6a5",
     "conformance_source_audit_test.go": "7eba876dbf95db81aae0bad182670cfc8c30a2b5f5aa667a19144d5e7e2d1747",
-    "conformance_staff_notation_test.go": "894dc2e536a368a7106d34479b13574b5c682ab294b0d6d9edd066e7b9be79ca",
+    "conformance_staff_notation_test.go": "fe0e9cd423985811ba3787ec7b7eea8c8b5c14c10100f7378e1c60d51bbe0934",
     "conformance_string_number_test.go": "30f9ae1d6559c26b32ec22ab2d1cffc8b31dcd8ff197ad80ed501dd8d9c876f9",
     "conformance_sustain_pedal_test.go": "e43046085c4f1f6b8575253aee33b6ac0865cccc9e07c0e32a381c0aad794402",
     "conformance_tempo_test.go": "838709991aef898acebc25e3039207d9090b2e5ef1ec5c8a894313b6278de2ae",
@@ -135,26 +135,26 @@
     "fermata.go": "d0fac0cf77a2225b3a1a64f60dd433e7ae1fa28f2de5a330d30fdf8ef16206e0",
     "file_api.go": "467e72bb6c70f3b9a1197da192380c46c61d4d0f0c2317e6d6724be096dc92a8",
     "gp6_percussion_test.go": "bbe9d5d55c19f74e3c293f093c8ba52f5e414c2a3b5a68ad771b8ece4792e416",
-    "gp7_zip.go": "0640c910735845229c138462a8b89936d894dde1a6631eafe3d8d671638a9444",
+    "gp7_zip.go": "c071bb90231b4c931e924c5fbc9b6b5441f749f4cc65e9b8b31f4e7feffebe9d",
     "gp8_archive_interoperability_test.go": "502b70d04fd08569dabf295b748e5a31e8d361be891c48ebc97a7614581e7582",
-    "gp8_builder.go": "8bd41f689f822383067cffe8a322299253dbbe721742eb11ad602696cd132355",
+    "gp8_builder.go": "546e352d6b029263a812cd6ab9716157fbbc09ffe4e595f73bf11c7852550c05",
     "gp8_consumer_limits.go": "441fc8a7df95fafabe108f2c3581cb7b64f3dfe04d6a4295f6be35418cafa729",
-    "gp8_effects.go": "f335c99a97e143802900e9b88b079b6a574c1f2c9eeebcb48d30269460ecb4f4",
-    "gp8_export.go": "6becb63851ba20d305c680e85215c5178b185d28cc29655a518110136e32e1e4",
+    "gp8_effects.go": "285616fd3b452dffa6cc11bbea9599ba785a5bfd48f609754880d3e7d4c880e7",
+    "gp8_export.go": "9725162d522e672aaf056b8e496c81f8a4e4ec838d7b18d50fa0f664b0959203",
     "gp8_hammer.go": "1a5bbed794bce0febfc384b90cddbb7957777968aad92419726f33d0dc04aa04",
     "gp8_lyrics.go": "c12b13c79cf5343619945f69a825edff4f15f5403d75529b28086d8bad13ec64",
-    "gp8_mix_table.go": "cfaa3dd992a49e97847be08b3684ab26306f2b2621c881bb39135f1d61a1edc3",
-    "gp8_notation.go": "9f949546a06b5da81e56820df3ef03bd3a3c5de4e980b719e50fc03ffa753093",
+    "gp8_mix_table.go": "10816849e64ea5c882ea7349ad95309311e5fb72cd81178927a9549d13d1e5ef",
+    "gp8_notation.go": "da7e65ee9e23ec436d3cfc9675bb0a59b1d6c5c4bead60ba1ce941a4f5d58fab",
     "gp8_note_pitch.go": "88b3741f210e753f5a730ca5d69c55496d121200012603bac83b73916f171ca5",
     "gp8_partial_capo.go": "5627e26922932f59fab0e214b9628aa750d25e06841d80b0fe62c122f38b9961",
     "gp8_percussion.go": "7afbfc09482e55501209a1a19bac7141bbb1ac347f070d85ec079d085a94754d",
     "gp8_sync_points.go": "35fc4e54b42c8919ea55fe33f8bf5d751059099d1260ac509cb6ea679021ecc3",
     "gp8_writer_test.go": "09b7061c3e7ddaa4e42bd87f1de860d8256277817b908357c17e502b3cf9a9cc",
-    "gpif_audit.go": "16cf751a4d9c98dbb3b9e3aaccf92ae48f4b215db837834c9fc1acf8feb871f4",
+    "gpif_audit.go": "8d4fca18134432cdb8ff2114dc7b3357c913b24d81e933c90140bbbe51fc0b85",
     "gpif_automations.go": "dcaafcaeb6b63f636e28521b934824b5dc229d765fd1a879d66bef98d774a5ee",
     "gpif_chord_test.go": "63d5f17911666ef0ad51b3702240655069959846d706cdbbbe14320aa9b07686",
     "gpif_drum.go": "90d0ceb32dbf001da06c3df015d7a3c32c809430f2242753db2a52ec7014c76c",
-    "gpif_effects.go": "4df135a8dc2c80c330f4f30075708f6bc18f6e40d4c0eb37f7738e17d728fa6e",
+    "gpif_effects.go": "592a357bfff83d03e773971e855b1c0ee46d72661ad0f19dddcb8dd5188d007e",
     "gpif_model.go": "64e1cc83ffc9d533e1160d1222a8953de2f8429faef1c02b0af03930e447a35c",
     "gpif_parser.go": "d5d793df72715b1b5a040d8fb3cf55f0a9d266fca5035010036419cc254d5f6a",
     "gpif_percussion.go": "447bce82e312707e72e0d9ea65016e265be6ba616c4355a078d695420525c758",
@@ -163,29 +163,34 @@
     "gpif_text.go": "8c13aed8ba60e138dd073e34e5e722f29c36ee29ff634e42cd3dddf3026cb068",
     "gpif_track_import_test.go": "7a67ec7e7ad502bf2979e121e114b119fe35e15a1d7beb125da046bb0eb40195",
     "gpif_types.go": "4b133d1cfb63b3f3fc9acc480ea8e02ac6b94e7bba0d38e721e781fad0fb619c",
-    "gpx_filesystem.go": "eebe4b7f1c839593d0ccf648d23409c1c3eb53b2d447b4301f3c28a45f491170",
+    "gpx_filesystem.go": "42f8a501e41ddb2bfce032eb29d39d900b4b10b1db51932f199f492e6fe27954",
     "gpx_filesystem_test.go": "c924457863b741d6d554855f1fa03642342873596d601b2ba5a1397aa5cee463",
     "grace_import_test.go": "db38cfbc2074c5e08280683033438a15b27b7226a210fcff00e78a59cdd0b0d4",
     "hairpin_test.go": "1905ccadad8fcf060552d95122f139eaddf5bf8c005a9446f5e9070151d3f595",
     "harmonic_test.go": "054123ea720f3b8e60f979c1c794435cc1db3b42aa06852b8d68b29035e50877",
-    "header_footer.go": "4b00e09373c423c68609502636c0bec10750d8257cb4b39d970317ae59aaf09a",
+    "header_footer.go": "43669158d014bc6933e4dce52ce0083cf9ac0bd1be07002afbf1b0e64d1fc0ff",
     "headers.go": "6e685bfce2a0aca1f07ecd2abf4df5876bc5995929df58c5fa66813614af9b09",
     "io.go": "c895c74ae4e4e02bec2759f2d6f0c1465454a420e11793874f66985a5b58900d",
     "layout.go": "53f759eec05312c331c51d2e7ca4f6b983fa0af30cbc2d87b5aae29ba64e0b48",
     "legacy_harmonic_test.go": "d51c657853323ea0ece2f3ef91ecad7ddc87efbe2aa12d0f0b9ab256f317b46b",
+    "legacy_instrument.go": "40d442b4b5c77c38bef93ae0a616fc1577a741d6c01cb596744b31a88d1c5802",
     "legacy_numeric_bounds_test.go": "b5d6a921a3afd244e8dc415b634ae22756f8fb7549e4f0ed4110a8d14d946177",
-    "legacy_tied_bends.go": "25f17c361084e07a9cff446c8cc1c91c693ce8d380fc2780ee75309629c4e6dc",
+    "legacy_renderer.go": "719b3e168233393b5b2d8b1681cdd4f475167c16540d73778bafbb5bb99ef7a3",
+    "legacy_rests.go": "553d94cc626d28fe48105dcf4b2770844116415774d6733085131034bd26d78c",
+    "legacy_style.go": "0d28044cb378e3efb84a32cc89b288787b805bdb5f41c280ea0b1befce551d2e",
+    "legacy_tempo.go": "37fe19bac1b8a2183a462e03f4e6b846610e39b212d271ed4a48edf126a84790",
+    "legacy_tied_bends.go": "3cb1679e1068239a0d084887653c905b4e35da153d25c4e325d7e44fe74d2dbe",
     "legacy_ties.go": "45945feca80ec57d5a06187fe4ba18a0d5e5501b57d82c73b5e885e8a1f16d7d",
     "lyric.go": "1430582a50d35e83de0b97d74f24bb61ce5d93bc9017e3d5573a9423448145f7",
-    "measure.go": "766da058fc05b0d23855bb39d61c948869ed00fa09ab0c160ba5e0bdcfc95564",
+    "measure.go": "8fa048cbcf5a2d31ec609a0d28675ac3957c602b44bfab0722101f773bfecf15",
     "measure_import_test.go": "404423b69476d0bfe19960bf39aa412df9f70b05c712c142560cab6a7b02e6b8",
     "metamorphic_test.go": "494c091eecfcc38333e5ba788581f1952258e461b8dad7817699ed90ed77f12c",
     "midi.go": "0693f914e073664b35f40bcf7f13482d5bebac7cc045539c2bfdbfe8906691a8",
-    "mix_table.go": "400f8d9cdb1e2f9d509157cc06a3eb604043cbb61f1a8f2aa326315507e8e536",
-    "mix_table_projection.go": "e816fccb04b178b9f525f96e9e96bcd96bbb7778d8ca13fb2bffac45bbb64292",
+    "mix_table.go": "6a0eb405d63f9190669a23c5a87064bb6921e4d25255b92e3a2c6b6b59965ac7",
+    "mix_table_projection.go": "048058206c4039ac2699799653770b395f4b6d6573cd292263423bc2ced10a66",
     "musical_values.go": "691bd339e5ab2055fb40f05c30f0271226894301a33137469d8a492b64d9a2d7",
     "musical_values_test.go": "00a65fdb4842137438581b4dc7392c855733a0bc07dfd6001cde5ad78916a403",
-    "note.go": "fc02131e81a13281f68b1d908fc489d5e0023e6aa4c4e2e110072b5a9ddea3fe",
+    "note.go": "994dec6a035fe07c5e70e1d49665352d72723a073c1e36fef153cec94f2c7f3e",
     "note_effects_roundtrip_test.go": "d7228db334abb65105e087629872aea10888c9dfd7be6f20d01465eee3ec44a7",
     "ornament.go": "fd91afb6c11093d9ee27330ada430fa6e0bc651de0a32870d1d7bed3c80f5465",
     "page.go": "bdc843884f55a60a2de1349d4cd5d711908bdaeb0d99022e206e9af8dcda7956",
@@ -193,7 +198,7 @@
     "parser.go": "dccbf9087c6ecd4b51cb1ad36b6a846d0df73e445249e3e69e86b8c7f7bd9d32",
     "parser_diagnostics_test.go": "5543051b87983893e210f6d66076e98050b8a8de57f883e10abd659222d88aec",
     "parser_errors_test.go": "c45644bf23f04317eca4d26ddffeee1842e867688c643cbaf7257b7841804b91",
-    "part_configuration.go": "ee5c11706838a1e64580cc86c6e4d3e3d1eec8b40432075eea1ade3c7542763e",
+    "part_configuration.go": "f9824e788a192912480b00bd65f80a4a34c467a2731952f6f760c232bdd257c9",
     "partial_capo.go": "fb5416479d1f5c2a793c36139ad7208d09e4eb5d7a190b7f3b56a61515f258fd",
     "partial_capo_validation.go": "7ab792d3942ec6003b1eccb9fed07ca5ffa9b953020bf8691b1a238492ed52fa",
     "percussion_export_test.go": "cfaca8667616fb50a1193b0a600be136a7ac2b7fbf4e277eba31fe3a728b8d20",
@@ -204,14 +209,14 @@
     "score.go": "9f68ccaa7c2891f65f9ed69afd483c474597ed7f17402e3151f472d9fdad5e38",
     "score_display.go": "1c45ad53e7714e61efe99eaa47caa5f624d7f49c4c2ffc19713d7d66d2399ab6",
     "score_import_test.go": "de70a1e8063e8279ec0cd6e507890f96d98576d7e621624f07dfab75bac04efb",
-    "score_style.go": "f383543dc6b8feee02cdafd0a22fefe05f15dc83399db086fceff872beed3bab",
+    "score_style.go": "53a7d207dad8b7702c4b8b6fbb58a4de94b52cf4ed91987cdb34eb17d7aabd4e",
     "simile_mark_test.go": "9718a9a7a4919aea03307d9ed13a86520bda934cd6d9af8c43bf857fe457a7a0",
-    "song.go": "0abf562bbe8a71773a717d1b0a383e9847924bc89757506f5cd96b747c6c2770",
+    "song.go": "78c21a641e2812afb13b3584095f76963d85590d0351cb173ebdad666c8018b7",
     "staff_test.go": "6ba53b22d8ec44f53e3852dbd9ef01f552f1b81732574e6cd83658d196a92c0e",
     "sustain_pedal.go": "4832baa8ff44de51bc9ef22de6fd85159e2ed3064bcaecb430334531c63e515c",
     "test_helpers_test.go": "3cd411e8f40d5456f5ba4a6c0653bbaa5b82cb9ab9fb7cd46f46b72ee6641207",
     "timing_test.go": "4002c90eddfd5fda907737bf89f18c9757e8f713811611ce564b1aa4b7cf679f",
-    "track.go": "bb2292574d09dfb454f78d4263d7558963ca9db9e2cb7b4d1b17752ea0899cb6",
+    "track.go": "693a10390ecfcff84a744f7bce64cb8ca3eb702a76e299f88371245e202b0769",
     "transposition.go": "ea12d93868f8fedd68cb94b66e8420beae644b509e1b38d502a50b9eeb3348ca",
     "tremolo_picking.go": "26b185d0294ff60b1c803c0b6dba8211a850ee5d90e9ae6ac2c7532ae62467c4",
     "tremolo_picking_test.go": "5eb688bb4fd1aeb3238b73a1d40defdb7fbbd53d7f49f02d27a021dbf4e66ac1",
@@ -224,7 +229,7 @@
     "integration/backing_track_test.go": "e1c2f39be4ec9930e9b73b1671a7c05424c79c4eb7b81e5a46dabb334bc331ed",
     "integration/beat_techniques_test.go": "0dc19fbf6bb2525be12ed5b6fc8f06f8197803b9b75ea41d5ec50a835ed8ae8b",
     "integration/beat_timer_test.go": "acb7ddfe59dc9afdcf258374ab9edae3505957b4f0b39d6dfb94f8527c43b376",
-    "integration/bend_roles_test.go": "7158663b56296bc2dd65eef69f991ff7e46669e79f3b89c5e1a7fa714fbb7cb4",
+    "integration/bend_roles_test.go": "b1f1bddd0b31626eefbbad8339691a8c02dd702560dd12f5e9815e8f71a86ec2",
     "integration/chord_display_test.go": "20a6ab95fe3cf4a7c009e19f64c97849d1c0af423cb294c986b2e39fa648959d",
     "integration/chord_validation_test.go": "ffb5e3e05655503822d38f7d063ac4db344729657da2fcd1425b8924774d9659",
     "integration/compatibility_test.go": "fa1e5fdb67efec354422322482578c96f73af278c443a3f062784bcdb172b499",
@@ -239,13 +244,13 @@
     "integration/hammer_destination_test.go": "bc7840402bb1cd03d7b319e1cdbb90afdba4e5cbd95bc9ddcdc3ae7f9d90d9ff",
     "integration/harmonic_policy_test.go": "540e10c8a6cd24d9e6ea77ee556fd4805d4d63b691624eb04d963a505a5c916d",
     "integration/header_footer_test.go": "1bc5630fa168db6a41748ee916bd7a91aac37f5bee045765946ae613658f14d8",
-    "integration/layout_test.go": "7932f6e1ea57ab962c267b8827f1033e4e68756e2cb39da73677b30743b16e7f",
+    "integration/layout_test.go": "1b308e741b3d0083611c2eddb3907ee5b4b8818d94a6a830e31e05092dd345c1",
     "integration/legacy_notation_test.go": "0d5d15cc194295c8da3a80b0c0b3d2f868ab504c73e7135353b17634f6b0aa12",
     "integration/legacy_numeric_bounds_test.go": "cf47dae045257839b70399017542abfff81ffdae2799220d3d00f389bf66c165",
     "integration/legacy_percussion_test.go": "2765ac189a20d9d0e4061743d127c331bb1b77da2192aa9543fd7f524375bb31",
     "integration/legacy_transposition_test.go": "4ce0097ecfa8cfbc98fae4a77e5a67b6c0d3e696e8a145dbed378e6093adfa0f",
     "integration/metadata_lyrics_test.go": "81214bf820697bbf1d4b1e9aa0686dbc9d0cdcd5b04c669142e34fcda7d6c321",
-    "integration/mix_table_test.go": "9c36e88f6a482ebcaa790fce47c9194c69747b338ca17dc5b75596549547a715",
+    "integration/mix_table_test.go": "4dc489fd49911f350db4724c5f6ec005b0b77863d87037c6703cbe657b4b1eb9",
     "integration/multi_rest_test.go": "46a598ec665bc87266e4b94a2a562b24f750af31a4d840da300d5f6ed90a33c6",
     "integration/notation_helpers_test.go": "65b40bae1d13d86d5641931cfd10605976c607b2c252f3af4df44ae2f9305b3d",
     "integration/note_duration_percent_test.go": "198a4312a435445cce2954a736c1950123c4f9c2cea1c6f699f6c414469c3e62",
@@ -260,7 +265,7 @@
     "integration/playback_contract_test.go": "7565190d41820930e6a1b00f9d96bc7379bdd35ad950e9e479ee489d22d3206b",
     "integration/protection_test.go": "cb6772f8f1f0356689bcdf699f6fa7c5fb2501c9179dee00a66488088b2d453b",
     "integration/rasgueado_test.go": "1f3ba492332951a685d07081eb464728d38e9abe25dcb553cafb0b6e22b71ea7",
-    "integration/rest_voice_test.go": "fed8acdc3dec604a2660370181a7514ce259980652df39058f5cc3ddb25dd7cc",
+    "integration/rest_voice_test.go": "882be49048d34e00507a3f2400e19a0dac8a020eec75497468233b9c74aa6a5d",
     "integration/score_api_test.go": "32491333ef52509d2f3525e58f8c6bec8754364bc6f6f35ad4118db84de47680",
     "integration/score_boundaries_test.go": "a04e87b4ecceb666f3f44e87a47d87ebf664928a12da4d08c5010e8250bc3fed",
     "integration/score_display_test.go": "4f82b2e3358af44bb61beea68fbd8d0cdde3132fcf7fd84d65be64f20f845588",
@@ -277,11 +282,12 @@
     "go.mod": "99beaae3ffd8cdf157dbc606792b3df8dcc5fd858aad7783cceb1b850a327e2e",
     "go.sum": "c32676029631e3713e74d89ab615cd5d78b3c377bf7d20cab48c677587f70d4b",
     "docs/semantic-model.md": "d15cdcf7dc2afa8142560b4b91ae54d4f496807c1bae2db3b6af80a7f34d6601",
+    "styles/legacy.gpss": "67bc906eaaae8f24489114bfbc49e7a971ad2c2f04221d4727c3090124c233cf",
     "conformance/oracle.json": "5ea469d706980f59605a3cfd8fcefb761e83989c725651ab156a8956b23cb0fa",
-    "conformance/feature-ledger.json": "81298c682a30a971ab4f3de9020af0b4b97be41f6350b435a70a760ed6620eed",
+    "conformance/feature-ledger.json": "0f029e80b6fcbab603a5b96a90c84ed8eb49978b10808b8f54e440083b2ef34f",
     "conformance/upstream-inventory.json": "f371d7a8a61e852a3dc976e51c9ee2ee8068cb968813506bcf32b326b9d87bd3",
     "conformance/fixture-inventory.json": "2a08b0afe0357074fec252e459a82d701c658ad1628bb9922f2b1e0d4d4b121a",
-    "conformance/corpus-snapshot.json": "a3a2426ce8828322d3c0b41e3258860db8b9038beb8c30ad81d827905c4842ee",
+    "conformance/corpus-snapshot.json": "110d9e5c6e142a914d39d8e62c20bce9f53ade10dc28b520370e8a14f2957ab2",
     "conformance/oracle.mjs": "6e01d76e0d3df8b352efb9ffadc77c0fcca72d1c1ce797cc2fc700472b25e2aa",
     "conformance/capabilities/upstream-ownership.json": "e492fc887e95a9d053059267fe97073a95c9a968ce29e6f90def4416262e01d4"
   },
@@ -1135,11 +1141,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -1611,11 +1617,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "n.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -2919,11 +2925,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -3440,11 +3446,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -4049,11 +4055,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -4525,11 +4531,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -5192,11 +5198,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -5668,11 +5674,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -6168,11 +6174,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -6700,11 +6706,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -7384,11 +7390,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -7952,11 +7958,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -8570,11 +8576,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -9072,11 +9078,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -9586,11 +9592,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -10083,11 +10089,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -10595,11 +10601,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Spur 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -11105,11 +11111,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -11619,11 +11625,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -12116,11 +12122,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -12654,11 +12660,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -13722,11 +13728,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -15516,11 +15522,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -16119,11 +16125,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -16678,11 +16684,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "n.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -17379,11 +17385,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -18001,11 +18007,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -18565,11 +18571,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -19112,11 +19118,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -19652,11 +19658,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -20147,11 +20153,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -20881,11 +20887,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -21407,23 +21413,23 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Red"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Green"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Yellow"
+              "value": "s.guit."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Blue"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -21974,11 +21980,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -22418,7 +22424,7 @@
         {
           "code": "gp8.normalize.bend-curve",
           "kind": "normalized",
-          "count": 14,
+          "count": 15,
           "example": {
             "Code": "gp8.normalize.bend-curve",
             "Feature": "note-and-beat-semantics",
@@ -27990,11 +27996,11 @@
                   "value": 0
                 },
                 {
-                  "offset": 12.500000000000002,
+                  "offset": 30,
                   "value": 4
                 },
                 {
-                  "offset": 37.5,
+                  "offset": 30,
                   "value": 4
                 },
                 {
@@ -28024,7 +28030,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -28037,7 +28043,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -28050,7 +28056,7 @@
                   "value": 4
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -28063,7 +28069,7 @@
                   "value": 4
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -28154,7 +28160,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 25.000000000000004,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -28167,7 +28173,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 25.000000000000004,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -28180,7 +28186,7 @@
                   "value": 4
                 },
                 {
-                  "offset": 3.75,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -28193,7 +28199,7 @@
                   "value": 4
                 },
                 {
-                  "offset": 3.75,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -28245,7 +28251,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 45,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -28271,15 +28277,15 @@
                   "value": 0
                 },
                 {
-                  "offset": 18.75,
+                  "offset": 30,
                   "value": 4
                 },
                 {
-                  "offset": 37.5,
+                  "offset": 30,
                   "value": 4
                 },
                 {
-                  "offset": 56.25,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -28305,11 +28311,11 @@
                   "value": 0
                 },
                 {
-                  "offset": 22.5,
+                  "offset": 30,
                   "value": 4
                 },
                 {
-                  "offset": 45,
+                  "offset": 30,
                   "value": 4
                 },
                 {
@@ -28352,7 +28358,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 1
                 }
               ]
@@ -29414,7 +29420,7 @@
               "path": "tracks[6].staves[0].bars[207].voices[0].beats[13].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 20,
+                  "offset": 0,
                   "value": 2
                 },
                 {
@@ -33551,47 +33557,47 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Guitare 1 "
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Guitare 12"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Guitare 2 "
+              "value": "dist.guit."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Guitare 3 "
+              "value": "dist.guit."
             },
             {
               "path": "tracks[4].shortName",
-              "value": "Guitare 4"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[5].shortName",
-              "value": "Guitare 5 "
+              "value": "dist.guit."
             },
             {
               "path": "tracks[6].shortName",
-              "value": "Guitare 6 "
+              "value": "dist.guit."
             },
             {
               "path": "tracks[7].shortName",
-              "value": "Basse"
+              "value": "el.bs."
             },
             {
               "path": "tracks[8].shortName",
-              "value": "Intro"
+              "value": "vln."
             },
             {
               "path": "tracks[9].shortName",
-              "value": "Batterie"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -34644,11 +34650,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -35163,11 +35169,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -35762,11 +35768,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -36314,11 +36320,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -37043,11 +37049,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -37564,11 +37570,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -38078,11 +38084,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -38590,11 +38596,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Spur 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -39123,11 +39129,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -39704,11 +39710,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -40216,11 +40222,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -40824,11 +40830,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -41155,6 +41161,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 2,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
+          }
+        },
+        {
           "code": "gp8.omit.track-indicate-tuning",
           "kind": "omitted",
           "count": 1,
@@ -41533,15 +41558,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Electric B"
+              "value": "el.bs."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Drumkit"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -41601,12 +41626,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -41909,6 +41929,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 2,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
+          }
+        },
+        {
           "code": "gp8.omit.track-indicate-tuning",
           "kind": "omitted",
           "count": 1,
@@ -42287,15 +42326,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Electric B"
+              "value": "el.bs."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Drumkit"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -42355,12 +42394,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -42622,6 +42656,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -43219,11 +43272,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -43275,12 +43328,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -43561,6 +43609,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 5,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -45674,15 +45741,15 @@
                   "value": 0
                 },
                 {
-                  "offset": 12.500000000000002,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 25.000000000000004,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 31.249999999999996,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -45708,15 +45775,15 @@
                   "value": 0
                 },
                 {
-                  "offset": 12.500000000000002,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 25.000000000000004,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 31.249999999999996,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -45802,15 +45869,15 @@
                   "value": 0
                 },
                 {
-                  "offset": 12.500000000000002,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 25.000000000000004,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 31.249999999999996,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -45836,15 +45903,15 @@
                   "value": 0
                 },
                 {
-                  "offset": 12.500000000000002,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 25.000000000000004,
+                  "offset": 30,
                   "value": 2
                 },
                 {
-                  "offset": 31.249999999999996,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -46888,27 +46955,27 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Rhythm Gui"
+              "value": "od.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Solo Guita"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Melody"
+              "value": "chr."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Bass"
+              "value": "el.bs."
             },
             {
               "path": "tracks[4].shortName",
-              "value": "Percussion"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -47845,12 +47912,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -48648,6 +48710,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.normalize.empty-beat",
           "kind": "normalized",
           "count": 19,
@@ -49182,11 +49263,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -49238,12 +49319,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -49508,6 +49584,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -51319,11 +51414,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -51404,12 +51499,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -51743,6 +51833,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.omit.harmonic-pitch",
           "kind": "omitted",
           "count": 1,
@@ -52066,11 +52175,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -52122,12 +52231,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -52389,6 +52493,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -52696,11 +52819,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -52752,12 +52875,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -53019,6 +53137,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -53513,11 +53650,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -53569,12 +53706,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -53817,6 +53949,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -54105,11 +54256,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -54161,12 +54312,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -54447,6 +54593,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 2,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -54900,15 +55065,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Track 2"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -54968,12 +55133,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -55260,6 +55420,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -55675,11 +55854,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -55731,12 +55910,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -55979,6 +56153,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -56336,11 +56529,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -56392,12 +56585,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -56640,6 +56828,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -56980,11 +57187,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -57036,12 +57243,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -57322,6 +57524,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -57741,11 +57962,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Jazz Guita"
+              "value": "jz.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -57797,12 +58018,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -58045,6 +58261,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -58652,11 +58887,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -58708,12 +58943,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -58956,6 +59186,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -59517,11 +59766,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -59573,12 +59822,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -59821,6 +60065,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -60188,11 +60451,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -60244,12 +60507,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -60533,6 +60791,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -60954,11 +61231,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -61010,12 +61287,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -61410,6 +61682,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -61812,11 +62103,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -61868,12 +62159,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -62183,6 +62469,25 @@
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
           }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
         }
       ],
       "comparisons": [
@@ -62470,11 +62775,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -62526,12 +62831,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -62812,6 +63112,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -63164,11 +63483,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "T1"
+              "value": "od.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -63220,12 +63539,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -63487,6 +63801,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -63936,11 +64269,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -63992,12 +64325,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -64278,6 +64606,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -64610,11 +64957,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Vocals"
+              "value": "vln."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -64666,12 +65013,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -64904,6 +65246,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -65431,11 +65792,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -65487,12 +65848,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -66082,7 +66438,7 @@
         {
           "code": "gp8.normalize.bend-curve",
           "kind": "normalized",
-          "count": 33,
+          "count": 34,
           "example": {
             "Code": "gp8.normalize.bend-curve",
             "Feature": "note-and-beat-semantics",
@@ -73738,7 +74094,7 @@
               "path": "tracks[0].staves[0].bars[40].voices[0].beats[2].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 36,
+                  "offset": 0,
                   "value": 2
                 },
                 {
@@ -73751,7 +74107,7 @@
               "path": "tracks[0].staves[0].bars[42].voices[0].beats[2].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 35,
+                  "offset": 0,
                   "value": 4
                 },
                 {
@@ -73803,7 +74159,7 @@
               "path": "tracks[0].staves[0].bars[55].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 15,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -73815,7 +74171,7 @@
                   "value": 2
                 },
                 {
-                  "offset": 36,
+                  "offset": 15,
                   "value": 0
                 }
               ]
@@ -73905,7 +74261,7 @@
               "path": "tracks[0].staves[0].bars[99].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 5,
+                  "offset": 0,
                   "value": 4
                 },
                 {
@@ -73918,7 +74274,7 @@
               "path": "tracks[0].staves[0].bars[100].voices[0].beats[2].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 35,
+                  "offset": 0,
                   "value": 4
                 },
                 {
@@ -73999,7 +74355,7 @@
               "path": "tracks[0].staves[0].bars[172].voices[0].beats[4].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 5,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74011,7 +74367,7 @@
                   "value": 2
                 },
                 {
-                  "offset": 35,
+                  "offset": 5,
                   "value": 0
                 }
               ]
@@ -74024,7 +74380,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -74033,7 +74389,7 @@
               "path": "tracks[0].staves[0].bars[183].voices[0].beats[1].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 33.99999999999999,
+                  "offset": 0,
                   "value": 4
                 },
                 {
@@ -74050,11 +74406,11 @@
                   "value": 0
                 },
                 {
-                  "offset": 7.5,
+                  "offset": 30,
                   "value": 4
                 },
                 {
-                  "offset": 45,
+                  "offset": 30,
                   "value": 4
                 },
                 {
@@ -74093,7 +74449,7 @@
               "path": "tracks[0].staves[0].bars[196].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 24.999999999999996,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74106,7 +74462,7 @@
               "path": "tracks[0].staves[0].bars[204].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 15,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74119,7 +74475,7 @@
               "path": "tracks[0].staves[0].bars[206].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 21.999999999999996,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74145,7 +74501,7 @@
               "path": "tracks[0].staves[0].bars[211].voices[0].beats[2].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 19,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74158,7 +74514,7 @@
               "path": "tracks[0].staves[0].bars[215].voices[0].beats[3].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 24.999999999999996,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74171,7 +74527,7 @@
               "path": "tracks[0].staves[0].bars[216].voices[0].beats[3].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 24.999999999999996,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74231,7 +74587,7 @@
               "path": "tracks[3].staves[0].bars[215].voices[0].beats[3].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 24.999999999999996,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74244,7 +74600,7 @@
               "path": "tracks[3].staves[0].bars[216].voices[0].beats[3].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 24.999999999999996,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74367,7 +74723,7 @@
               "path": "tracks[5].staves[0].bars[196].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 20,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -74380,7 +74736,7 @@
               "path": "tracks[5].staves[0].bars[198].voices[0].beats[0].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 26,
+                  "offset": 0,
                   "value": 0
                 },
                 {
@@ -76923,43 +77279,43 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Guitar Pla"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Low Bassy "
+              "value": "vln."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "High Sound"
+              "value": "vln."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Second Gui"
+              "value": "od.guit."
             },
             {
               "path": "tracks[4].shortName",
-              "value": "Drums"
+              "value": "drm."
             },
             {
               "path": "tracks[5].shortName",
-              "value": "Harmonizer"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[6].shortName",
-              "value": "The clean "
+              "value": "el.guit."
             },
             {
               "path": "tracks[7].shortName",
-              "value": "Track 8"
+              "value": "el.bs."
             },
             {
               "path": "tracks[8].shortName",
-              "value": "Percussion"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -78330,6 +78686,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.omit.chord-omissions",
           "kind": "omitted",
           "count": 1,
@@ -78677,11 +79052,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -78733,12 +79108,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -78981,6 +79351,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 4,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -79300,23 +79689,23 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Red"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Green"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Yellow"
+              "value": "s.guit."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Blue"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -79392,12 +79781,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -79689,6 +80073,25 @@
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
           }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
         }
       ],
       "comparisons": [
@@ -79976,11 +80379,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -80032,12 +80435,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -80280,6 +80678,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -80729,11 +81146,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -80785,12 +81202,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -81109,6 +81521,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 11,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -89266,51 +89697,51 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Anette voi"
+              "value": "fl."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Marco voic"
+              "value": "sax."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Choirs"
+              "value": "chr."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Emmpu(Acou"
+              "value": "s.guit."
             },
             {
               "path": "tracks[4].shortName",
-              "value": "Emppu(Dist"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[5].shortName",
-              "value": "Tuomas"
+              "value": "pno."
             },
             {
               "path": "tracks[6].shortName",
-              "value": "Marco"
+              "value": "el.bs."
             },
             {
               "path": "tracks[7].shortName",
-              "value": "Strings en"
+              "value": "vln."
             },
             {
               "path": "tracks[8].shortName",
-              "value": "Pipe"
+              "value": "picc."
             },
             {
               "path": "tracks[9].shortName",
-              "value": "Timpani/Br"
+              "value": "timp."
             },
             {
               "path": "tracks[10].shortName",
-              "value": "Jukka"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -89442,12 +89873,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -89942,6 +90368,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.omit.grace-raw-fret",
           "kind": "omitted",
           "count": 2,
@@ -90251,11 +90696,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -90307,12 +90752,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -90555,6 +90995,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -90947,11 +91406,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -91003,12 +91462,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -91289,6 +91743,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -91596,11 +92069,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -91652,12 +92125,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -91919,6 +92387,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 2,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -92336,15 +92823,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Hide Diagr"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Show Diagr"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -92404,12 +92891,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -93017,15 +93499,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Hide Tunin"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Show Tunin"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -93382,6 +93864,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -94100,11 +94601,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -94156,12 +94657,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -94423,6 +94919,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 3,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -94748,19 +95263,19 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Track 2"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Track 3"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -94828,12 +95343,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -95130,6 +95640,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 3,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.normalize.empty-beat",
           "kind": "normalized",
           "count": 3,
@@ -95460,19 +95989,19 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Track 2"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Track 3"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -95540,12 +96069,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -95842,6 +96366,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 3,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.normalize.empty-beat",
           "kind": "normalized",
           "count": 3,
@@ -96172,19 +96715,19 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Track 2"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Track 3"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -96252,12 +96795,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -96554,6 +97092,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 3,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.normalize.empty-beat",
           "kind": "normalized",
           "count": 3,
@@ -96866,19 +97423,19 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Track 2"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Track 3"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -96946,12 +97503,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -97592,7 +98144,7 @@
         {
           "code": "gp8.normalize.bend-curve",
           "kind": "normalized",
-          "count": 3,
+          "count": 7,
           "example": {
             "Code": "gp8.normalize.bend-curve",
             "Feature": "note-and-beat-semantics",
@@ -110303,7 +110855,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 15,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -110342,7 +110894,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 15,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -110364,11 +110916,11 @@
               "path": "tracks[2].staves[0].bars[151].voices[0].beats[1].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 15,
+                  "offset": 0,
                   "value": 4
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -110728,7 +111280,7 @@
               "path": "tracks[3].staves[0].bars[142].voices[0].beats[3].notes[1].bendPoints",
               "value": [
                 {
-                  "offset": 15,
+                  "offset": 0,
                   "value": 4
                 },
                 {
@@ -110797,7 +111349,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 15,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -110836,7 +111388,7 @@
                   "value": 0
                 },
                 {
-                  "offset": 15,
+                  "offset": 60,
                   "value": 4
                 }
               ]
@@ -110858,11 +111410,11 @@
               "path": "tracks[3].staves[0].bars[151].voices[0].beats[1].notes[0].bendPoints",
               "value": [
                 {
-                  "offset": 15,
+                  "offset": 0,
                   "value": 4
                 },
                 {
-                  "offset": 30,
+                  "offset": 60,
                   "value": 0
                 }
               ]
@@ -113051,35 +113603,35 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Rhythm Gui"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Rhythm Gui"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Lead Guita"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Lead Guita"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[4].shortName",
-              "value": "12-Str. Gu"
+              "value": "s.guit."
             },
             {
               "path": "tracks[5].shortName",
-              "value": "Bass"
+              "value": "el.bs."
             },
             {
               "path": "tracks[6].shortName",
-              "value": "Percussion"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -113931,25 +114483,6 @@
               "Note": 0
             },
             "Reason": "legacy mix-table RSE effect name has no target event field"
-          }
-        },
-        {
-          "code": "gp8.normalize.empty-beat",
-          "kind": "normalized",
-          "count": 3,
-          "example": {
-            "Code": "gp8.normalize.empty-beat",
-            "Feature": "note-and-beat-semantics",
-            "Disposition": "normalized",
-            "Location": {
-              "Track": 10,
-              "Staff": 0,
-              "Measure": 53,
-              "Voice": 1,
-              "Beat": 0,
-              "Note": 0
-            },
-            "Reason": "GP8 writer emits an explicit empty beat as a rest"
           }
         },
         {
@@ -122053,51 +122586,51 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Anette voi"
+              "value": "fl."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Marco voic"
+              "value": "sax."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Choirs"
+              "value": "chr."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Emmpu(Acou"
+              "value": "s.guit."
             },
             {
               "path": "tracks[4].shortName",
-              "value": "Emppu(Dist"
+              "value": "dist.guit."
             },
             {
               "path": "tracks[5].shortName",
-              "value": "Tuomas"
+              "value": "pno."
             },
             {
               "path": "tracks[6].shortName",
-              "value": "Marco"
+              "value": "el.bs."
             },
             {
               "path": "tracks[7].shortName",
-              "value": "Strings en"
+              "value": "vln."
             },
             {
               "path": "tracks[8].shortName",
-              "value": "Pipe"
+              "value": "picc."
             },
             {
               "path": "tracks[9].shortName",
-              "value": "Timpani/Br"
+              "value": "timp."
             },
             {
               "path": "tracks[10].shortName",
-              "value": "Jukka"
+              "value": "drm."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -122663,6 +123196,25 @@
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
           }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
         }
       ],
       "comparisons": [
@@ -123007,11 +123559,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -123063,12 +123615,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -123333,6 +123880,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -124026,11 +124592,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -124091,12 +124657,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -124402,6 +124963,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -124724,11 +125304,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -124780,12 +125360,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -125028,6 +125603,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -125335,11 +125929,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -125412,12 +126006,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -125698,6 +126287,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -126041,11 +126649,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -126097,12 +126705,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -126384,6 +126987,25 @@
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
           }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
+          }
         }
       ],
       "comparisons": [
@@ -126714,11 +127336,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -126770,12 +127392,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -127057,6 +127674,25 @@
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
           }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
+          }
         }
       ],
       "comparisons": [
@@ -127371,11 +128007,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -127427,12 +128063,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -127713,6 +128344,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         }
       ],
@@ -128044,11 +128694,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -128100,12 +128750,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -128348,6 +128993,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 2,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -128659,15 +129323,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Track 2"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -128727,12 +129391,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -129102,25 +129761,6 @@
               "Note": 0
             },
             "Reason": "legacy GP5 secondary-break bytes are source-adjacent compatibility data; edit Beat.BeamingMode to author the connection"
-          }
-        },
-        {
-          "code": "gp8.omit.mix-table-tempo-transition",
-          "kind": "omitted",
-          "count": 1,
-          "example": {
-            "Code": "gp8.omit.mix-table-tempo-transition",
-            "Feature": "mix-table",
-            "Disposition": "omitted",
-            "Location": {
-              "Track": 0,
-              "Staff": 0,
-              "Measure": 76,
-              "Voice": 0,
-              "Beat": 0,
-              "Note": 0
-            },
-            "Reason": "GPIF has no duration field for the legacy tempo transition of 2 beats"
           }
         },
         {
@@ -132636,23 +133276,23 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Lead"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Rhythm"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Bass"
+              "value": "ac.bs."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Keyboard"
+              "value": "m.box."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -133033,6 +133673,25 @@
           }
         },
         {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 3,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
+          }
+        },
+        {
           "code": "gp8.omit.track-display-settings",
           "kind": "omitted",
           "count": 1,
@@ -133382,19 +134041,19 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Standard A"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Standard O"
+              "value": "s.guit."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Tablature "
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -133462,12 +134121,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -133742,6 +134396,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -134047,11 +134720,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Spur 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -134103,12 +134776,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -134351,6 +135019,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -134696,11 +135383,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -134752,12 +135439,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -135000,6 +135682,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -135374,11 +136075,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -135430,12 +136131,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -135678,6 +136374,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -135983,11 +136698,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -136039,12 +136754,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -136331,6 +137041,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -136707,11 +137436,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -136763,12 +137492,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -137011,6 +137735,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         }
       ],
@@ -137344,11 +138087,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -137400,12 +138143,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -137708,6 +138446,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -138110,11 +138867,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -138166,12 +138923,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -138915,16 +139667,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -139682,16 +140430,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -140533,16 +141277,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -141502,16 +142242,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -142270,16 +143006,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -143026,16 +143758,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -144777,16 +145505,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -145519,16 +146243,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -146350,16 +147070,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -165219,16 +165935,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -166002,16 +166714,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -166710,16 +167418,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -167772,16 +168476,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -168476,16 +169176,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -169220,16 +169916,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -169964,16 +170656,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -170690,16 +171378,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -171444,16 +172128,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -172225,16 +172905,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -173057,16 +173733,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -174265,16 +174937,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -175009,16 +175677,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -175760,16 +176424,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -176511,16 +177171,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -177229,16 +177885,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -181493,16 +182145,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -182264,16 +182912,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -183028,16 +183672,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -183753,16 +184393,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -184513,16 +185149,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -185235,16 +185867,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -186071,16 +186699,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -186798,16 +187422,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -187523,16 +188143,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -188315,16 +188931,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -189068,16 +189680,12 @@
               "value": 2
             },
             {
-              "path": "stylesheet.firstSystemTrackNameOrientation",
-              "value": 0
-            },
-            {
               "path": "stylesheet.otherSystemsTrackNameOrientation",
               "value": 0
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "sustain-pedal",
@@ -245642,28 +246250,6 @@
             },
             "Feature": "staff-ownership",
             "Reason": "unknown GPIF staff property \"FretCount\"",
-            "BinaryOffset": null
-          }
-        },
-        {
-          "code": "GPIF.Note.Property.BendNumber.Quantized",
-          "kind": "lossy-projection",
-          "count": 2,
-          "example": {
-            "Code": "GPIF.Note.Property.BendNumber.Quantized",
-            "Kind": "lossy-projection",
-            "Format": "GP8",
-            "SourcePath": "/GPIF/Notes/Note[@id=\"379\"]/Properties/Property[@name=\"BendMiddleValue\"]/Float",
-            "ObjectID": "379",
-            "Location": {
-              "TrackID": "",
-              "BarID": "",
-              "VoiceID": "",
-              "BeatID": "",
-              "NoteID": "379"
-            },
-            "Feature": "note-and-beat-semantics",
-            "Reason": "bend number \"87.500000\" requires quantization to the public curve scale",
             "BinaryOffset": null
           }
         },
@@ -638561,28 +639147,6 @@
           }
         },
         {
-          "code": "GPIF.Note.Property.BendNumber.Quantized",
-          "kind": "lossy-projection",
-          "count": 2,
-          "example": {
-            "Code": "GPIF.Note.Property.BendNumber.Quantized",
-            "Kind": "lossy-projection",
-            "Format": "GP8",
-            "SourcePath": "/GPIF/Notes/Note[@id=\"379\"]/Properties/Property[@name=\"BendMiddleValue\"]/Float",
-            "ObjectID": "379",
-            "Location": {
-              "TrackID": "",
-              "BarID": "",
-              "VoiceID": "",
-              "BeatID": "",
-              "NoteID": "379"
-            },
-            "Feature": "note-and-beat-semantics",
-            "Reason": "bend number \"87.500000\" requires quantization to the public curve scale",
-            "BinaryOffset": null
-          }
-        },
-        {
           "code": "GPIF.Beat.Property.PrimaryPickupVolume",
           "kind": "deliberate-ignore",
           "count": 1075,
@@ -829751,11 +830315,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "n.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -830284,11 +830848,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "n.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -830574,6 +831138,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 2,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -830895,15 +831478,15 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Bank 0"
+              "value": "s.guit."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Bank 77"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -830963,12 +831546,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -831584,23 +832162,23 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Bass Progr"
+              "value": "ac.bs."
             },
             {
               "path": "tracks[1].shortName",
-              "value": "Bass 6 Str"
+              "value": "el.bs."
             },
             {
               "path": "tracks[2].shortName",
-              "value": "Bass 4 Str"
+              "value": "el.bs."
             },
             {
               "path": "tracks[3].shortName",
-              "value": "Lowest Str"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -831997,6 +832575,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-display-settings",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-display-settings",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 writer emits notation and tablature selection but not the remaining track display settings"
           }
         },
         {
@@ -837354,11 +837951,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Steel Guit"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -837410,12 +838007,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayChordDiagramsInScore",
-              "value": true
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },
@@ -837658,6 +838250,25 @@
               "Note": 0
             },
             "Reason": "GP8 writer does not emit the legacy track RSE record"
+          }
+        },
+        {
+          "code": "gp8.omit.track-indicate-tuning",
+          "kind": "omitted",
+          "count": 1,
+          "example": {
+            "Code": "gp8.omit.track-indicate-tuning",
+            "Feature": "score-core",
+            "Disposition": "omitted",
+            "Location": {
+              "Track": 0,
+              "Staff": 0,
+              "Measure": 0,
+              "Voice": 0,
+              "Beat": 0,
+              "Note": 0
+            },
+            "Reason": "GP8 cannot preserve this separate tuning-display preference"
           }
         },
         {
@@ -837984,11 +838595,11 @@
           "target": [
             {
               "path": "tracks[0].shortName",
-              "value": "Track 1"
+              "value": "s.guit."
             }
           ],
-          "equal": true,
-          "comparisonStatus": "equal-nondefault"
+          "equal": false,
+          "comparisonStatus": "different"
         },
         {
           "capability": "show-string",
@@ -838040,12 +838651,7 @@
               ]
             }
           ],
-          "target": [
-            {
-              "path": "stylesheet.globalDisplayTuning",
-              "value": false
-            }
-          ],
+          "target": [],
           "equal": false,
           "comparisonStatus": "different"
         },

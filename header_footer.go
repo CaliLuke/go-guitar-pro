@@ -249,7 +249,7 @@ func headerFooterRecords(song *Song) []binaryStyleRecord {
 }
 func validateHeaderFooter(song *Song, diagnostics *[]ScoreDiagnostic) {
 	size := 4
-	for _, record := range mergeHeaderFooterRecords(song, scoreStyleRecords(song.Style)) {
+	for _, record := range gp8StyleRecords(song) {
 		size += len(record.key) + len(record.value) + 2
 	}
 	if size > maxBinaryStylesheetSize {

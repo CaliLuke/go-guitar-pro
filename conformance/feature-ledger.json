@@ -3,7 +3,7 @@
   "oracle": "@coderline/alphatab@1.9.0",
   "semanticMatrix": {
     "complete": true,
-    "obligationDigest": "a1730213e00783f7d868d3eba8286786769361c41649b94e53e45fe1953b293e",
+    "obligationDigest": "e6f366c8b754ab6670026e1f74cd283d24facb85002a7c2c6b6cc8a27cb5a9ad",
     "families": [
       {"id":"M01","title":"Score identity, metadata, version and clipboard","reason":"Metadata fields need distinct sentinels and explicit GP8 conversion decisions."},
       {"id":"M02","title":"Page, track and beat display metadata","reason":"Display data needs true, false, enum, and target-loss checks."},
@@ -62,7 +62,7 @@
       {"id":"M05-MIDI-BANK","family":"M05","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceMIDIBank","formats":["GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle"],"values":["banks 0, 77, 256, and 16383","LSB and MSB components","duplicate-position bank and program changes","explicit-sound authority","channel fallback","negative and overflowing bank values"],"oracle":"Actual pinned AlphaTab bank fixtures, exact GPIF MIDI leaves, GP8 reimport, and isolated pinned AlphaTab bank/program automation facts.","limitations":["GP3 and GP4 do not store the GP5 track bank byte."]},
       {"id":"M06-OPENING-TEMPO-EDIT","family":"M06","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","independent-consumer","diagnostic-policy"],"test":"TestConformanceOpeningTempoEdit","formats":["GP8"],"stages":["import","programmatic","export","oracle"],"values":["opening tempo edited from 120 to 120.25 with unchanged rounded tempo and automation"],"oracle":"Independent GPIF value extraction and pinned AlphaTab opening automation.","limitations":["The legacy integer view remains rounded."]},
       {"id":"M06-TEMPO-AUTHORITY","family":"M06","evidenceRole":"behavior","evidenceSources":["public-api","independent-wire","diagnostic-policy"],"test":"TestConformanceTempoAuthority","formats":["GP3","GP4","GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","preflight","export","policy"],"values":["GP5 opening label Moderate without its length prefix","all supported reference units","fractional opening tempo","later automation","tempo name","hidden tempo","hidden fractional opening tempo","orphan GP8 tempo reference alongside nine valid changes","invalid BPM values"],"oracle":"Independent reference-factor values, GPIF leaf extraction, and GP8 reimport.","limitations":["The first explicit opening event owns visibility; conflicting Song.HideTempo is reported. Pinned AlphaTab discards the GP5 source flag but preserves GPIF Visible."]},
-      {"id":"M07-MASTER-BARS","family":"M07","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceMasterBars","formats":["GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle"],"values":["all simile marks","major and minor keys","flat and sharp endpoints","all clefs","section text","repeat counts 1, 6, and 128","endings 1 and 8","all direction signs","meter endpoints","nonzero flat and sharp counts","authored double bar","all triplet-feel variants"],"oracle":"Actual upstream simile-mark fixture, independent GPIF token extraction, GP8 reimport, and pinned AlphaTab consumption.","limitations":["GP8 omits header-local tempo and authored meter beam groupings."]},
+      {"id":"M07-MASTER-BARS","family":"M07","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceMasterBars","formats":["GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle"],"values":["GP5 timpani bass clef on every bar","all simile marks","major and minor keys","flat and sharp endpoints","all clefs","section text","repeat counts 1, 6, and 128","endings 1 and 8","all direction signs","meter endpoints","nonzero flat and sharp counts","authored double bar","all triplet-feel variants"],"oracle":"Actual upstream simile-mark fixture, independent GPIF token extraction, GP8 reimport, and pinned AlphaTab consumption.","limitations":["GP8 omits header-local tempo and authored meter beam groupings."]},
       {"id":"M07-KEY-MODES","family":"M07","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceKeyModes","formats":["GP6","GP7","GP8"],"stages":["import","policy","export","oracle"],"values":["GP6 translated tuning with written C and concert B flat","Major","major","Minor","minor","empty mode","unknown mode","nonzero flat and sharp counts","adjacent key changes"],"oracle":"Hand-authored GPIF, exact GPIF Key extraction, GP8 reimport, and isolated pinned AlphaTab key facts.","limitations":["Unknown key modes are reported and permissively projected to major; transposition-derived changes are outside this case."]},
       {"id":"M07-DIRECTIONS","family":"M07","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceDirections","formats":["GP5","GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["all 5 targets","all 14 jumps","simultaneous target and jump markers","duplicates","post-parse slice edit","post-parse legacy edit and clear","unknown source token","undefined programmatic value"],"oracle":"Actual GP5 and GPIF fixtures, exact GPIF Target and Jump extraction, GP8 reimport, and pinned AlphaTab MasterBar.directions consumption.","limitations":["The library preserves authored markers but does not execute playback traversal."]},
       {"id":"M07-CLEF-OCTAVE","family":"M07","evidenceRole":"behavior","evidenceSources":["public-api","independent-consumer","independent-wire","diagnostic-policy"],"test":"TestConformanceClefOctave","formats":["GP6","GP7","GP8","programmatic"],"stages":["import","programmatic","validation","preflight","export","policy","oracle","read-only"],"values":["8va","8vb","15ma","15mb","two staves","three bars","simultaneous distinct beat octave","post-parse edits","unknown source value","undefined programmatic value"],"oracle":"Exact GPIF Bar.Ottavia extraction, GP8 reimport, and pinned AlphaTab Bar.clefOttava and Beat.ottava consumption.","limitations":["GP3 through GP5 do not expose a separate bar-level clef octave value."]},
@@ -173,7 +173,7 @@
           "oracle",
           "read-only"
         ],
-        "values": [
+        "values": ["binary track abbreviations derived from original MIDI programs",
           "independent section letter and text",
           "independent nonempty Unicode short names",
           "empty versus absent and independent fields",
@@ -213,7 +213,7 @@
           "oracle",
           "read-only"
         ],
-        "values": [
+        "values": ["binary primary voice completion including quintuplet rests",
           "normal, timed empty and rest beats in order",
           "dotted eighth 3:2 tuplet in timed empty beat",
           "interior absent voice and later populated voice",
@@ -287,7 +287,7 @@
           "oracle",
           "read-only"
         ],
-        "values": ["continuous GP4 and GP5 bends across unequal tied durations","native quarter-time arrival and full-beat hold",
+        "values": ["GP4 and GP5 tied segments and first arrivals with exact fractional GP8 midpoints","continuous GP4 and GP5 bends across unequal tied durations","native quarter-time arrival and full-beat hold",
           "named origin/middle1/middle2/destination offsets 0,50,50,35",
           "delayed bend and release between two implicit holds",
           "vibrato inside a pitch plateau and a prebend returning through zero",
@@ -1065,7 +1065,7 @@
           "oracle",
           "read-only"
         ],
-        "values": [
+        "values": ["active GP6 part selection retained in the GP8 view configuration",
           "all sixteen standard/tab/slash/numbered source flag combinations",
           "independent hidden track and distinct track configurations",
           "GP5 multitrack visibility and percussion tablature",
@@ -1414,7 +1414,7 @@
           "oracle",
           "read-only"
         ],
-        "values": [
+        "values": ["GP5 gradual tempo change across dotted beats and overfilled bar fractions",
           "complete GP3 simultaneous tempo173 program73 volume12 balance5 at beat1 position0.25",
           "native hidden volume 0.58 and balance 0.5 before the single controller changes",
           "duration-derived fractional timing ignores stale caches",
@@ -1577,7 +1577,7 @@
           "oracle",
           "read-only"
         ],
-        "values": [
+        "values": ["GP5 native tuning and chord defaults with explicit edits and GP6 print sizing",
           "independent brackets names and global display requests",
           "all fourteen optional typed display keys",
           "opposing GP5 bass and percussion tuning preferences",
@@ -2682,6 +2682,8 @@
       "gpifApplyBeatEffects:b.Ottavia": ["M10-BEAT-EFFECTS","M20-SOURCE-AUDIT"],
       "parseGPIFWithContext:bar.Ottavia": ["M07-CLEF-OCTAVE","M20-SOURCE-AUDIT"],
       "gpifApplyBeatEffects:b.Arpeggio": ["M10-BEAT-EFFECTS","M10-BRUSH","M20-SOURCE-AUDIT"],
+      "gpifLinearMidpoint:p.Name": ["M12-BEND-CONTROL-ROLES","M20-SOURCE-AUDIT"],
+      "gpifAuditDiagnostics:property.Name": ["M12-BEND-CONTROL-ROLES","M20-SOURCE-AUDIT"],
       "gpifNoteToNote:p.Name": ["M09-NOTE-REPRESENTATION","M11-SOURCE-DISTINCTIONS","M13-GPIF-COMPATIBILITY","M20-SOURCE-AUDIT","M11-HAMMER-ENDPOINTS"],
       "gpifNoteToNote:n.Vibrato": ["M11-SOURCE-DISTINCTIONS","M20-SOURCE-AUDIT"],
       "readTremoloPicking:val": ["M11-TREMOLO-PICKING","M20-SOURCE-AUDIT"],
@@ -5508,6 +5510,8 @@
       {"function":"gpifApplyBeatEffects","selector":"p.Strength","feature":"note-and-beat-semantics","cases":{"Slight":"preserved","Wide":"preserved"},"evidence":"beat-vibrato-preservation","defaultDisposition":"delegated-to-audit","reason":"The importer preserves each audited GPIF beat-vibrato strength."},
       {"function":"gpifApplyBeatEffects","selector":"p.String","feature":"note-and-beat-semantics","cases":{"0":"preserved","1":"preserved"},"evidence":"beat-barre-preservation","defaultDisposition":"delegated-to-audit","reason":"The importer maps the two audited GPIF BarreString values to typed public shapes."},
       {"function":"gpifAuditBarrePair","selector":"property.Name","feature":"note-and-beat-semantics","cases":{"BarreFret":"preserved","BarreString":"preserved"},"evidence":"beat-barre-preservation","defaultDisposition":"delegated-to-audit","reason":"The audit verifies that the two beat-level barre properties occur as a pair."},
+      {"function":"gpifLinearMidpoint","selector":"p.Name","feature":"note-and-beat-semantics","cases":{"Bended":"preserved"},"evidence":"gpif-property-dispatch","defaultDisposition":"delegated-to-audit","reason":"A complete enabled straight bend has an exact midpoint derivable from its endpoints."},
+      {"function":"gpifAuditDiagnostics","selector":"property.Name","feature":"note-and-beat-semantics","cases":{"BendMiddleValue":"preserved"},"evidence":"gpif-property-dispatch","defaultDisposition":"delegated-to-audit","reason":"Only a verified redundant midpoint avoids height projection diagnostics."},
       {"function":"gpifNoteToNote","selector":"n.Vibrato","feature":"note-and-beat-semantics","cases":{"Slight":"preserved","Wide":"preserved"},"evidence":"gpif-property-dispatch","defaultDisposition":"delegated-to-audit","reason":"The importer preserves each supported GPIF note-vibrato strength after the audit classifies unknown values."},
       {"function":"gpifAuditMasterAutomations","selector":"automation.Type","feature":"score-core","cases":{"SyncPoint":"preserved","Tempo":"preserved"},"caseHandling":{"SyncPoint":"dispatch:gpifReadSyncPoints:automation.Type","Tempo":"dispatch:gpifReadTempoAutomations:auto.Type"},"evidence":"automation-dispatch-diagnostic","defaultDisposition":"unknown-syntax","reason":"The audit classifies each master-track automation before import."},
       {"function":"gpifAuditTrackAutomations","selector":"automation.Type","feature":"score-core","cases":{"Sound":"preserved","SustainPedal":"preserved"},"caseHandling":{"Sound":"dispatch:parseGPIFWithContext:automation.Type","SustainPedal":"dispatch:gpifReadSustainPedals:automation.Type"},"evidence":"automation-dispatch-diagnostic","defaultDisposition":"unknown-syntax","reason":"The audit classifies each track automation, checks sound references, and validates sustain-pedal values, locations, and order before import."},

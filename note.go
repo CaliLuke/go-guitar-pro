@@ -45,6 +45,7 @@ type Note struct {
 	Kind                       NoteType
 	velocityExplicit           bool
 	accidentalSource           *noteAccidentalSource
+	bendSource                 *noteBendSource
 	percussionPitchPlaceholder bool
 	percussionStaffPosition    drumPosition
 	unassignedPercussion       bool

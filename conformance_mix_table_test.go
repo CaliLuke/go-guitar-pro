@@ -36,6 +36,10 @@ func TestConformanceMixTableProjection(t *testing.T) {
 }
 func runConformanceMixTableProjection(run *conformanceRun) {
 	assertMixTableControllerReports(run)
+	ramp := parseTestFixture(run.t, "testdata/gp5/serenade.gp5")
+	run.Preserved("TempoAutomation.Linear", ramp.TempoAutomations[0].Linear, true)
+	run.Preserved("TempoAutomation.Position", ramp.TempoAutomations[1].Position, 5.0/6)
+	run.Preserved("TempoAutomation.Tempo", ramp.TempoAutomations[1].Tempo, float64(88))
 	song := parseTestFixture(run.t, "testdata/gp3/mix-table-events.gp3")
 	run.Preserved("Song.VolumeAutomations", song.VolumeAutomations, []VolumeAutomation{{Track: 0, Bar: 0, Position: .25, Value: .56, Linear: false}})
 	run.Preserved("Song.PanAutomations", song.PanAutomations, []PanAutomation{{Track: 0, Bar: 0, Position: .25, Value: .3125, Linear: false}})
@@ -82,6 +86,11 @@ func runConformanceMixTableProjection(run *conformanceRun) {
 
 func TestAlphaTabMixTableProjection(t *testing.T) {
 	requireAlphaTabConformance(t)
+	var ramp mixConsumerFacts
+	readAlphaTabOracleFacts(t, "--mix-table", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, "testdata/gp5/serenade.gp5"))), &ramp)
+	if len(ramp.Tempo) != 3 || ramp.Tempo[1].Value != 94 || !ramp.Tempo[1].Linear || ramp.Tempo[2].Value != 88 || ramp.Tempo[2].Position != 5.0/6 {
+		t.Errorf("tempo ramp changed: %+v", ramp.Tempo)
+	}
 	var source mixConsumerFacts
 	readAlphaTabOracleFacts(t, "--mix-table", "testdata/gp3/mix-table-events.gp3", &source)
 	wantSource := mixConsumerFacts{

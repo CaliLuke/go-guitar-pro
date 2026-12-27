@@ -29,10 +29,14 @@ func legacyMixEvents(song *Song) []legacyMixEvent {
 				signature := song.MeasureHeaders[mi].TimeSignature
 				length := float64(signature.Numerator) * float64(DurationQuarterTime) * 4 / float64(signature.Denominator.Value)
 				for vi, voice := range measure.Voices {
+					voiceLength := length
+					if song.binaryImport() {
+						voiceLength = max(length, legacyVoiceTicks(voice.Beats))
+					}
 					offset := ScoreTime{}
 					for bi, beat := range voice.Beats {
 						if beat.Effect.MixTableChange != nil {
-							result = append(result, legacyMixEvent{beat.Effect.MixTableChange, ScoreLocation{Track: ti, Staff: si, Measure: mi, Voice: vi, Beat: bi}, float64(offset.Numerator()) / float64(offset.Denominator()) / length})
+							result = append(result, legacyMixEvent{beat.Effect.MixTableChange, ScoreLocation{Track: ti, Staff: si, Measure: mi, Voice: vi, Beat: bi}, float64(offset.Numerator()) / float64(offset.Denominator()) / voiceLength})
 						}
 						if !beat.isGrace {
 							if duration, err := beat.Duration.ExactScoreTime(); err == nil {
@@ -173,6 +177,9 @@ func readBinaryMixTableAutomations(song *Song) {
 	for i := range song.Tracks {
 		song.Tracks[i].Sounds = projected.Tracks[i].Sounds
 		song.Tracks[i].SoundAutomations = projected.Tracks[i].SoundAutomations
+	}
+	if song.binaryImport() {
+		song.expandLegacyTempoRamps()
 	}
 	song.importedMixTableAutomations = true
 }

@@ -456,7 +456,7 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 
 	articulation := 0
 	result := gpifNote{Ornament: gp8NoteOrnament(note.Ornament), ID: noteID, InstrumentArticulation: &articulation, Properties: gpifProperties{Properties: properties}}
-	result.Properties.Properties = append(result.Properties.Properties, builder.convertBend(note.Effect.Bend).properties...)
+	result.Properties.Properties = append(result.Properties.Properties, builder.convertBend(note).properties...)
 	if note.Effect.Harmonic != nil {
 		harmonicType := gp8HarmonicType(note.Effect.Harmonic.Kind)
 		if harmonicType != "" {

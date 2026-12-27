@@ -25,6 +25,7 @@ func resolveLegacyTiedBends(track *Track) {
 				}
 				for i := range b.Notes {
 					n := &b.Notes[i]
+					n.rememberLegacyBend()
 					span := spans[vi][n.String]
 					if len(span) > 0 && (n.Kind != NoteTypeTie || n.Effect.Bend != nil) {
 						splitLegacyBend(span)
@@ -106,6 +107,67 @@ func splitLegacyBend(span []tiedBendBeat) {
 			segment.Kind, segment.Value = source.Kind, source.Value
 		}
 		b.note.Effect.Bend = segment
+		b.note.rememberLegacyBend()
 		start = end
 	}
+}
+
+// Keep an independent snapshot only for gestures with a native projection.
+// Edited points or tie roles take precedence over the imported gesture.
+type noteBendSource struct {
+	points []BendPoint
+	tied   bool
+	linear bool
+}
+
+func (n *Note) rememberLegacyBend() {
+	b := n.Effect.Bend
+	if b == nil || len(b.Points) < 2 {
+		return
+	}
+	p := b.Points
+	tied := n.TieOrigin || n.Kind == NoteTypeTie
+	plateau := len(p) >= 4 && p[0].Value == 0 && p[1].Value == 0
+	release := p[0].Value > 0 && (len(p) == 2 || b.Kind == BendTypePrebendRelease && len(p) >= 4)
+	if !tied && !plateau && !release {
+		return
+	}
+	n.bendSource = &noteBendSource{points: b.PlaybackPoints(), tied: tied}
+}
+
+// GP8 uses a full beat for each tied segment. Releases on a single
+// beat use the first arrival at the final height as the destination.
+// The middle control stays at 50 even when the destination precedes it.
+func (n *Note) sourceBendControls() ([]BendPoint, bool) {
+	source := n.bendSource
+	if source == nil || source.tied != (n.TieOrigin || n.Kind == NoteTypeTie) || !sameBendPoints(source.points, n.Effect.Bend.PlaybackPoints()) {
+		return nil, false
+	}
+	p := source.points
+	first, last := p[0], p[len(p)-1]
+	if resolvedBendOffset(first) != 0 || resolvedBendOffset(last) != 100 {
+		return nil, false
+	}
+	if !source.tied && !source.linear && first.Value == 0 {
+		return legacyBendControls(p), false
+	}
+	if !source.tied {
+		for _, point := range p[1:] {
+			if point.Value == last.Value {
+				last = point
+				break
+			}
+		}
+	}
+	middle := bendPointWithOffset(50, int8((int16(first.Value)+int16(last.Value))/2))
+	midpoint := true
+	if source.tied && first.Value == last.Value {
+		for _, point := range p {
+			if point.Value > middle.Value {
+				middle.Value = point.Value
+				midpoint = false
+			}
+		}
+	}
+	return []BendPoint{first, middle, middle, last}, midpoint
 }

@@ -842,12 +842,16 @@ func (builder *gp8Builder) buildScoreGraph() error {
 				voiceIDs := make([]string, 0, 4)
 				for voiceIndex := range measure.Voices {
 					voice := &measure.Voices[voiceIndex]
+					var rests []Duration
+					if builder.song.binaryImport() && (measureIndex != 0 || !builder.song.Anacrusis) {
+						rests = track.legacyVoiceRests(header, measure, voiceIndex)
+					}
 					if voice.Direction != VoiceDirectionNone {
 						voiceLocation := location
 						voiceLocation.Voice = voiceIndex
 						builder.addReport("gp8.omit.voice-direction", "score-core", ExportDispositionOmitted, voiceLocation, "GP8 writer does not emit the voice beam direction")
 					}
-					if len(voice.Beats) == 0 {
+					if len(voice.Beats) == 0 && len(rests) == 0 {
 						voiceIDs = append(voiceIDs, "-1")
 						continue
 					}
@@ -870,6 +874,13 @@ func (builder *gp8Builder) buildScoreGraph() error {
 							return fmt.Errorf("track %d staff %d measure %d voice %d beat %d: %w", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, err)
 						}
 						beatIDs = append(beatIDs, beatID)
+					}
+					for _, rest := range rests {
+						id, err := builder.addBeat(trackIndex, staffIndex, staff.Strings, &Beat{Status: BeatStatusRest, Duration: rest, Dynamics: Forte - VelocityIncrement})
+						if err != nil {
+							return fmt.Errorf("completing legacy bar %d: %w", measureIndex, err)
+						}
+						beatIDs = append(beatIDs, id)
 					}
 					builder.doc.Voices.Voices = append(builder.doc.Voices.Voices, gpifVoice{ID: voiceID, Beats: strings.Join(beatIDs, " ")})
 				}
@@ -1016,7 +1027,7 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 		builder.addReport("gp8.omit.right-hand-fingering", "note-and-beat-semantics", ExportDispositionOmitted, location, "GPIF has no note-fingering spelling for an authored open/no-finger value")
 	}
 	if bend := note.Effect.Bend; bend != nil {
-		conversion := builder.convertBend(bend)
+		conversion := builder.convertBend(note)
 		builder.reportCurveConversion(bend, conversion.omitted, conversion.normalized, location, curveReportSpec{
 			omittedCode: "gp8.omit.bend-curve", normalizedCode: "gp8.normalize.bend-curve",
 			summaryCode: "gp8.omit.bend-summary", vibratoCode: "gp8.omit.bend-point-vibrato", name: "bend",

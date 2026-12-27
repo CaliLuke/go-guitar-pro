@@ -44,7 +44,7 @@ def sha(path):
 
 def input_hashes():
     paths = sorted(ROOT.glob("*.go")) + sorted((ROOT / "integration").glob("*.go"))
-    paths += [ROOT / "go.mod", ROOT / "go.sum", ROOT / "docs/semantic-model.md"]
+    paths += [ROOT / "go.mod", ROOT / "go.sum", ROOT / "docs/semantic-model.md", ROOT / "styles/legacy.gpss"]
     paths += [ROOT / "conformance" / name for name in (
         "oracle.json", "feature-ledger.json", "upstream-inventory.json",
         "fixture-inventory.json", "corpus-snapshot.json", "oracle.mjs")]

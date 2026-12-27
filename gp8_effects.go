@@ -136,7 +136,8 @@ func legacyBendControls(points []BendPoint) []BendPoint {
 	return nil
 }
 
-func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
+func (builder *gp8Builder) convertBend(note *Note) gp8BendConversion {
+	bend := note.Effect.Bend
 	if bend == nil {
 		return gp8BendConversion{}
 	}
@@ -158,6 +159,9 @@ func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 		if controls := legacyBendControls(bend.Points); controls != nil {
 			points = controls
 		}
+	}
+	if controls, midpoint := note.sourceBendControls(); controls != nil {
+		return encodeBendControls(bend, controls[0], controls[1], controls[2], controls[3], midpoint)
 	}
 	if len(points) < 2 || len(points) > 4 {
 		return gp8BendConversion{omitted: len(points) != 0}
@@ -186,6 +190,15 @@ func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 			middle1, middle2, destination = arrival, destination, arrival
 		}
 	}
+	return encodeBendControls(bend, origin, middle1, middle2, destination, false)
+}
+
+func encodeBendControls(bend *BendEffect, origin, middle1, middle2, destination BendPoint, midpoint bool) gp8BendConversion {
+	middleValue := gp8BendValue(middle1.Value)
+	if midpoint {
+		v := strconv.FormatFloat((float64(origin.Value)+float64(destination.Value))*float64(GPBendSemitone)/2, 'f', 6, 64)
+		middleValue = &v
+	}
 	originOffset := gp8BendOffset(origin)
 	middleOffset1 := gp8BendOffset(middle1)
 	middleOffset2 := gp8BendOffset(middle2)
@@ -197,7 +210,7 @@ func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 		{Name: "BendDestinationValue", Float: gp8BendValue(destination.Value)},
 		{Name: "BendMiddleOffset1", Float: middleOffset1.text},
 		{Name: "BendMiddleOffset2", Float: middleOffset2.text},
-		{Name: "BendMiddleValue", Float: gp8BendValue(middle1.Value)},
+		{Name: "BendMiddleValue", Float: middleValue},
 		{Name: "BendOriginOffset", Float: originOffset.text},
 		{Name: "BendOriginValue", Float: gp8BendValue(origin.Value)},
 	}
@@ -210,7 +223,7 @@ func (builder *gp8Builder) convertBend(bend *BendEffect) gp8BendConversion {
 		middleOffset2:        middleOffset2.value,
 		hasMiddleOffset2:     true,
 		middleValue:          middle1.Value,
-		exactMiddleValue:     true,
+		exactMiddleValue:     !midpoint || (int(origin.Value)+int(destination.Value))%2 == 0,
 		destinationOffset:    destinationOffset.value,
 		hasDestinationOffset: true,
 		destinationValue:     destination.Value,

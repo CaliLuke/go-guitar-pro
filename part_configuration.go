@@ -80,6 +80,11 @@ func applyPartConfiguration(song *Song, data, layout []byte) error {
 	if len(views) == 0 {
 		return nil
 	}
+	// The trailing view selection also determines which part opens first.
+	active := binary.BigEndian.Uint32(data[len(data)-4:])
+	if int64(active) < int64(len(views)) {
+		song.activePart = &active
+	}
 	// Layout begins with four zoom bytes, a view mode and a cursor flag.
 	// Its visibility bytes follow the group counts in PartConfiguration.
 	// Only the first view controls the score. Later views belong to parts.

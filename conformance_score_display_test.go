@@ -55,6 +55,12 @@ func runConformanceScoreDisplay(run *conformanceRun) {
 		t.Fatal(parseErr)
 	}
 	run.Preserved("ScoreStyle.DisplayTuning", reopened.Style.DisplayTuning, ptrTo(true))
+	run.Preserved("ScoreStyle.ChordDiagramsInScore", reopened.Style.ChordDiagramsInScore, ptrTo(false))
+	run.Preserved("ScoreStyle.HideDynamics", reopened.Style.HideDynamics, ptrTo(false))
+	gpx := parseTestFixture(t, "testdata/gp6/beaming-mode.gpx")
+	records := scoreStyleWire(t, mustStringNumberExport(t, gpx))
+	run.Wire("binaryStyleRecord.value", findStyleRecord(t, records, "Global/Font/Title/size").value, []byte{0x41, 0xb8, 0, 0})
+	run.Wire("binaryStyleRecord.value", findStyleRecord(t, records, "StandardNotation/drawBends").value, []byte{1})
 	for _, c := range displayBooleanCases() {
 		for _, value := range []*bool{nil, ptrTo(false), ptrTo(true)} {
 			song := scoreDisplaySong(t)
@@ -160,9 +166,13 @@ func TestAlphaTabGP5UniformDisplay(t *testing.T) {
 	if style.Other["globalDisplayTuning"] != false {
 		t.Fatalf("hidden bass tuning lost: %+v", style.Other)
 	}
-	song := parseTestFixture(t, "testdata/gp5/bends.gp5")
+	song := parseTestFixture(t, "testdata/gp5/repeat-close-alternate-endings.gp5")
 	for _, show := range []bool{false, true} {
 		track := &song.Tracks[0]
+		if show {
+			// An explicit score setting also expresses a request equal to the raw flag.
+			song.Style.ChordDiagramsInScore = &show
+		}
 		track.IndicateTuning, track.Settings.DiagramList, track.Settings.DiagramInScore = show, !show, show
 		var got scoreStyleFacts
 		readAlphaTabOracleFacts(t, "--score-style", writeConformanceFixture(t, mustStringNumberExport(t, song)), &got)

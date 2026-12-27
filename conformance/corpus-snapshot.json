@@ -8094,14 +8094,6 @@
           "locationsSha256": "19219a02967725602d926135daa6aace8fd871128981b91f9c717e92fdee5620"
         },
         {
-          "code": "GPIF.Note.Property.BendNumber.Quantized",
-          "kind": "lossy-projection",
-          "count": 2,
-          "sourcePath": "/GPIF/Notes/Note[@id=\"379\"]/Properties/Property[@name=\"BendMiddleValue\"]/Float",
-          "objectId": "379",
-          "locationsSha256": "c08634b9dc25d2c3c4bc11a80bb6d51dd6483d5130499b9b8beb33b8f42ecf56"
-        },
-        {
           "code": "GPIF.Staff.Property.Unknown",
           "kind": "unknown-syntax",
           "count": 29,
@@ -16193,14 +16185,6 @@
           "sourcePath": "/GPIF/Beats/Beat[@id=\"0\"]/Properties/Property[@name=\"PrimaryPickupVolume\"]",
           "objectId": "0",
           "locationsSha256": "19219a02967725602d926135daa6aace8fd871128981b91f9c717e92fdee5620"
-        },
-        {
-          "code": "GPIF.Note.Property.BendNumber.Quantized",
-          "kind": "lossy-projection",
-          "count": 2,
-          "sourcePath": "/GPIF/Notes/Note[@id=\"379\"]/Properties/Property[@name=\"BendMiddleValue\"]/Float",
-          "objectId": "379",
-          "locationsSha256": "c08634b9dc25d2c3c4bc11a80bb6d51dd6483d5130499b9b8beb33b8f42ecf56"
         },
         {
           "code": "GPIF.Staff.Property.Unknown",

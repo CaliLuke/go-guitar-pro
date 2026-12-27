@@ -272,6 +272,7 @@ func parseGPXWithContext(data []byte, context *parseContext) (*Song, error) {
 	}
 	if styled.Style != nil {
 		song.Style = styled.Style
+		upgradeGP6Style(song.Style)
 		song.projectHeaderFooterCompatibility()
 	}
 	if err = applyPartConfiguration(song, files["PartConfiguration"], files["LayoutConfiguration"]); err != nil {

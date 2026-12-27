@@ -24,6 +24,9 @@ func (builder *gp8Builder) reportMixTable(change *MixTableChange, location Score
 		name string
 		item *MixTableItem
 	}{{"tempo", change.Tempo}, {"instrument", change.Instrument}, {"volume", change.Volume}, {"balance", change.Balance}} {
+		if controller.name == "tempo" && builder.song.importedTempoRamps[location] {
+			continue
+		}
 		if controller.item != nil && controller.item.Duration != 0 {
 			builder.addReport("gp8.omit.mix-table-"+controller.name+"-transition", "mix-table", ExportDispositionOmitted, location, fmt.Sprintf("GPIF has no duration field for the legacy %s transition of %d beats", controller.name, controller.item.Duration))
 		}

@@ -297,8 +297,15 @@ func gpifAuditDiagnostics(doc gpifDocument, context *parseContext) {
 				Reason: fmt.Sprintf("percussion articulation identity %d must be non-negative", *note.InstrumentArticulation),
 			})
 		}
+		var checkedMidpoint bool
 		for _, property := range note.Properties.Properties {
-			// Resolve native drum coordinates against the owning staff.
+			// A redundant halfway sample is represented exactly by the endpoints.
+			if property.Name == "BendMiddleValue" && !checkedMidpoint {
+				checkedMidpoint = true
+				if gpifLinearMidpoint(note.Properties.Properties) {
+					continue
+				}
+			}
 			if !gpifDrumPositionCandidate(&note, property) {
 				gpifAuditNoteProperty(context, note.ID, path, property)
 			}

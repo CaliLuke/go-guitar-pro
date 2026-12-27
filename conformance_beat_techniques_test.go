@@ -118,8 +118,17 @@ func TestAlphaTabBeatTechniques(t *testing.T) {
 	}
 	var target []beatTechniqueFact
 	readAlphaTabOracleFacts(t, "--beat-techniques", writeConformanceFixture(t, output), &target)
-	if !reflect.DeepEqual(original, target) {
-		t.Fatalf("original=%#v target=%#v", original, target)
+	// Guitar Pro completes these four short GP3 bars with trailing rests.
+	// Check every original technique plus the exact empty technique records.
+	want := make([]beatTechniqueFact, 0, len(original)+4)
+	for _, fact := range original {
+		want = append(want, fact)
+		if fact.Bar == 2 || fact.Bar == 3 && fact.Beat == 1 || fact.Bar == 4 || fact.Bar == 5 {
+			want = append(want, beatTechniqueFact{Bar: fact.Bar, Beat: fact.Beat + 1, LeftHandTapped: []bool{}})
+		}
+	}
+	if !reflect.DeepEqual(want, target) {
+		t.Fatalf("want=%#v target=%#v", want, target)
 	}
 	// These literal source properties exercise independent import and source order.
 	for _, properties := range []string{`<Property name="Slapped"><Enable/></Property><Property name="Popped"><Enable/></Property>`, `<Property name="Popped"><Enable/></Property><Property name="Slapped"><Enable/></Property>`} {

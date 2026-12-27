@@ -21,6 +21,11 @@ func TestConformanceStaffNotation(t *testing.T) { runConformanceStaffNotation(ne
 func runConformanceStaffNotation(run *conformanceRun) {
 	legacy := parseTestFixture(run.t, "testdata/gp5/colors.gp5")
 	run.Preserved("Track.Visible", legacy.Tracks[0].Visible, true)
+	slash := parseTestFixture(run.t, "testdata/gp6/slash.gpx")
+	part := buildGP8PartConfiguration(slash)
+	if !bytes.Equal(part[len(part)-4:], []byte{0, 0, 0, 2}) {
+		run.t.Fatalf("active part %x", part)
+	}
 	t := run.t
 	for flags := byte(0); flags < 16; flags++ {
 		source := notationSourceWithFlags(t, flags)

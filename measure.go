@@ -176,7 +176,7 @@ func maxScoreTime(left, right ScoreTime) ScoreTime {
 func (s *Song) readMeasure(c *cursor, measure *Measure, trackIndex int) error {
 	voice := Voice{}
 	start := measure.Start
-	if err := s.readVoice(c, &voice, &start, trackIndex); err != nil {
+	if err := s.readVoice(c, &voice, &start, trackIndex, measure.HeaderIndex); err != nil {
 		return err
 	}
 	measure.Voices = append(measure.Voices, voice)
@@ -188,7 +188,7 @@ func (s *Song) readMeasureV5(c *cursor, measure *Measure, trackIndex int) error 
 		start := measure.Start
 		c.voice = v
 		voice := Voice{}
-		if err := s.readVoice(c, &voice, &start, trackIndex); err != nil {
+		if err := s.readVoice(c, &voice, &start, trackIndex, measure.HeaderIndex); err != nil {
 			return err
 		}
 		measure.Voices = append(measure.Voices, voice)
@@ -203,7 +203,7 @@ func (s *Song) readMeasureV5(c *cursor, measure *Measure, trackIndex int) error 
 	return nil
 }
 
-func (s *Song) readVoice(c *cursor, voice *Voice, start *int64, trackIndex int) error {
+func (s *Song) readVoice(c *cursor, voice *Voice, start *int64, trackIndex, header int) error {
 	beatCount, err := c.readCount(2, "beat count")
 	if err != nil {
 		return err
@@ -214,7 +214,19 @@ func (s *Song) readVoice(c *cursor, voice *Voice, start *int64, trackIndex int) 
 	// Do not turn it into a timed GPIF rest. Other records need a full read.
 	if c.voice > 0 && beatCount == 1 && c.remaining() >= 6 {
 		raw := c.data[c.pos : c.pos+6]
-		if raw[0] == 0x40 && raw[1] == 0 && raw[2] == 0 && raw[3] == 0 && (raw[4] == 0 || raw[4] == 0x40) && raw[5] == 0 {
+		if raw[0] == 0x40 && raw[1] == 0 && raw[2] <= 5 && raw[3] == 0 && (raw[4] == 0 || raw[4] == 0x40) && raw[5] == 0 {
+			// A full-measure placeholder is displayed as a rest in GP8.
+			if header >= 0 && header < len(s.MeasureHeaders) {
+				d := defaultDuration()
+				d.Value <<= raw[2]
+				if int64(d.time()) == s.MeasureHeaders[header].length() {
+					track := &s.Tracks[trackIndex]
+					if track.legacySecondaryRests == nil {
+						track.legacySecondaryRests = make(map[int]Duration)
+					}
+					track.legacySecondaryRests[header] = d
+				}
+			}
 			return c.skip(6)
 		}
 	}

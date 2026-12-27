@@ -98,6 +98,8 @@ type Track struct {
 	volumeOpening, panOpening mixOpening
 	notationCompatibility     [2]bool
 	notationCompatibilitySet  bool
+	gp5Display                *gp5DisplaySettings
+	legacySecondaryRests      map[int]Duration
 	capoFretCompatibility     int32
 	capoFretCompatibilitySet  bool
 }
@@ -388,6 +390,7 @@ func (s *Song) readTrackV5(c *cursor, number int) error {
 	track.Settings.AutoLetRing = (flags2 & 0x0200) == 0x0200
 	track.Settings.AutoBrush = (flags2 & 0x0400) == 0x0400
 	track.Settings.ExtendRhythmic = (flags2 & 0x0800) == 0x0800
+	track.gp5Display = &gp5DisplaySettings{track.IndicateTuning, track.Settings.DiagramList, track.Settings.DiagramInScore}
 
 	accentByte, err := c.readByte()
 	if err != nil {

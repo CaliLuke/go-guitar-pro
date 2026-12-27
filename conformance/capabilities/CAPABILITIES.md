@@ -27,7 +27,8 @@ Raw consumer differences require review. Default-only cases do not prove feature
 
 | Capability | Non-default source | Default-only | Differences | Source blocked | Target blocked |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Stylesheet, brackets and track-name policies | 377 | 9 | 114 | 3 | 1 |
+| Stylesheet, brackets and track-name policies | 377 | 9 | 150 | 3 | 1 |
+| Track short names | 386 | 0 | 114 | 3 | 1 |
 | Authored pitch spelling and accidentals | 168 | 136 | 81 | 3 | 1 |
 | Double bar lines | 32 | 353 | 12 | 3 | 1 |
 | Extended barline and bar-number controls | 32 | 353 | 12 | 3 | 1 |
@@ -76,7 +77,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | System layout and forced line breaks | 262 | 123 | 0 | 3 | 1 |
 | Tap, slap and pop distinctions | 14 | 371 | 0 | 3 | 1 |
 | Tenuto accent | 1 | 384 | 0 | 3 | 1 |
-| Track short names | 386 | 0 | 0 | 3 | 1 |
 | Track visibility and standard/tab flags | 74 | 311 | 0 | 3 | 1 |
 | Tremolo picking and stroke styles | 14 | 371 | 0 | 3 | 1 |
 | Turns and mordents | 1 | 384 | 0 | 3 | 1 |

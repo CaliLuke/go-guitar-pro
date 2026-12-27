@@ -40,6 +40,20 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 		if err = applyBinaryStylesheet(song, stylesheet); err != nil {
 			return nil, err
 		}
+		for _, member := range r.File {
+			if member.Name == gp8RendererMember {
+				expected := legacyRendererData(song.Style.records)
+				if expected == nil || member.UncompressedSize64 != uint64(len(expected)) {
+					break
+				}
+				content, readErr := readGP7Payload(member, len(expected))
+				if readErr != nil {
+					return nil, readErr
+				}
+				song.Style.legacyRenderer = bytes.Equal(content, expected)
+				break
+			}
+		}
 	}
 	part, err := readGP7Member(r, "PartConfiguration", maxPartConfigurationSize)
 	if err != nil {

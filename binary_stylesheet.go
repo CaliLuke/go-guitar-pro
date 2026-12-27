@@ -167,8 +167,13 @@ func scoreStyleRecords(style *ScoreStyle) []binaryStyleRecord {
 	return mergeOwnedStyleRecords(records, scoreDisplayRecords(style), scoreDisplayOwnedKey)
 }
 
-// GP5 stores per-track display requests. Promote only unanimous values
-// where the caller has not already chosen an explicit global preference.
+type gp5DisplaySettings struct {
+	tuning, list, inline bool
+}
+
+// Guitar Pro opens GP5 with its score defaults regardless of the binary
+// track flags. Promote unanimous edits per setting. An explicit score
+// preference always wins and mixed tracks retain their local fallback.
 func gp8ScoreStyle(song *Song) *ScoreStyle {
 	if song.Version.Number[0] != 5 || len(song.Tracks) == 0 {
 		return song.Style
@@ -177,23 +182,27 @@ func gp8ScoreStyle(song *Song) *ScoreStyle {
 	if song.Style != nil {
 		style = *song.Style
 	}
-	uniform := func(request *bool, pitchedOnly bool, value func(*Track) bool) *bool {
+	uniform := func(request *bool, pitchedOnly, fallback bool, value func(*Track) bool, imported func(*gp5DisplaySettings) bool) *bool {
 		if request != nil {
 			return request
 		}
 		var first bool
-		found := false
+		found, edited := false, false
 		for i := range song.Tracks {
 			track := &song.Tracks[i]
 			if pitchedOnly && track.PercussionTrack {
 				continue
 			}
 			v := value(track)
+			edited = edited || track.gp5Display == nil || v != imported(track.gp5Display)
 			if !found {
 				first, found = v, true
 			} else if v != first {
 				return nil
 			}
+		}
+		if !edited {
+			return &fallback
 		}
 		return &first
 	}
@@ -206,14 +215,22 @@ func gp8ScoreStyle(song *Song) *ScoreStyle {
 			break
 		}
 	}
-	style.DisplayTuning = uniform(style.DisplayTuning, hasPitched, func(t *Track) bool { return t.IndicateTuning })
-	style.ChordDiagramsOnTop = uniform(style.ChordDiagramsOnTop, false, func(t *Track) bool { return t.Settings.DiagramList })
-	style.ChordDiagramsInScore = uniform(style.ChordDiagramsInScore, false, func(t *Track) bool { return t.Settings.DiagramInScore })
+	style.DisplayTuning = uniform(style.DisplayTuning, hasPitched, true, func(t *Track) bool { return t.IndicateTuning }, func(d *gp5DisplaySettings) bool { return d.tuning })
+	style.ChordDiagramsOnTop = uniform(style.ChordDiagramsOnTop, false, true, func(t *Track) bool { return t.Settings.DiagramList }, func(d *gp5DisplaySettings) bool { return d.list })
+	style.ChordDiagramsInScore = uniform(style.ChordDiagramsInScore, false, false, func(t *Track) bool { return t.Settings.DiagramInScore }, func(d *gp5DisplaySettings) bool { return d.inline })
 	return &style
 }
 
-func buildGP8BinaryStylesheet(song *Song) []byte {
+func gp8StyleRecords(song *Song) []binaryStyleRecord {
 	records := mergeHeaderFooterRecords(song, scoreStyleRecords(gp8ScoreStyle(song)))
+	if song.binaryImport() {
+		records = legacyStyleDefaults(song, records)
+	}
+	return records
+}
+
+func buildGP8BinaryStylesheet(song *Song) []byte {
+	records := gp8StyleRecords(song)
 	output := make([]byte, 4)
 	binary.BigEndian.PutUint32(output, uint32(len(records)))
 	for _, record := range records {

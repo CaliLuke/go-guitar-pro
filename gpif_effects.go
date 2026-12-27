@@ -636,6 +636,10 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 		}
 	}
 
+	if bend.enabled && !bend.exactMiddleValue && gpifLinearMidpoint(n.Properties.Properties) {
+		note.bendSource = &noteBendSource{points: note.Effect.Bend.PlaybackPoints(), tied: note.TieOrigin || note.Kind == NoteTypeTie, linear: true}
+	}
+
 	// Let ring
 	if n.LetRing != nil {
 		note.Effect.LetRing = true
@@ -949,4 +953,36 @@ func canonicalizeImportedWhammyPoints(points []BendPoint) []BendPoint {
 		return points
 	}
 	return canonicalizeStandardWhammyPoints(points)
+}
+
+// A full-length straight bend can have a fractional midpoint even though
+// both public endpoints are integral. Keep all other fractional controls
+// on the normal quantization and diagnostic path.
+func gpifLinearMidpoint(properties []gpifProperty) bool {
+	var values [7]float64
+	var seen [7]bool
+	enabled := false
+	for _, p := range properties {
+		if p.Name == "Bended" {
+			enabled = true
+		}
+		for i, field := range [...]string{"BendOriginOffset", "BendOriginValue", "BendMiddleOffset1", "BendMiddleOffset2", "BendMiddleValue", "BendDestinationOffset", "BendDestinationValue"} {
+			if p.Name != field {
+				continue
+			}
+			v, valid := gpifParseBendNumberPointer(p.Float, i == 0 || i == 2 || i == 3 || i == 5)
+			if !valid || seen[i] {
+				return false
+			}
+			seen[i], values[i] = true, v
+		}
+	}
+	for _, found := range seen {
+		if !found {
+			return false
+		}
+	}
+	return enabled && values[0] == 0 && values[2] == 50 && values[3] == 50 && values[5] == 100 &&
+		math.Mod(values[1], float64(GPBendSemitone)) == 0 && math.Mod(values[6], float64(GPBendSemitone)) == 0 &&
+		values[4] == (values[1]+values[6])/2
 }

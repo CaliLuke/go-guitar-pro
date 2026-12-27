@@ -406,3 +406,38 @@ func TestVolumeAutomationOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestGP5TempoTiming(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		bar  int
+		want []gp.TempoAutomation
+	}{
+		{"serenade", 76, []gp.TempoAutomation{{Bar: 76, Tempo: 94, Linear: true}, {Bar: 76, Position: 5.0 / 6, Tempo: 88}}},
+		{"canon", 221, []gp.TempoAutomation{{Bar: 221, Tempo: 90}, {Bar: 221, Tempo: 120, Position: 15.0 / 73}, {Bar: 221, Tempo: 85, Position: 27.0 / 73}, {Bar: 221, Tempo: 90, Position: 31.0 / 73}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			song, err := gp.ParseFile("../testdata/gp5/" + tc.name + ".gp5")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range []*gp.Song{song, boundaryParse(t, boundaryExport(t, song))} {
+				var got []gp.TempoAutomation
+				for _, a := range s.TempoAutomations {
+					if a.Bar == tc.bar {
+						got = append(got, a)
+					}
+				}
+				if len(got) != len(tc.want) {
+					t.Fatalf("wrong tempo count: %+v", got)
+				}
+				for i, w := range tc.want {
+					a := got[i]
+					if a.Tempo != w.Tempo || a.Linear != w.Linear || a.Position != w.Position {
+						t.Errorf("got %+v want %+v", a, w)
+					}
+				}
+			}
+		})
+	}
+}

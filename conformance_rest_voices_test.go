@@ -31,6 +31,21 @@ type restBeatFact struct {
 
 func runConformanceTimedEmptyVoice(run *conformanceRun) {
 	t := run.t
+	legacy := parseTestFixture(t, "testdata/gp5/key-signatures.gp5")
+	filled := mustStringNumberExport(t, legacy)
+	parsed, parseErr := Parse(filled)
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	run.Field("Voice.Beats", len(parsed.Tracks[0].Measures[0].Voices[0].Beats), 2)
+	if os.Getenv("ALPHATAB_CONFORMANCE") == "1" {
+		var facts [][][][]restVoiceFact
+		readAlphaTabOracleFacts(t, "--voice-rests", writeConformanceFixture(t, filled), &facts)
+		beats := facts[0][0][0][0].Beats
+		if len(beats) != 2 || !beats[1].Rest || beats[1].Length != 2880 {
+			t.Errorf("unfilled GP5 bar: %+v", beats)
+		}
+	}
 	for _, empty := range []bool{false, true} {
 		song := semanticExportProbeSong(t)
 		first := song.Tracks[0].Measures[0].Voices[0].Beats[0]

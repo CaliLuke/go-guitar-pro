@@ -99,6 +99,11 @@ func ExportWithReport(song *Song, target ExportFormat, options ExportOptions) ([
 		{name: "Content/LayoutConfiguration", method: zip.Store, data: buildGP8LayoutConfiguration(song)},
 		{name: "Content/score.gpif", method: zip.Store, data: plan.gpif},
 	}
+	if song.binaryImport() || song.Style != nil && song.Style.legacyRenderer {
+		if renderer := legacyRendererData(gp8StyleRecords(song)); renderer != nil {
+			entries = append(entries, gp8ArchiveEntry{name: gp8RendererMember, method: zip.Store, data: renderer})
+		}
+	}
 	if plan.backingTrackAsset != nil {
 		entries = append(entries, gp8ArchiveEntry{
 			name:   plan.backingTrackAsset.name,
@@ -188,7 +193,11 @@ func buildGP8PartConfiguration(song *Song) []byte {
 		output.WriteByte(gp8TrackViewFlags(&song.Tracks[index]))
 	}
 
-	writeBigEndianInt32(&output, 1)
+	active := 1
+	if song.activePart != nil && int64(*song.activePart) <= int64(len(song.Tracks)) {
+		active = int(*song.activePart)
+	}
+	writeBigEndianInt32(&output, active)
 	return output.Bytes()
 }
 
@@ -353,7 +362,7 @@ func validateGP8BackingTrack(backingTrack *BackingTrack) error {
 }
 
 func gp8ReservedArchiveMember(name string) bool {
-	if !fs.ValidPath(name) || name == "." || strings.ContainsAny(name, "\\:\x00") || len(name) > 65535 {
+	if name == gp8RendererMember || !fs.ValidPath(name) || name == "." || strings.ContainsAny(name, "\\:\x00") || len(name) > 65535 {
 		return true
 	}
 	switch path.Base(name) {

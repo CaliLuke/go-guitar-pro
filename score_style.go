@@ -56,6 +56,7 @@ type ScoreStyle struct {
 	// ExtendedBarLines controls extended barlines across the score.
 	ExtendedBarLines *bool
 	// BarNumbers controls score-wide numbering independently from individual bars.
-	BarNumbers *BarNumberPolicy
-	records    []binaryStyleRecord
+	BarNumbers     *BarNumberPolicy
+	records        []binaryStyleRecord
+	legacyRenderer bool
 }

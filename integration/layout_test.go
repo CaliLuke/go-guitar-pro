@@ -233,12 +233,16 @@ func TestLayoutTrackVisibility(t *testing.T) {
 }
 
 func TestGP5UniformDisplaySettings(t *testing.T) {
-	song, err := gp.ParseFile("../testdata/gp5/bends.gp5")
+	song, err := gp.ParseFile("../testdata/gp5/repeat-close-alternate-endings.gp5")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, show := range []bool{false, true} {
 		track := &song.Tracks[0]
+		if show {
+			// An explicit score setting also expresses a request equal to the raw flag.
+			song.Style.ChordDiagramsInScore = &show
+		}
 		track.IndicateTuning = show
 		track.Settings.DiagramList = !show
 		track.Settings.DiagramInScore = show
@@ -276,5 +280,92 @@ func TestGP5PitchedTuningPreference(t *testing.T) {
 		if style == nil || style.DisplayTuning == nil || *style.DisplayTuning != show {
 			t.Errorf("drums overrode bass tuning display %v", show)
 		}
+	}
+}
+
+func TestGP5NativeDisplayDefaults(t *testing.T) {
+	for _, path := range []string{"bends.gp5", "repeat-close-alternate-endings.gp5"} {
+		t.Run(path, func(t *testing.T) {
+			song, err := gp.ParseFile("../testdata/gp5/" + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			style := boundaryParse(t, boundaryExport(t, song)).Style
+			if style == nil || style.DisplayTuning == nil || !*style.DisplayTuning || style.ChordDiagramsOnTop == nil || !*style.ChordDiagramsOnTop || style.ChordDiagramsInScore == nil || *style.ChordDiagramsInScore {
+				t.Error("GP5 import changed Guitar Pro display defaults")
+			}
+		})
+	}
+}
+
+func TestBinaryInstrumentLayout(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/nightwish.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := boundaryParse(t, boundaryExport(t, song))
+	tr := out.Tracks[9]
+	if tr.ShortName == nil || *tr.ShortName != "timp." || tr.Measures[0].Clef != gp.MeasureClefBass {
+		t.Error("missing timpani abbreviation or bass clef")
+	}
+	if out.Style.HideDynamics == nil || *out.Style.HideDynamics || out.Style.FirstSystemHorizontalNames == nil || *out.Style.FirstSystemHorizontalNames {
+		t.Error("legacy dynamics or first system labels changed")
+	}
+}
+
+func TestLegacyRendererStyleRespectsEdits(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/key-signatures.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 3 {
+		data := boundaryExport(t, song)
+		z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+		if e != nil {
+			t.Fatal(e)
+		}
+		found := false
+		for _, f := range z.File {
+			if f.Name == "Content/Stylesheets/score.gpss" && f.UncompressedSize64 > 0 {
+				found = true
+			}
+		}
+		if found != (i < 2) {
+			t.Errorf("pass %d renderer stylesheet present=%t", i, found)
+		}
+		song = boundaryParse(t, data)
+		if i == 1 {
+			hide := true
+			song.Style.HideDynamics = &hide
+		}
+	}
+	if !*song.Style.HideDynamics {
+		t.Fatal("renderer defaults overrode an edit")
+	}
+}
+
+func TestLegacyRendererHeaderEdit(t *testing.T) {
+	song, err := gp.ParseFile("../testdata/gp5/header-footer.gp5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	title := "New title Ω"
+	song.Style.HeaderFooter.Title.Template = &title
+	for range 2 {
+		data := boundaryExport(t, song)
+		z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+		if e != nil {
+			t.Fatal(e)
+		}
+		file, e := z.Open("Content/Stylesheets/score.gpss")
+		if e != nil {
+			t.Fatal(e)
+		}
+		raw, e := io.ReadAll(file)
+		file.Close()
+		if e != nil || !bytes.Contains(raw, []byte(title)) || !bytes.Contains(raw, []byte("Copyright2")) {
+			t.Fatal("lost renderer header or footer")
+		}
+		song = boundaryParse(t, data)
 	}
 }

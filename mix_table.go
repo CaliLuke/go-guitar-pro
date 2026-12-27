@@ -7,7 +7,7 @@ import "fmt"
 // MixTableItem describes a legacy mix parameter change. Tempo values are positive
 // BPM, program values are 0..127, and volume/balance values are 0..16. Value uses
 // int32 because Guitar Pro stores tempo values as int32. Duration is a legacy
-// transition length in beats; GP8 reports its loss separately from the event.
+// transition length in beats. Binary tempo ramps are promoted to paired events.
 type MixTableItem struct {
 	Value     int32
 	Duration  uint8

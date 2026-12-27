@@ -21,6 +21,8 @@ func TestConformanceMasterBars(t *testing.T) {
 }
 
 func runConformanceMasterBars(run *conformanceRun) {
+	legacy := parseTestFixture(run.t, "testdata/gp5/full-song.gp5")
+	run.Preserved("Measure.Clef", legacy.Tracks[9].Measures[0].Clef, MeasureClefBass)
 	t := run.t
 	song := conformanceMeasureSong(t)
 	headers := song.MeasureHeaders
