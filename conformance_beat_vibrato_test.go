@@ -43,8 +43,8 @@ func runConformanceBeatVibrato(run *conformanceRun) {
 			t.Fatalf("%s beat vibrato fixture has no authored marks", test.format)
 		}
 		for _, strength := range strengths {
-			if strength != BeatVibratoSlight {
-				t.Fatalf("%s binary beat vibrato = %d, want Slight", test.format, strength)
+			if strength != BeatVibratoWide {
+				t.Fatalf("%s binary beat vibrato = %d, want Wide", test.format, strength)
 			}
 		}
 	}

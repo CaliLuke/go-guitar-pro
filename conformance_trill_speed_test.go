@@ -34,6 +34,8 @@ func runConformanceTrillSpeed(run *conformanceRun, speed uint16) {
 	}
 	wire := extractGPIFLeafText(t, data)
 	run.Wire("gpifNote.Trill", wire["GPIF/Notes/Note/Trill"], "7")
+	run.Wire("gpifNote.XProperties", wire["GPIF/Notes/Note/XProperties/XProperty/Int"], map[uint16]string{16: "120", 32: "60", 64: "30"}[speed])
+	run.Dispatch("nativeTrillTicks:d.Value", nativeTrillTicks(authored.Notes[0].Effect.Trill.Duration), int64(1920/speed))
 	run.Wire("gpifTrill.Fret", wire["GPIF/Notes/Note/Trill"], "7")
 	assertNoteTargetRhythmWire(run, data)
 	parsed, err := Parse(data)
@@ -43,7 +45,7 @@ func runConformanceTrillSpeed(run *conformanceRun, speed uint16) {
 	beat := parsed.Tracks[0].Measures[0].Voices[0].Beats[1]
 	note := beat.Notes[0]
 	run.Preserved("TrillEffect.Fret", note.Effect.Trill.Fret, int8(7))
-	run.Field("TrillEffect.Duration", note.Effect.Trill.Duration, Duration{Value: 16, TupletEnters: 1, TupletTimes: 1})
+	run.Field("TrillEffect.Duration", note.Effect.Trill.Duration, Duration{Value: speed, TupletEnters: 1, TupletTimes: 1})
 	run.Preserved("Beat.Duration", beat.Duration, authored.Duration)
 	run.Preserved("Note.Value", note.Value, int16(3))
 	run.Preserved("NoteEffect.LetRing", note.Effect.LetRing, true)

@@ -36,6 +36,9 @@ func runConformanceBrush(run *conformanceRun) {
 	brushDispatch := Beat{}
 	direction := "Up"
 	gpifApplyBeatEffects(&gpifBeat{Properties: gpifProperties{Properties: []gpifProperty{{Name: "Brush", Direction: &direction}}}}, &brushDispatch)
+	native := parseTestFixture(t, "testdata/gp7/brushes.gp")
+	timing := native.Tracks[0].Measures[0].Voices[0].Beats[0].strokeTiming
+	run.Dispatch("readNativeStrokeTiming:p.Name", timing != nil && timing.brushed, true)
 	run.Dispatch("gpifAuditBrush:property.Name", brushDispatch.Effect.Stroke.Kind, BeatStrokeKindBrush)
 	run.Dispatch("gpifApplyBeatEffects:p.Direction", brushDispatch.Effect.Stroke.Direction, BeatStrokeDirectionUp)
 	for code, want := range []int64{0, 30, 30, 60, 120, 240, 480} {

@@ -52,10 +52,14 @@ func gpifApplyBeatEffects(b *gpifBeat, beat *Beat) {
 			bend.Points = append(bend.Points, importedBendPoint(position, int8(math.Round(value/float64(GPBendSemitone))), false))
 		}
 		if len(bend.Points) > 0 {
+			complete := len(bend.Points) == 4
 			bend.Points = canonicalizeImportedWhammyPoints(bend.Points)
 			beat.Effect.TremoloBar = bend
+			if complete {
+				beat.whammySource = &nativeWhammySource{points: cloneCurvePoints(bend.Points), curve: *b.Whammy}
+			}
 		}
-	} else if bend := gpifBeatWhammyProperties(b.Properties.Properties); bend != nil {
+	} else if bend := gpifBeatWhammyProperties(b.Properties.Properties, beat); bend != nil {
 		beat.Effect.TremoloBar = bend
 	}
 
@@ -153,6 +157,7 @@ func gpifApplyBeatEffects(b *gpifBeat, beat *Beat) {
 		}
 	}
 	beat.Effect.rememberRasgueado()
+	beat.strokeTiming = readNativeStrokeTiming(b)
 	if beat.Effect.Stroke.Kind != BeatStrokeKindNone {
 		gpifApplyBrushDuration(b, &beat.Effect.Stroke)
 		beat.Effect.Stroke.importedDuration = beat.Effect.Stroke.Duration
@@ -173,7 +178,7 @@ func gpifGolpe(value string) GolpeType {
 
 // gpifBeatWhammyProperties decodes the named-property representation used by
 // GP6. Later GPIF revisions use the Whammy element handled above instead.
-func gpifBeatWhammyProperties(properties []gpifProperty) *BendEffect {
+func gpifBeatWhammyProperties(properties []gpifProperty, beat *Beat) *BendEffect {
 	enabled := false
 	var originValue, destinationValue int8
 	originOffset, destinationOffset := 0.0, 100.0
@@ -217,6 +222,17 @@ func gpifBeatWhammyProperties(properties []gpifProperty) *BendEffect {
 		points = append(points, BendPoint{Position: uint8(BendEffectMaxPosition / 2), Value: middleValue})
 	}
 	points = append(points, importedBendPoint(destinationOffset, destinationValue, false))
+	// GP6 can supply the offsets without a height. Its native importer
+	// interpolates the height halfway between the two endpoint values.
+	if beat != nil && !middleValueSet && middleOffset1Set && middleOffset2Set {
+		c := gp8ConvertWhammy(&BendEffect{Points: points})
+		if c.whammy != nil {
+			c.whammy.MiddleOffset1 = gp8WhammyOffset(importedBendPoint(middleOffset1, 0, false))
+			c.whammy.MiddleOffset2 = gp8WhammyOffset(importedBendPoint(middleOffset2, 0, false))
+			c.whammy.MiddleValue = strconv.FormatFloat(float64(int(originValue)+int(destinationValue))*float64(GPBendSemitone)/2, 'f', 6, 64)
+			beat.whammySource = &nativeWhammySource{curve: *c.whammy, points: cloneCurvePoints(points)}
+		}
+	}
 	return &BendEffect{Points: canonicalizeImportedWhammyPoints(points)}
 }
 
@@ -432,7 +448,7 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 		note.PercussionArticulation = *n.InstrumentArticulation
 		note.HasPercussionArticulation = true
 	}
-	hasFret, negativeFret := false, false
+	hasFret, negativeFret := false, 0
 	var octave, tone, sourceMIDI *int
 	bend := gpifBendProperties{}
 	var harmonicFret *float64
@@ -445,7 +461,7 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 				// Numbered-notation GPIF can persist a negative derived fret beside
 				// its usable absolute MIDI value. Let that MIDI property supply Value.
 				if *p.Fret < 0 {
-					negativeFret = true
+					negativeFret = *p.Fret
 					continue
 				}
 				fret, err := NewFret(int64(*p.Fret))
@@ -520,6 +536,9 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 			bend.middleOffset2, bend.hasMiddleOffset2 = gpifBendOffset(p.Float)
 		case "BendMiddleValue":
 			bend.middleValue, bend.exactMiddleValue = gpifBendHeight(p.Float)
+			if _, valid := gpifParseBendNumberPointer(p.Float, false); valid {
+				bend.sourceMiddle = cloneSemanticPointer(p.Float)
+			}
 		case "BendDestinationOffset":
 			bend.destinationOffset, bend.hasDestinationOffset = gpifBendOffset(p.Float)
 		case "BendDestinationValue":
@@ -598,9 +617,12 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 	// A negative derived fret on numbered notation is not a playable
 	// position. The accompanying MIDI pitch is already absolute. Clear
 	// the string only after reading every property, regardless of order.
-	if negativeFret {
+	if negativeFret < 0 {
 		if hasFret || percussion || sourceMIDI == nil && octave == nil {
 			return Note{}, fmt.Errorf("negative fret requires an unambiguous absolute pitch")
+		}
+		if negativeFret >= -127 && note.String > 0 && int(note.String) <= stringCount {
+			note.numberedPosition = &nativeNumberedPosition{fret: negativeFret, str: note.String}
 		}
 		note.String = 0
 	}
@@ -619,6 +641,9 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 		}
 		note.Value = int16(value)
 	}
+	if note.numberedPosition != nil {
+		note.numberedPosition.midi = note.Value
+	}
 	if harmonicFret != nil && note.Effect.Harmonic != nil {
 		fret := int8(*harmonicFret)
 		note.Effect.Harmonic.Fret = &fret
@@ -636,8 +661,11 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 		}
 	}
 
-	if bend.enabled && !bend.exactMiddleValue && gpifLinearMidpoint(n.Properties.Properties) {
-		note.bendSource = &noteBendSource{points: note.Effect.Bend.PlaybackPoints(), tied: note.TieOrigin || note.Kind == NoteTypeTie, linear: true}
+	// The public curve may collapse a collinear midpoint. Preserve
+	// the authored controls for unedited curves, even if the midpoint
+	// does not sit exactly halfway between the endpoint offsets.
+	if bend.enabled && bend.sourceMiddle != nil && bend.hasMiddleOffset1 && bend.hasDestinationOffset {
+		note.bendSource = &noteBendSource{native: &bend, points: note.Effect.Bend.PlaybackPoints(), tied: note.TieOrigin || note.Kind == NoteTypeTie}
 	}
 
 	// Let ring
@@ -651,6 +679,7 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 	}
 
 	// Accent (bit flags: 0x01=Staccato, 0x04=Heavy, 0x08=Normal, 0x10=Tenuto)
+	note.accentBitTwo = n.Accent&2 != 0
 	if n.Accent&0x01 != 0 {
 		note.Effect.Staccato = true
 	}
@@ -690,7 +719,7 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 			Fret:     int8(n.Trill.Fret),
 			Duration: defaultDuration(),
 		}
-		note.Effect.Trill.Duration.Value = uint16(DurationSixteenth)
+		note.Effect.Trill.Duration.Value = nativeTrillSpeed(n.XProperties)
 	}
 
 	// Dynamic → velocity
@@ -739,6 +768,7 @@ type gpifBendProperties struct {
 	middleOffset2        float64
 	hasMiddleOffset2     bool
 	middleValue          int8
+	sourceMiddle         *string
 	exactMiddleValue     bool
 	destinationOffset    float64
 	hasDestinationOffset bool

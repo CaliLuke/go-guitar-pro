@@ -102,7 +102,7 @@ func TestGPIFWordsAndMusicFillsMissingCredits(t *testing.T) {
 	}
 }
 
-func TestGP4AlternateEndingDoesNotCrossPreviousRepeat(t *testing.T) {
+func TestGP4AlternateEndingSkipsEarlierNumberedPasses(t *testing.T) {
 	data, err := os.ReadFile("testdata/gp4/Repeat.gp4")
 	if err != nil {
 		t.Fatal(err)
@@ -112,19 +112,19 @@ func TestGP4AlternateEndingDoesNotCrossPreviousRepeat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := song.MeasureHeaders[3].RepeatAlternative; got != 247 {
-		t.Errorf("fourth measure alternate endings = %08b, want %08b", got, uint8(247))
+	if got := song.MeasureHeaders[3].RepeatAlternative; got != 240 {
+		t.Errorf("fourth measure alternate endings = %08b, want %08b", got, uint8(240))
 	}
 }
 
-func TestGPIFConsolidatesDuplicatePlaybackChannels(t *testing.T) {
+func TestGPIFRetainsSharedPlaybackChannels(t *testing.T) {
 	tests := []struct {
 		path string
 		want map[int]uint8
 	}{
-		{path: "testdata/gp6/full-song.gpx", want: map[int]uint8{8: 6, 9: 19}},
-		{path: "testdata/gp7/canon-audio-track.gp", want: map[int]uint8{6: 11, 7: 13}},
-		{path: "testdata/gp7/faulty.gp", want: map[int]uint8{1: 2, 2: 4, 3: 6, 4: 8, 5: 9}},
+		{path: "testdata/gp6/full-song.gpx", want: map[int]uint8{8: 5, 9: 6}},
+		{path: "testdata/gp7/canon-audio-track.gp", want: map[int]uint8{6: 5, 7: 12}},
+		{path: "testdata/gp7/faulty.gp", want: map[int]uint8{1: 0, 2: 0, 3: 0, 4: 0, 5: 9}},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {

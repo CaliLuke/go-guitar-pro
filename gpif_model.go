@@ -36,6 +36,7 @@ func gpifApplyPendingGrace(target *Beat, pending []gpifPendingGrace, percussion 
 			effect := gpifGraceEffect(&graceNote, &pendingBeat.beat.Duration, pendingBeat.onBeat, pendingIndex)
 			effect.Timer = cloneBeatTimer(pendingBeat.beat.Timer)
 			effect.PreferredBeamDirection = pendingBeat.beat.PreferredBeamDirection
+			effect.automaticStem = pendingBeat.beat.automaticStem
 			targetIndex := gpifGraceTarget(target, &graceNote, percussion)
 			if targetIndex >= 0 {
 				target.Notes[targetIndex].Effect.Graces = append(target.Notes[targetIndex].Effect.Graces, effect)
@@ -233,6 +234,13 @@ func (s gpifChordScope) resolve(staffIndex int, id string) (Chord, bool) {
 }
 
 func cloneChordOccurrence(source Chord) Chord {
+	if source.definition != nil {
+		d := *source.definition
+		d.Degrees = slices.Clone(d.Degrees)
+		d.Key = cloneSemanticPointer(d.Key)
+		d.Bass = cloneSemanticPointer(d.Bass)
+		source.definition = &d
+	}
 	clone := source
 	clone.ShowName = cloneSemanticPointer(source.ShowName)
 	clone.ShowDiagram = cloneSemanticPointer(source.ShowDiagram)
@@ -288,7 +296,7 @@ func gpifReadChordProperties(properties []gpifStaffProperty, chords map[string]C
 			if item.ID == "" {
 				continue
 			}
-			chord := Chord{Name: item.Name}
+			chord := Chord{Name: item.Name, sourceName: item.Name, definition: item.Chord}
 			gpifReadChordDisplay(&chord, item.Diagram)
 			if item.Diagram != nil {
 				if item.Diagram.StringCount < 0 || item.Diagram.StringCount > math.MaxUint8 {

@@ -7,8 +7,30 @@ import (
 	"strconv"
 )
 
-func gp8Whammy(bend *BendEffect) *gpifWhammy {
-	return gp8ConvertWhammy(bend).whammy
+type nativeWhammySource struct {
+	legacy bool
+	points []BendPoint
+	curve  gpifWhammy
+}
+
+func cloneCurvePoints(p []BendPoint) []BendPoint {
+	out := make([]BendPoint, len(p))
+	for i := range p {
+		out[i] = cloneBendPoint(p[i])
+	}
+	return out
+}
+
+func (builder *gp8Builder) convertWhammy(beat *Beat) gp8WhammyConversion {
+	bend := beat.Effect.TremoloBar
+	if s := beat.whammySource; s != nil && bend != nil && sameBendPoints(s.points, bend.Points) {
+		if s.legacy {
+			return legacyWhammyConversion(bend, builder.whammyStart)
+		}
+		curve := s.curve
+		return gp8WhammyConversion{whammy: &curve}
+	}
+	return gp8ConvertWhammy(bend)
 }
 
 type gp8WhammyConversion struct {
@@ -161,7 +183,7 @@ func (builder *gp8Builder) convertBend(note *Note) gp8BendConversion {
 		}
 	}
 	if controls, midpoint := note.sourceBendControls(); controls != nil {
-		return encodeBendControls(bend, controls[0], controls[1], controls[2], controls[3], midpoint)
+		return encodeBendControls(bend, controls[0], controls[1], controls[2], controls[3], midpoint, note.bendSource.native)
 	}
 	if len(points) < 2 || len(points) > 4 {
 		return gp8BendConversion{omitted: len(points) != 0}
@@ -190,14 +212,17 @@ func (builder *gp8Builder) convertBend(note *Note) gp8BendConversion {
 			middle1, middle2, destination = arrival, destination, arrival
 		}
 	}
-	return encodeBendControls(bend, origin, middle1, middle2, destination, false)
+	return encodeBendControls(bend, origin, middle1, middle2, destination, false, nil)
 }
 
-func encodeBendControls(bend *BendEffect, origin, middle1, middle2, destination BendPoint, midpoint bool) gp8BendConversion {
+func encodeBendControls(bend *BendEffect, origin, middle1, middle2, destination BendPoint, midpoint bool, source *gpifBendProperties) gp8BendConversion {
 	middleValue := gp8BendValue(middle1.Value)
 	if midpoint {
 		v := strconv.FormatFloat((float64(origin.Value)+float64(destination.Value))*float64(GPBendSemitone)/2, 'f', 6, 64)
 		middleValue = &v
+	}
+	if source != nil {
+		middleValue = source.sourceMiddle
 	}
 	originOffset := gp8BendOffset(origin)
 	middleOffset1 := gp8BendOffset(middle1)
@@ -209,10 +234,14 @@ func encodeBendControls(bend *BendEffect, origin, middle1, middle2, destination 
 		{Name: "BendDestinationOffset", Float: destinationOffset.text},
 		{Name: "BendDestinationValue", Float: gp8BendValue(destination.Value)},
 		{Name: "BendMiddleOffset1", Float: middleOffset1.text},
-		{Name: "BendMiddleOffset2", Float: middleOffset2.text},
-		{Name: "BendMiddleValue", Float: middleValue},
-		{Name: "BendOriginOffset", Float: originOffset.text},
-		{Name: "BendOriginValue", Float: gp8BendValue(origin.Value)},
+	}
+	// A missing second offset does not mean an explicit repeat.
+	if source == nil || source.hasMiddleOffset2 {
+		properties = append(properties, gpifProperty{Name: "BendMiddleOffset2", Float: middleOffset2.text})
+	}
+	properties = append(properties, gpifProperty{Name: "BendMiddleValue", Float: middleValue}, gpifProperty{Name: "BendOriginOffset", Float: originOffset.text}, gpifProperty{Name: "BendOriginValue", Float: gp8BendValue(origin.Value)})
+	if source != nil {
+		return gp8BendConversion{properties: properties, normalized: source.interiorDip()}
 	}
 	encoded := gpifBendProperties{
 		enabled:              true,
@@ -372,4 +401,25 @@ func gp8ConvertBeatDynamic(beat *Beat) gp8BeatDynamicConversion {
 		return note.Velocity != conversion.velocity
 	})
 	return conversion
+}
+
+// Guitar Pro reduces GP4/5 tremolo-bar samples to a single excursion
+// at mid-beat. The starting height carries over from the preceding beat.
+// Keep the full source samples available for edits and strict export.
+func legacyWhammyConversion(bend *BendEffect, start int8) gp8WhammyConversion {
+	p := bend.Points
+	if p[0].Value != 0 {
+		start = p[0].Value
+	}
+	end := p[len(p)-1].Value
+	peak := p[1].Value
+	for _, pt := range p[2 : len(p)-1] {
+		if int(pt.Value)*int(pt.Value) > int(peak)*int(peak) {
+			peak = pt.Value
+		}
+	}
+	reduced := &BendEffect{Points: []BendPoint{{Value: start}, {Position: 6, Value: peak}, {Position: 12, Value: end}}}
+	out := gp8ConvertWhammy(reduced)
+	out.normalized = out.normalized || !sameBendPoints(p, reduced.Points)
+	return out
 }

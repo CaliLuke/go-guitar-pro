@@ -513,3 +513,35 @@ func sequentialIDs(count int) string {
 	}
 	return strings.Join(ids, " ")
 }
+
+// Guitar Pro replaces a missing percussion notation patch with its five-line
+// drum kit even if the instrument set specifies a different line count.
+func gp8NotationPatch(source *nativeDrumPatch, lines int, elements []gpifElement) *nativeDrumPatch {
+	if source == nil && lines == 5 {
+		return nil
+	}
+	patch := &nativeDrumPatch{Name: "Custom", LineCount: lines}
+	type key struct{ element, articulation string }
+	selected := make(map[key]bool)
+	if source != nil {
+		patch.Name = source.Name
+		for _, el := range source.Elements {
+			for _, a := range el.Articulations {
+				selected[key{el.Name, a.Name}] = true
+			}
+		}
+	}
+	// Resolve against the exported resources so edits and reordering win.
+	for _, el := range elements {
+		out := nativeDrumElement{Name: el.Name}
+		for _, a := range el.Articulations.Articulations {
+			if source == nil || selected[key{el.Name, a.Name}] {
+				out.Articulations = append(out.Articulations, nativeDrumPosition{Name: a.Name, StaffLine: a.StaffLine})
+			}
+		}
+		if len(out.Articulations) != 0 {
+			patch.Elements = append(patch.Elements, out)
+		}
+	}
+	return patch
+}

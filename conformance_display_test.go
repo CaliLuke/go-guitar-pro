@@ -213,7 +213,7 @@ func runConformanceDisplayExportPolicy(run *conformanceRun) {
 
 	layout := buildGP8LayoutConfiguration(song)
 	if got := binary.BigEndian.Uint32(layout[:4]); got != 4 {
-		t.Errorf("layout record count = %d, want 4", got)
+		t.Errorf("default zoom index = %d, want 4", got)
 	}
 	if got := layout[6]; got != 0 {
 		t.Errorf("track visible byte = %#x, want 0", got)

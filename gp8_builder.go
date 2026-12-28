@@ -12,6 +12,7 @@ import (
 )
 
 type gp8Builder struct {
+	whammyStart        int8
 	song               *Song
 	style              *ScoreStyle
 	options            GP8ExportOptions
@@ -145,6 +146,7 @@ func (builder *gp8Builder) buildScore() gpifScore {
 	defaultLayout, systemsLayout := gp8SystemLayout(builder.song.SystemLayout)
 	score := gpifScore{
 		SystemDefault: defaultLayout, SystemLayout: systemsLayout,
+		ZoomPolicy: song.zoomPolicy, Zoom: song.zoom, MultiVoice: song.multiVoice,
 		Title:        song.Name,
 		SubTitle:     song.Subtitle,
 		Artist:       song.Artist,
@@ -174,13 +176,14 @@ func (builder *gp8Builder) buildTempoAutomations() gpifAutomations {
 		}
 	}
 	if !hasInitial && openingTempo > 0 {
-		// GP8 accepts BPM above 360 in GPIF, but its GP5 reader plays such
+		// GP8 accepts BPM above 360 in GPIF, but its GP3–5 readers play such
 		// an opening at 120. Preserve both caller edits and explicit events.
-		if song.binaryImport() && song.Version.Number[0] == 5 && song.importedOpeningTempo > 360 &&
+		if song.binaryImport() && song.importedOpeningTempo > 360 &&
 			song.InitialTempo.State == SourceValueKnown && song.InitialTempo.Value == song.importedOpeningTempo &&
 			BPM(song.Tempo) == song.importedOpeningTempo {
 			openingTempo = 120
-			builder.addReport("gp8.normalize.gp5-opening-tempo", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "Guitar Pro uses 120 BPM for an unedited GP5 opening above 360 BPM")
+			major := song.Version.Number[0]
+			builder.addReport(fmt.Sprintf("gp8.normalize.gp%d-opening-tempo", major), "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, fmt.Sprintf("Guitar Pro uses 120 BPM for an unedited GP%d opening above 360 BPM", major))
 		}
 		tempos = append([]TempoAutomation{{Tempo: openingTempo, Hidden: song.HideTempo}}, tempos...)
 	}
@@ -480,15 +483,21 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 			for index := len(staff.Strings) - 1; index >= 0; index-- {
 				pitches = append(pitches, strconv.Itoa(int(staff.Strings[index].Value)))
 			}
-			result.Staves.Staff[staffIndex].Properties = append(
-				result.Staves.Staff[staffIndex].Properties,
-				gpifStaffProperty{Name: "Tuning", Instrument: instrument, Pitches: strings.Join(pitches, " "), Label: &staff.TuningName},
-			)
+			target := &result.Staves.Staff[staffIndex]
+			tuning := gpifStaffProperty{Name: "Tuning", Instrument: instrument, Pitches: strings.Join(pitches, " "), Label: &staff.TuningName}
+			if staff.tuningFlat {
+				tuning.Flat = &struct{}{}
+			}
+			target.Properties = append(target.Properties, tuning)
+			if staff.tuningFlat {
+				target.Properties = append(target.Properties, gpifStaffProperty{Name: "TuningFlat", Enable: &struct{}{}})
+			}
 		}
 		builder.chordIDs[trackIndex][staffIndex] = builder.buildStaffChords(track, staff, &result.Staves.Staff[staffIndex])
 	}
 
 	if track.PercussionTrack {
+		result.NotationPatch = gp8NotationPatch(track.notationPatch, percussionLineCount, builder.percussionElements[trackIndex])
 		result.InstrumentSet = &gpifInstrumentSet{
 			Name:      "Drums",
 			Type:      "drumKit",
@@ -609,7 +618,7 @@ func gp8ChannelStripParameters(channel MidiChannel) string {
 // Assign IDs in encounter order so shared chords appear once per staff.
 func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *gpifStaff) map[*Chord]string {
 	ids := make(map[*Chord]string)
-	var items []gpifItem
+	var items, names []gpifItem
 	for mi := range staff.Measures {
 		for _, voice := range staff.Measures[mi].Voices {
 			for bi := range voice.Beats {
@@ -620,7 +629,7 @@ func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *
 				if _, exists := ids[chord]; exists {
 					continue
 				}
-				id := strconv.Itoa(len(items))
+				id := strconv.Itoa(len(ids))
 				ids[chord] = id
 				width := len(chord.Strings)
 				if width == 0 {
@@ -637,9 +646,18 @@ func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *
 					local.ShowDiagram = &hidden
 					chord = &local
 				}
-				items = append(items, gp8ChordItem(id, chord, width))
+				item := gp8ChordItem(id, chord, width)
+				if item.Diagram == nil {
+					names = append(names, item)
+				} else {
+					items = append(items, item)
+				}
 			}
 		}
+	}
+	// A DiagramCollection entry without a Diagram makes Guitar Pro reject the score.
+	if len(names) > 0 {
+		target.Properties = append(target.Properties, gpifStaffProperty{Name: "ChordCollection", Items: &gpifItems{Items: names}})
 	}
 	if len(items) > 0 {
 		target.Properties = append(target.Properties, gpifStaffProperty{Name: "DiagramCollection", Items: &gpifItems{Items: items}})
@@ -674,7 +692,7 @@ func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 	// strings and a first fret that the author never selected.
 	if len(chord.Strings) == 0 && chord.Length == 0 && chord.FirstFret == nil && len(chord.Barres) == 0 && chord.Fingerings == nil &&
 		chord.ShowName != nil && *chord.ShowName && chord.ShowDiagram != nil && !*chord.ShowDiagram && chord.ShowFingering != nil && !*chord.ShowFingering {
-		return gpifItem{ID: id, Name: chord.Name, Chord: &struct{}{}}
+		return gpifItem{ID: id, Name: chord.Name, Chord: chord.nativeDefinition()}
 	}
 	baseFret := gp8ChordBaseFret(chord)
 	diagram := &gpifDiagram{StringCount: stringCount, FretCount: 5, BaseFret: baseFret}
@@ -700,7 +718,7 @@ func gp8ChordItem(id string, chord *Chord, stringCount int) gpifItem {
 	if len(positions) != 0 || chord.Fingerings != nil {
 		diagram.Fingering = &gpifDiagramFingering{Positions: positions}
 	}
-	return gpifItem{ID: id, Name: chord.Name, Diagram: diagram, Chord: &struct{}{}}
+	return gpifItem{ID: id, Name: chord.Name, Diagram: diagram, Chord: chord.nativeDefinition()}
 }
 
 // Consumers infer barre order from the first position of each finger/fret
@@ -815,6 +833,8 @@ func gp8ChordFingerToken(finger Fingering) string {
 }
 
 func (builder *gp8Builder) buildScoreGraph() error {
+	legacyLyrics := legacyBeatLyrics(builder.song)
+	lastWhammy := map[[3]int]int8{}
 	for measureIndex := range builder.song.MeasureHeaders {
 		header := &builder.song.MeasureHeaders[measureIndex]
 		builder.spellingKey = header.KeySignature
@@ -885,6 +905,14 @@ func (builder *gp8Builder) buildScoreGraph() error {
 						location := ScoreLocation{Track: trackIndex, Staff: staffIndex, Measure: measureIndex, Voice: voiceIndex, Beat: beatIndex}
 						builder.spellingStaff, builder.spellingMeasure, builder.spellingBeat = staff, measure, &voice.Beats[beatIndex]
 						builder.recordHammerBeats(staff, location, &voice.Beats[beatIndex])
+						if builder.song.binaryImport() {
+							key := [3]int{trackIndex, staffIndex, voiceIndex}
+							builder.whammyStart = lastWhammy[key]
+							delete(lastWhammy, key)
+							if w := voice.Beats[beatIndex].Effect.TremoloBar; w != nil && len(w.Points) != 0 {
+								lastWhammy[key] = w.Points[len(w.Points)-1].Value
+							}
+						}
 						builder.reportBeatConversion(&voice.Beats[beatIndex], location)
 						graceIDs, err := builder.addGraceBeats(trackIndex, staff.Strings, &voice.Beats[beatIndex])
 						if err != nil {
@@ -896,10 +924,21 @@ func (builder *gp8Builder) buildScoreGraph() error {
 						if err != nil {
 							return fmt.Errorf("track %d staff %d measure %d voice %d beat %d: %w", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, err)
 						}
+						if lyrics := legacyLyrics[&voice.Beats[beatIndex]]; lyrics != nil {
+							beats := builder.doc.Beats.Beats
+							beats[len(beats)-1].Lyrics = lyrics
+						}
 						beatIDs = append(beatIDs, beatID)
 					}
+					restDynamic := Forte - VelocityIncrement
+					if len(rests) > 0 && len(voice.Beats) > 0 {
+						last := &voice.Beats[len(voice.Beats)-1]
+						if last.Status != BeatStatusEmpty && last.Dynamics > 0 {
+							restDynamic = last.Dynamics
+						}
+					}
 					for _, rest := range rests {
-						id, err := builder.addBeat(trackIndex, staffIndex, staff.Strings, &Beat{Status: BeatStatusRest, Duration: rest, Dynamics: Forte - VelocityIncrement})
+						id, err := builder.addBeat(trackIndex, staffIndex, staff.Strings, &Beat{Status: BeatStatusRest, Duration: rest, Dynamics: restDynamic})
 						if err != nil {
 							return fmt.Errorf("completing legacy bar %d: %w", measureIndex, err)
 						}
@@ -911,7 +950,7 @@ func (builder *gp8Builder) buildScoreGraph() error {
 					voiceIDs = append(voiceIDs, "-1")
 				}
 				builder.doc.Bars.Bars = append(builder.doc.Bars.Bars, gpifBar{
-					XProperties: gp8DisplayScale(nil, gpifBarScaleID, measure.DisplayScale),
+					XProperties: gp8BarLayout(measure),
 					ID:          barID, Voices: strings.Join(voiceIDs, " "), Clef: gp8BarClef(builder.song, trackIndex, measure), Ottavia: gp8Octave(measure.ClefOctave), SimileMark: gp8SimileMark(measure.SimileMark),
 				})
 			}
@@ -1019,7 +1058,7 @@ func (builder *gp8Builder) reportBeatConversion(beat *Beat, location ScoreLocati
 				break
 			}
 		}
-		conversion := gp8ConvertWhammy(whammy)
+		conversion := builder.convertWhammy(beat)
 		builder.reportCurveConversion(whammy, conversion.omitted, conversion.normalized, location, curveReportSpec{
 			omittedCode: "gp8.omit.whammy-curve", normalizedCode: "gp8.normalize.whammy-curve",
 			summaryCode: "gp8.omit.whammy-summary", vibratoCode: "gp8.omit.whammy-point-vibrato", name: "whammy",
@@ -1076,7 +1115,11 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 		canonical := defaultDuration()
 		canonical.Value = uint16(DurationSixteenth)
 		if trill.Duration != canonical {
-			builder.addReport("gp8.normalize.trill-duration", "note-and-beat-semantics", ExportDispositionNormalized, location, "GP8 writer emits the trill with a sixteenth-note duration")
+			reason := "GP8 export uses a sixteenth note for this unsupported trill duration"
+			if nativeTrillTicks(trill.Duration) > 0 {
+				reason = "Guitar Pro retains the trill period but the pinned consumer uses a sixteenth note"
+			}
+			builder.addReport("gp8.normalize.trill-duration", "note-and-beat-semantics", ExportDispositionNormalized, location, reason)
 		}
 	}
 	if harmonic := note.Effect.Harmonic; harmonic != nil {
@@ -1150,8 +1193,8 @@ func (builder *gp8Builder) reportCurveConversion(effect *BendEffect, omitted, no
 	}
 	if normalized {
 		reason := "GPIF uses shared middle values and implicit holds for the " + spec.name + " curve"
-		if spec.name == "bend" && len(effect.Points) > 4 {
-			reason = "GP8 reduces the authored bend to a single gesture and may lose intermediate changes"
+		if len(effect.Points) > 4 {
+			reason = "GP8 reduces the authored " + spec.name + " to a single gesture and may lose intermediate changes"
 		}
 		builder.addReport(spec.normalizedCode, "note-and-beat-semantics", ExportDispositionNormalized, location, reason)
 	}

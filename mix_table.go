@@ -253,7 +253,7 @@ func (s *Song) readWahEffect(c *cursor, flags int8) (WahEffect, error) {
 	if err != nil {
 		return WahEffect{}, err
 	}
-	if val < -1 {
+	if val < -1 || val > 100 {
 		c.report(diagnosticSource("Binary.Beat.Wah.Unsupported", "note-and-beat-semantics", ParseDiagnosticUnsupportedFeature), fmt.Sprintf("legacy wah value %d has no supported pedal event", val))
 	}
 	return WahEffect{

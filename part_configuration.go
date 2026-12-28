@@ -92,6 +92,10 @@ func applyPartConfiguration(song *Song, data, layout []byte) error {
 	if layout != nil && (len(layout) > maxPartConfigurationSize || len(layout) < headerSize+len(views[0].flags)) {
 		return fmt.Errorf("reading LayoutConfiguration: invalid length %d for %d score groups", len(layout), len(views[0].flags))
 	}
+	if layout != nil {
+		header := [headerSize]byte(layout)
+		song.layoutHeader = &header
+	}
 	if song.Style == nil {
 		song.Style = &ScoreStyle{}
 	}

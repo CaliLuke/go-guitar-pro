@@ -51,6 +51,10 @@ type gpifEncoding struct {
 }
 
 type gpifScore struct {
+	ZoomPolicy string `xml:"ScoreZoomPolicy,omitempty"`
+	Zoom       string `xml:"ScoreZoom,omitempty"`
+	MultiVoice string `xml:"MultiVoice,omitempty"`
+
 	SystemDefault *string `xml:"ScoreSystemsDefaultLayout,omitempty"`
 	SystemLayout  *string `xml:"ScoreSystemsLayout,omitempty"`
 	Title         string  `xml:"Title"`
@@ -129,6 +133,10 @@ type gpifTracks struct {
 }
 
 type gpifTrack struct {
+	AutoBrush        *struct{}           `xml:"AutoBrush,omitempty"`
+	PalmMute         string              `xml:"PalmMute,omitempty"`
+	AutoAccentuation string              `xml:"AutoAccentuation,omitempty"`
+	PlayingStyle     string              `xml:"PlayingStyle,omitempty"`
 	Icon             string              `xml:"IconId,omitempty"`
 	PerString        *struct{}           `xml:"UseOneChannelPerString,omitempty"`
 	SystemDefault    *string             `xml:"SystemsDefautLayout,omitempty"`
@@ -141,13 +149,14 @@ type gpifTrack struct {
 	GeneralMidi      *gpifGeneralMidi    `xml:"GeneralMidi,omitempty"`
 	Staves           gpifStaves          `xml:"Staves"`
 	InstrumentSet    *gpifInstrumentSet  `xml:"InstrumentSet,omitempty"`
-	NotationPatch    *gpifInstrumentSet  `xml:"NotationPatch,omitempty"`
+	NotationPatch    *nativeDrumPatch    `xml:"NotationPatch,omitempty"`
 	Properties       []gpifStaffProperty `xml:"Properties>Property"`
 	Sounds           gpifSounds          `xml:"Sounds"`
 	Automations      gpifAutomations     `xml:"Automations"`
 	PartSounding     *gpifPartSounding   `xml:"PartSounding,omitempty"`
 	Transpose        *gpifTranspose      `xml:"Transpose,omitempty"`
 	RSE              *gpifTrackRSE       `xml:"RSE,omitempty"`
+	MIDISettings     *gpifMidiConnection `xml:"MIDISettings,omitempty"`
 	MidiConnection   gpifMidiConnection  `xml:"MidiConnection"`
 	PlaybackState    string              `xml:"PlaybackState,omitempty"`
 	AudioEngineState string              `xml:"AudioEngineState,omitempty"`
@@ -203,6 +212,8 @@ type gpifStaff struct {
 }
 
 type gpifStaffProperty struct {
+	Flat       *struct{}  `xml:"Flat,omitempty"`
+	Enable     *struct{}  `xml:"Enable,omitempty"`
 	Instrument string     `xml:"Instrument,omitempty"`
 	Flags      *string    `xml:"Flags,omitempty"`
 	Bitset     *string    `xml:"Bitset,omitempty"`
@@ -218,10 +229,10 @@ type gpifItems struct {
 }
 
 type gpifItem struct {
-	ID      string       `xml:"id,attr,omitempty"`
-	Name    string       `xml:"name,attr,omitempty"`
-	Diagram *gpifDiagram `xml:"Diagram,omitempty"`
-	Chord   *struct{}    `xml:"Chord,omitempty"`
+	ID      string                 `xml:"id,attr,omitempty"`
+	Name    string                 `xml:"name,attr,omitempty"`
+	Diagram *gpifDiagram           `xml:"Diagram,omitempty"`
+	Chord   *nativeChordDefinition `xml:"Chord,omitempty"`
 }
 
 type gpifDiagram struct {
@@ -288,7 +299,23 @@ type gpifArticulation struct {
 	OutputMIDINumber   int    `xml:"OutputMidiNumber"`
 }
 
-func gpifReadPercussionArticulations(instrumentSet, notationPatch *gpifInstrumentSet) []PercussionArticulation {
+// Notation patches reference sounds by name and override staff positions.
+// Only the instrument set carries MIDI, RSE, and notehead definitions.
+type nativeDrumPatch struct {
+	Name      string              `xml:"Name"`
+	LineCount int                 `xml:"LineCount"`
+	Elements  []nativeDrumElement `xml:"Elements>Element"`
+}
+type nativeDrumElement struct {
+	Name          string               `xml:"Name"`
+	Articulations []nativeDrumPosition `xml:"Articulations>Articulation"`
+}
+type nativeDrumPosition struct {
+	Name      string `xml:"Name"`
+	StaffLine int    `xml:"StaffLine"`
+}
+
+func gpifReadPercussionArticulations(instrumentSet *gpifInstrumentSet, notationPatch *nativeDrumPatch) []PercussionArticulation {
 	if instrumentSet == nil {
 		return nil
 	}
@@ -344,8 +371,8 @@ func gpifReadPercussionArticulations(instrumentSet, notationPatch *gpifInstrumen
 		}
 	}
 	if notationPatch != nil {
-		for _, element := range notationPatch.Elements.Elements {
-			for _, patch := range element.Articulations.Articulations {
+		for _, element := range notationPatch.Elements {
+			for _, patch := range element.Articulations {
 				if index, ok := byName[articulationName{element: element.Name, name: patch.Name}]; ok {
 					articulations[index].StaffLine = patch.StaffLine
 				}
@@ -481,31 +508,34 @@ type gpifBeats struct {
 }
 
 type gpifBeat struct {
-	Variation                          int              `xml:"Variation,omitempty"`
-	Timer                              *string          `xml:"Timer,omitempty"`
-	ID                                 string           `xml:"id,attr"`
-	Rhythm                             gpifRhythmRef    `xml:"Rhythm"`
-	Notes                              string           `xml:"Notes,omitempty"`
-	Chord                              string           `xml:"Chord,omitempty"`
-	Dynamic                            string           `xml:"Dynamic,omitempty"`
-	GraceNotes                         string           `xml:"GraceNotes,omitempty"`
-	Fadding                            string           `xml:"Fadding,omitempty"`
-	Tremolo                            string           `xml:"Tremolo,omitempty"`
-	Arpeggio                           string           `xml:"Arpeggio,omitempty"`
-	Hairpin                            string           `xml:"Hairpin,omitempty"`
-	Legato                             *gpifLegato      `xml:"Legato,omitempty"`
-	Lyrics                             *gpifBeatLyrics  `xml:"Lyrics,omitempty"`
-	Slashed                            *struct{}        `xml:"Slashed,omitempty"`
-	DeadSlapped                        *struct{}        `xml:"DeadSlapped,omitempty"`
-	Golpe                              string           `xml:"Golpe,omitempty"`
-	FreeText                           string           `xml:"FreeText,omitempty"`
-	Ottavia                            string           `xml:"Ottavia,omitempty"`
-	TransposedPitchStemOrientation     string           `xml:"TransposedPitchStemOrientation,omitempty"`
-	UserTransposedPitchStemOrientation string           `xml:"UserTransposedPitchStemOrientation,omitempty"`
-	Wah                                string           `xml:"Wah,omitempty"`
-	Whammy                             *gpifWhammy      `xml:"Whammy,omitempty"`
-	Properties                         gpifProperties   `xml:"Properties"`
-	XProperties                        *gpifXProperties `xml:"XProperties,omitempty"`
+	Variation int     `xml:"Variation,omitempty"`
+	Timer     *string `xml:"Timer,omitempty"`
+	ID        string  `xml:"id,attr"`
+	// Guitar Pro resets the duration on GraceNotes. It must precede Rhythm.
+	GraceNotes                                string           `xml:"GraceNotes,omitempty"`
+	Rhythm                                    gpifRhythmRef    `xml:"Rhythm"`
+	Notes                                     string           `xml:"Notes,omitempty"`
+	Chord                                     string           `xml:"Chord,omitempty"`
+	Dynamic                                   string           `xml:"Dynamic,omitempty"`
+	Fadding                                   string           `xml:"Fadding,omitempty"`
+	Tremolo                                   string           `xml:"Tremolo,omitempty"`
+	Arpeggio                                  string           `xml:"Arpeggio,omitempty"`
+	Hairpin                                   string           `xml:"Hairpin,omitempty"`
+	Legato                                    *gpifLegato      `xml:"Legato,omitempty"`
+	Lyrics                                    *gpifBeatLyrics  `xml:"Lyrics,omitempty"`
+	PlaceHolder                               *struct{}        `xml:"PlaceHolder,omitempty"`
+	Slashed                                   *struct{}        `xml:"Slashed,omitempty"`
+	DeadSlapped                               *struct{}        `xml:"DeadSlapped,omitempty"`
+	Golpe                                     string           `xml:"Golpe,omitempty"`
+	FreeText                                  string           `xml:"FreeText,omitempty"`
+	Ottavia                                   string           `xml:"Ottavia,omitempty"`
+	TransposedPitchStemOrientation            string           `xml:"TransposedPitchStemOrientation,omitempty"`
+	TransposedPitchStemOrientationUserDefined *struct{}        `xml:"TransposedPitchStemOrientationUserDefined,omitempty"`
+	UserTransposedPitchStemOrientation        string           `xml:"UserTransposedPitchStemOrientation,omitempty"`
+	Wah                                       string           `xml:"Wah,omitempty"`
+	Whammy                                    *gpifWhammy      `xml:"Whammy,omitempty"`
+	Properties                                gpifProperties   `xml:"Properties"`
+	XProperties                               *gpifXProperties `xml:"XProperties,omitempty"`
 }
 
 type gpifBeatLyrics struct {
@@ -576,20 +606,21 @@ type gpifNotes struct {
 }
 
 type gpifNote struct {
-	Accidental             *string        `xml:"Accidental,omitempty"`
-	Ornament               string         `xml:"Ornament,omitempty"`
-	LetRing                *string        `xml:"LetRing,omitempty"`
-	Trill                  *gpifTrill     `xml:"Trill,omitempty"`
-	Tie                    *gpifTie       `xml:"Tie,omitempty"`
-	ID                     string         `xml:"id,attr"`
-	InstrumentArticulation *int           `xml:"InstrumentArticulation,omitempty"`
-	Vibrato                string         `xml:"Vibrato,omitempty"`
-	LeftFingering          *string        `xml:"LeftFingering,omitempty"`
-	RightFingering         *string        `xml:"RightFingering,omitempty"`
-	AntiAccent             string         `xml:"AntiAccent,omitempty"`
-	Properties             gpifProperties `xml:"Properties"`
-	Accent                 int            `xml:"Accent,omitempty"`
-	Duration               *float64       `xml:"Duration,omitempty"`
+	XProperties            *gpifXProperties `xml:"XProperties,omitempty"`
+	Accidental             *string          `xml:"Accidental,omitempty"`
+	Ornament               string           `xml:"Ornament,omitempty"`
+	LetRing                *string          `xml:"LetRing,omitempty"`
+	Trill                  *gpifTrill       `xml:"Trill,omitempty"`
+	Tie                    *gpifTie         `xml:"Tie,omitempty"`
+	ID                     string           `xml:"id,attr"`
+	InstrumentArticulation *int             `xml:"InstrumentArticulation,omitempty"`
+	Vibrato                string           `xml:"Vibrato,omitempty"`
+	LeftFingering          *string          `xml:"LeftFingering,omitempty"`
+	RightFingering         *string          `xml:"RightFingering,omitempty"`
+	AntiAccent             string           `xml:"AntiAccent,omitempty"`
+	Properties             gpifProperties   `xml:"Properties"`
+	Accent                 int              `xml:"Accent,omitempty"`
+	Duration               *float64         `xml:"Duration,omitempty"`
 }
 
 type gpifTrill struct {

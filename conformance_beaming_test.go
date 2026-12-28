@@ -49,6 +49,12 @@ func TestConformanceBeaming(t *testing.T) {
 func runConformanceBeaming(run *conformanceRun) {
 	assertGraceStemDirections(run)
 	t := run.t
+	legacyStem := gpifBeat{TransposedPitchStemOrientation: "Downward", TransposedPitchStemOrientationUserDefined: &struct{}{}}
+	var imported Beat
+	gpifApplyBeaming(&legacyStem, &imported)
+	var exported gpifBeat
+	gp8BeatBeaming(&imported, &exported)
+	run.Wire("gpifBeat.TransposedPitchStemOrientationUserDefined", exported.UserTransposedPitchStemOrientation, "Downward")
 	source := parseTestFixture(t, "testdata/gp7/tap.gp")
 	rules := source.MeasureHeaders[0].BeamingRules
 	wantRules := &BeamingRules{Duration: NoteValue(DurationEighth), Groups: []int{2, 2, 2}}

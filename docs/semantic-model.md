@@ -153,6 +153,9 @@ track-level tuning labels initialize every staff. A staff-local `Label` element,
 including an explicitly empty element, overrides that inherited label; a
 staff-local tuning property without `Label` keeps the inherited name. GP3
 through GP5 do not author a tuning label, so their imported value is empty.
+The nested GPIF tuning `Flat` marker sets the staff spelling preference for
+open strings. GP8 export mirrors it to `TuningFlat` even after label edits.
+Guitar Pro ignores the companion flag by itself.
 
 `Staff.PartialCapo` owns the partial capo independently from `Staff.CapoFret`.
 Its `Offset` is a non-negative fret offset from the resolved whole capo.
@@ -250,8 +253,8 @@ combined with checked signed 32-bit arithmetic before they enter the model.
 GP8 export preserves the selected MIDI program, primary and effect channels,
 volume, balance, mute state, solo state, sound definitions, and sound changes.
 During import, melodic channel allocation skips channel 10 on every port.
-Once all 240 melodic slots are in use, additional bindings share a melodic
-slot. A repeated parse therefore keeps melodic tracks out of percussion.
+Tracks retain shared channel bindings, including a primary and effect channel
+with the same number. Each track has independent mixer settings.
 `Song.Channels` retains all authored legacy channel-table slots, including
 invalid sentinel program values. Program validation is reference-aware: an
 unused slot does not invalidate the score or block export, while every track
@@ -338,6 +341,8 @@ opening event. To edit visibility on a parsed GPIF score, update its opening
 `TempoAutomation.Hidden` and matching `Song.HideTempo`. Export does not mutate
 either view.
 
+Guitar Pro opens GP3–5 headers above 360 BPM at 120 BPM. Export reports this
+normalization and keeps the original model value. Explicit edits take priority.
 GP5.1's hide-tempo flag survives through the synthesized event;
 pinned AlphaTab discards that legacy source flag but retains GPIF visibility.
 
@@ -573,7 +578,12 @@ The pinned consumer applies that group's flags to every staff in its track.
 Zero source flags select standard notation. GP6–8 track visibility follows the first
 score view in LayoutConfiguration regardless of zoom. Only tracks covered by
 the corresponding PartConfiguration group count receive visibility bytes.
-Missing groups leave the track defaults intact.
+Missing groups leave the track defaults intact. GP8 export keeps the six bytes
+for zoom, view mode and cursor from an imported layout. Track visibility
+edits replace the group flags independently. GPIF `ScoreZoomPolicy` and
+`ScoreZoom` carry the exact saved magnification. The binary zoom index alone
+cannot represent a custom scale. GP7's `MultiVoice` flag can end with a
+literal greater-than sign. GP8 receives the numeric flag without that suffix.
 
 GP8 writes the first staff's resolved configuration for its track.
 Distinct track configurations survive exact pinned consumption, including slash and numbered notation.
@@ -607,6 +617,9 @@ moves them to the previous beat while retaining the raw `Beat.Display` fields.
 GPIF applies primary and secondary beaming XProperties in source order. A later
 primary split or merge replaces an earlier secondary split; a later secondary
 split replaces merge but does not replace primary split.
+GP7 marks explicit transposed stems with `TransposedPitchStemOrientationUserDefined`.
+GP8 exports those stems with `UserTransposedPitchStemOrientation`. Automatic
+directions remain automatic unless the caller changes the preferred direction.
 Known beaming and brush-duration XProperty IDs are accepted and preserved.
 Malformed or orphan brush timing receives scoped invalid-data diagnostics.
 Only future or otherwise unhandled IDs remain explicit unknown syntax.
@@ -711,7 +724,8 @@ because its origin can be outside an imported excerpt. Binary GP3–5 ties
 inherit the most recent pitch in the same track, voice and string, including
 earlier beats of the current bar. The search includes three preceding bars,
 matching the pinned consumer. Without a match, the destination retains its
-recorded fret.
+recorded fret. A sustained binary note carries palm mute, let ring and finger
+vibrato through the tie.
 
 GP8 preserves note pitch, string, dead-note state and complete tie markers.
 Export reports a non-default `SwapAccidentals` preference.
@@ -723,6 +737,11 @@ of 1 uses the default length. Let ring takes precedence. Negative and
 nonfinite values are invalid. Strict export keeps the existing
 `gp8.omit.note-duration-percent` policy for zero, let ring and consumers
 that ignore custom playback lengths.
+
+GP3–5 derives beat dynamics from the first plain attack or compensates for the
+articulation on the leading note. The raw note and grace velocities survive import.
+An unedited binary grace plays one step softer, down to PPP. GP6 rests with
+the default MF marking continue the preceding dynamic within the same voice.
 
 `Beat.Dynamics` is the authored beat-wide value. GP8 uses it when it is set,
 including on a rest. If it is zero, GP8 uses the first note velocity. GPIF has
@@ -737,6 +756,8 @@ requires an allowance for each applicable code and returns no output otherwise.
 
 GPIF has no independent per-note velocity destination. Text remains valid on rests.
 GP8 changes an explicit empty beat to a rest and reports that normalization.
+A GPIF rest marked `PlaceHolder` keeps its duration and gray display on export.
+Changing the beat to a sounded note or dead slap suppresses the rest marker.
 
 `Beat.Legato` preserves the authored GPIF beat-level origin and destination
 flags. The pointer is absent when the source has no `Legato` element. Every
@@ -789,7 +810,8 @@ mix-table volume, playback automation, and envelope timing are independent.
 
 `BeatEffects.VibratoStrength` preserves the beat-wide whammy-bar vibrato as
 `Slight` or `Wide`, independently from note vibrato. Binary GP3 through GP5
-presence maps to `Slight`. For a programmatic score, a nonzero typed strength is
+bar vibrato maps to `Wide`. GP3 finger vibrato sets the note strength to `Slight`.
+For a programmatic score, a nonzero typed strength is
 authoritative and a true legacy `BeatEffects.Vibrato` falls back to `Slight`.
 For an imported beat, editing only one view makes that view authoritative,
 including clearing it. If both views are edited incompatibly, the typed view
@@ -823,11 +845,10 @@ AlphaTab exports. GP8 writes the canonical `Normal` spelling.
 GP8 preserves accents, ghost notes, staccato, palm mute, dead notes, let ring,
 hammer origin, tapping flags, slide flags, harmonic kind, and trill fret.
 
-GPIF carries a trill target fret but no trill speed. Pinned AlphaTab sets
-that speed to a sixteenth note. Authored sixteenth speed preserves without loss.
-Thirty-second and sixty-fourth speeds require `gp8.normalize.trill-duration`.
-Allowed export keeps the target fret and makes duration 16 explicit in Go and
-the pinned consumer. Beat rhythm and other effects do not substitute for speed.
+Guitar Pro stores the trill fret and half-cycle duration in GPIF. Note XProperty
+`688062467` holds 120, 60 or 30 ticks for sixteenth, thirty-second or sixty-fourth
+notes. The pinned AlphaTab reader uses a sixteenth for all three. Export reports
+`gp8.normalize.trill-duration` for that consumer on the two faster subdivisions.
 `NoteEffect.Accent` is authoritative when it is nonzero and emits the exact
 normal, heavy, or tenuto GPIF flag; tenuto uses `0x10`. When `Accent` is
 `NoteAccentNone`, `AccentuatedNote` and `HeavyAccentuatedNote` are compatibility
@@ -839,8 +860,9 @@ Beat-level vibrato uses the separate `BeatEffects.VibratoStrength` contract.
 
 `BeatEffects.WahPedal` preserves a beat-local None, Open, or Closed event.
 None means no event; it does not reset an earlier pedal event. GPIF writes
-Open and Closed on the owning beat. GP5 maps legacy values 0..99 to Open and
-100..127 to Closed. Value -1 means no event. Values below -1 remain in
+Open and Closed on the owning beat. GP5 maps 0..49 to Open and 51..100 to Closed.
+The midpoint 50 has no corresponding pedal event. Value -1 means no event.
+Values outside -1..100 remain in
 `MixTableChange.Wah.Value` with `Binary.Beat.Wah.Unsupported`; GPIF export
 reports `gp8.omit.wah-legacy-state`. GP3 and GP4 have no wah event byte.
 
@@ -941,6 +963,11 @@ instrument set because the pinned consumer applies that set only to staves that
 already exist. GPIF stores one percussion notation line count per track. Equal
 staff values are preserved; a later conflicting value is reported and strict
 export refuses it unless that exact normalization is allowed.
+GP8 preserves named percussion notation patches by element and articulation
+name. The current staff line count and articulation positions control the
+patch on export. Patches contain no MIDI definitions. A nonstandard line count
+without a source patch receives a custom patch so Guitar Pro keeps the staff
+instead of applying its five-line drum kit default.
 
 `HarmonicEffect.FretFloat` is authoritative when both harmonic fret fields are
 present. GP8 reports a conflicting legacy `Fret` value as a normalization. It
@@ -1282,6 +1309,7 @@ If both fields are empty, export emits an empty array to retain the explicit sco
 Reimport then exposes an empty array instead of nil. An explicit empty track scope continues to override score counts.
 Positive counts must fit a signed 32-bit integer. The consumer default for an absent count is three.
 `MeasureHeader.DisplayScale` and `Measure.DisplayScale` retain independent positive finite scales. Nil means absent and resolves to one.
+The separate native bar float 1124139521 survives scale edits independently.
 GPIF uses master XProperty 1124073984 and bar XProperty 1124139520. Both export as Double; bar import also accepts Float, with Double taking precedence.
 Each parsed bar occurrence owns its scale. Legacy line-break and display-width policies remain separate.
 
@@ -1320,7 +1348,8 @@ Changing these requests does not remove measures or change their order.
 `NoteEffect.HammerDestination` owns the separate GPIF destination marker.
 Each boolean controls its own GP8 property. Changing or clearing one does not
 change the other. Finalization preserves both values and does not invent an
-endpoint or a chain. GP3 through GP5 provide the legacy origin flag only.
+endpoint or a chain. GP3 through GP5 provide the legacy origin flag. On import a change of
+fret on the same string in the following beat establishes the destination.
 
 A GPIF `HopoDestination` with an `Enable` child sets the destination marker.
 The child text does not control presence. A missing child produces an invalid

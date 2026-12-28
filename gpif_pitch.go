@@ -118,7 +118,7 @@ func gpifAuditNoteSpelling(context *parseContext, source *gpifNote, note *Note, 
 	if validSource && note.AccidentalMode != NoteAccidentalDefault {
 		_, selected := gpifAuthoredAccidental(source.Properties.Properties)
 		if selected != nil && selected.Pitch != nil {
-			if !alternateContext {
+			if !alternateContext && concertMode == transposedMode {
 				concertPitch = nil
 			}
 			note.rememberAccidentalSource(*selected, concertPitch, staff, measure, beat)

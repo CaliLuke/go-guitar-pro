@@ -43,7 +43,8 @@ type Note struct {
 	// tie direction explicitly, such as GPIF.
 	TieOrigin                  bool
 	Kind                       NoteType
-	velocityExplicit           bool
+	numberedPosition           *nativeNumberedPosition
+	accentBitTwo               bool
 	accidentalSource           *noteAccidentalSource
 	bendSource                 *noteBendSource
 	percussionPitchPlaceholder bool
@@ -105,9 +106,6 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, no
 					return err
 				}
 			}
-			if note.velocityExplicit {
-				beat.Dynamics = note.Velocity
-			}
 			// A GP3–5 string slot may carry effects without a type or fret.
 			// Keep its grace at the same time without adding a spurious note.
 			if noteFlags&0x20 == 0 {
@@ -115,7 +113,7 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, no
 					graceBeat := defaultBeat()
 					graceBeat.isGrace, graceBeat.graceOnBeat = true, grace.IsOnBeat
 					graceBeat.Duration.Value = uint16(grace.Duration)
-					graceBeat.Dynamics = grace.Velocity
+					graceBeat.Dynamics = grace.playbackVelocity()
 					graceBeat.Notes = []Note{grace.pitchedNote(note.String)}
 					voice.Beats = append(voice.Beats, graceBeat)
 				}
@@ -138,18 +136,52 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, no
 			beat.Notes = append(beat.Notes, note)
 		}
 	}
+	beat.Dynamics = legacyBeatDynamic(beat.Notes, s.Version.Number[0])
 	return nil
+}
+
+// Guitar Pro stores velocities after articulation in binary files. GPIF
+// applies the articulation during playback, so undo that adjustment once.
+func legacyBeatDynamic(notes []Note, major byte) int16 {
+	if len(notes) == 0 {
+		return Forte - VelocityIncrement
+	}
+	// A plain attack supplies the marking when a chord mixes attacks.
+	for i := range notes {
+		n := &notes[i]
+		if !n.Effect.GhostNote && !n.Effect.AccentuatedNote && !n.Effect.HeavyAccentuatedNote {
+			return n.Velocity
+		}
+	}
+	n := &notes[0]
+	delta := int16(0)
+	switch {
+	case n.Effect.GhostNote:
+		delta = VelocityIncrement
+		if major < 5 {
+			delta *= 2
+		}
+	case n.Effect.HeavyAccentuatedNote:
+		delta = -2 * VelocityIncrement
+	case n.Effect.AccentuatedNote:
+		delta = -VelocityIncrement
+		if major < 5 {
+			delta *= 2
+		}
+	}
+	value := n.Velocity + delta
+	if value < MinVelocity || value > 127 {
+		return n.Velocity
+	}
+	return value
 }
 
 func (s *Song) readNote(c *cursor, note *Note, guitarString GuitarString, trackIndex int, flags byte) error {
 	note.String = guitarString.Number
 	note.Effect.GhostNote = (flags & 0x04) == 0x04
-	note.Effect.HeavyAccentuatedNote = (flags & 0x02) == 0x02
+	// The heavy accent flag was introduced in GP5.
 	note.Effect.AccentuatedNote = (flags & 0x40) == 0x40
-	switch {
-	case note.Effect.HeavyAccentuatedNote:
-		note.Effect.Accent = NoteAccentHeavy
-	case note.Effect.AccentuatedNote:
+	if note.Effect.AccentuatedNote {
 		note.Effect.Accent = NoteAccentNormal
 	}
 
@@ -176,7 +208,6 @@ func (s *Song) readNote(c *cursor, note *Note, guitarString GuitarString, trackI
 			return velocityErr
 		}
 		note.Velocity = unpackVelocity(int16(v))
-		note.velocityExplicit = true
 	}
 	if (flags & 0x20) == 0x20 {
 		fret, fretErr := c.readSignedByte()
@@ -238,7 +269,6 @@ func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trac
 			return velocityErr
 		}
 		note.Velocity = unpackVelocity(int16(v))
-		note.velocityExplicit = true
 	}
 	if (flags & 0x20) == 0x20 {
 		fret, fretErr := c.readSignedByte()

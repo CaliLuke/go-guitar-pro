@@ -15,6 +15,14 @@ const layoutValue = "independent system counts and display scales"
 func TestConformanceSystemLayout(t *testing.T) { runConformanceSystemLayout(newConformanceRun(t)) }
 func runConformanceSystemLayout(run *conformanceRun) {
 	t := run.t
+	nativeView := parseTestFixture(t, "testdata/gp7/notation-legend.gp")
+	view := conformanceWireDocument(t, mustStringNumberExport(t, nativeView)).Score
+	run.Wire("gpifScore.ZoomPolicy", view.ZoomPolicy, "Value")
+	run.Wire("gpifScore.Zoom", view.Zoom, "2.10204")
+	run.Wire("gpifScore.MultiVoice", view.MultiVoice, "1")
+	nativeBars := parseTestFixture(t, "testdata/gp7/beams-advanced.gp")
+	nativeLayout := conformanceWireDocument(t, mustStringNumberExport(t, nativeBars))
+	run.Wire("gpifXProperty.Float", *nativeLayout.Bars.Bars[9].XProperties.Properties[0].Float, "0.924269")
 	for _, inherit := range []bool{false, true} {
 		s := semanticExportProbeSong(t)
 		s.SystemLayout = &SystemLayout{DefaultBarsPerSystem: 5, BarsPerSystem: []int{2, 4}}
@@ -231,5 +239,26 @@ func TestAlphaTabEmptyTrackLayoutAuthority(t *testing.T) {
 		if facts.Default != 5 || !reflect.DeepEqual(facts.Systems, []int{2, 4}) || facts.Tracks[0].Default != 3 || len(facts.Tracks[0].Systems) != 0 {
 			t.Fatalf("explicit track scope lost: %#v", facts)
 		}
+	}
+}
+
+func TestNativeBarLayoutFloatValidation(t *testing.T) {
+	valid := gpifXProperty{ID: gpifBarLayoutFloatID, Float: stringPointer("0.924269")}
+	for _, props := range [][]gpifXProperty{
+		{{ID: gpifBarLayoutFloatID}}, {valid, valid},
+		{{ID: gpifBarLayoutFloatID, Float: stringPointer("NaN")}},
+		{{ID: gpifBarLayoutFloatID, Float: stringPointer("1e40")}},
+	} {
+		if _, err := readBarLayoutFloat(&gpifXProperties{Properties: props}); err == nil {
+			t.Errorf("accepted malformed native bar properties %+v", props)
+		}
+	}
+	scale := 1.5
+	props := gp8BarLayout(&Measure{DisplayScale: &scale, nativeLayoutFloat: *valid.Float})
+	if raw, err := readBarLayoutFloat(props); err != nil || raw != *valid.Float {
+		t.Errorf("supplemental float = %s, %v", raw, err)
+	}
+	if got, err := readGPIFDisplayScale(props, gpifBarScaleID, true); err != nil || got == nil || *got != scale {
+		t.Errorf("scale = %v, %v", got, err)
 	}
 }

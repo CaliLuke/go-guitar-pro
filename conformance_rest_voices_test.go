@@ -31,6 +31,9 @@ type restBeatFact struct {
 
 func runConformanceTimedEmptyVoice(run *conformanceRun) {
 	t := run.t
+	placeholder := parseTestFixture(t, "testdata/gp7/chord-no-diagram.gp")
+	wireRest := conformanceWireDocument(t, mustStringNumberExport(t, placeholder)).Beats.Beats
+	run.Wire("gpifBeat.PlaceHolder", []bool{wireRest[0].PlaceHolder != nil, wireRest[1].PlaceHolder != nil}, []bool{false, true})
 	legacy := parseTestFixture(t, "testdata/gp5/key-signatures.gp5")
 	filled := mustStringNumberExport(t, legacy)
 	parsed, parseErr := Parse(filled)

@@ -58,9 +58,9 @@ func runConformanceWah(run *conformanceRun) {
 		{-2, WahPedalNone, []string{"gp8.omit.wah-legacy-state", "gp8.omit.wah-display"}},
 		{-1, WahPedalNone, []string{}},
 		{0, WahPedalOpen, []string{"gp8.omit.wah-display"}},
-		{99, WahPedalOpen, []string{"gp8.normalize.wah-legacy-value", "gp8.omit.wah-display"}},
+		{99, WahPedalClosed, []string{"gp8.normalize.wah-legacy-value", "gp8.omit.wah-display"}},
 		{100, WahPedalClosed, []string{"gp8.omit.wah-display"}},
-		{127, WahPedalClosed, []string{"gp8.normalize.wah-legacy-value", "gp8.omit.wah-display"}},
+		{127, WahPedalNone, []string{"gp8.omit.wah-legacy-state", "gp8.omit.wah-display"}},
 	} {
 		probe := consumerLimitSong(run.t)
 		b := &probe.Tracks[0].Measures[0].Voices[0].Beats[0]
@@ -114,7 +114,7 @@ func TestAlphaTabWah(t *testing.T) {
 	}
 	var original []beatTechniqueFact
 	readAlphaTabOracleFacts(t, "--beat-techniques", "testdata/gp5/Wah.gp5", &original)
-	for _, value := range []int8{-128, -2, -1, 0, 1, 99, 100, 101, 127} {
+	for _, value := range []int8{-128, -2, -1, 0, 1, 49, 50, 51, 99, 100, 101, 127} {
 		input := slices.Clone(source)
 		input[1927] = byte(value)
 		var raw []beatTechniqueFact
@@ -142,6 +142,15 @@ func TestAlphaTabWah(t *testing.T) {
 			t.Fatal(e)
 		}
 		var target []beatTechniqueFact
+		// Native GP5 uses the midpoint as neutral. AlphaTab uses 100 as its binary threshold.
+		switch {
+		case value >= 0 && value < 50:
+			want[8].Wah = 1
+		case value > 50 && value <= 100:
+			want[8].Wah = 2
+		default:
+			want[8].Wah = 0
+		}
 		readAlphaTabOracleFacts(t, "--beat-techniques", writeConformanceFixture(t, output), &target)
 		if !reflect.DeepEqual(target, want) {
 			t.Fatalf("binary value %d target=%#v want=%#v", value, target, want)

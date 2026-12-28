@@ -119,9 +119,9 @@ type graceBeatKey struct {
 
 type gp8GraceGroup struct {
 	graceBeatKey
-	timer *BeatTimer
-	stem  VoiceDirection
-	notes []Note
+	timer               *BeatTimer
+	stem, automaticStem VoiceDirection
+	notes               []Note
 }
 
 func graceBeatIdentity(grace *GraceEffect) graceBeatKey {
@@ -130,7 +130,7 @@ func graceBeatIdentity(grace *GraceEffect) graceBeatKey {
 	if _, supported := gp8NoteValue(duration.Value); !supported {
 		duration.Value = uint16(DurationThirtySecond)
 	}
-	velocity := grace.Velocity
+	velocity := grace.playbackVelocity()
 	if velocity == 0 {
 		velocity = DefaultVelocity
 	}
@@ -191,7 +191,7 @@ func (builder *gp8Builder) graceGroups(trackIndex int, beat *Beat, sequence uint
 				}
 			}
 			if groupIndex < 0 {
-				groups = append(groups, gp8GraceGroup{graceBeatKey: key, timer: grace.Timer, stem: grace.PreferredBeamDirection})
+				groups = append(groups, gp8GraceGroup{graceBeatKey: key, timer: grace.Timer, stem: grace.PreferredBeamDirection, automaticStem: grace.automaticStem})
 				groupIndex = len(groups) - 1
 			}
 			// A generated grace owns only its grace fields and string context.
@@ -231,7 +231,7 @@ func (builder *gp8Builder) addGraceGroups(trackIndex int, staffStrings []GuitarS
 			Dynamic:    gp8VelocityToDynamic(group.velocity),
 			GraceNotes: graceKind,
 		}
-		gp8StemDirection(group.stem, &result)
+		gp8StemDirection(group.stem, group.automaticStem, &result)
 		noteIDs := make([]string, 0, len(group.notes))
 		for noteIndex := range group.notes {
 			noteID, err := builder.addNote(trackIndex, staffStrings, &group.notes[noteIndex])
@@ -254,6 +254,9 @@ func (builder *gp8Builder) addBeat(trackIndex, staffIndex int, staffStrings []Gu
 	}
 	beatID := strconv.Itoa(len(builder.doc.Beats.Beats))
 	result := gpifBeat{Timer: gp8BeatTimer(beat.Timer), ID: beatID, Rhythm: gpifRhythmRef{Ref: rhythmID}, FreeText: beat.Text}
+	if beat.placeholderRest && beat.Status == BeatStatusRest && len(beat.Notes) == 0 && !beat.DeadSlapped {
+		result.PlaceHolder = &struct{}{}
+	}
 	if beat.Slashed {
 		result.Slashed = &struct{}{}
 	}
@@ -317,7 +320,7 @@ func (builder *gp8Builder) addBeat(trackIndex, staffIndex int, staffStrings []Gu
 	if tremolo, _ := beat.resolvedTremoloPicking(); tremolo != nil {
 		result.Tremolo, _ = gp8TremoloPickingValue(tremolo)
 	}
-	result.Whammy = gp8Whammy(beat.Effect.TremoloBar)
+	result.Whammy = builder.convertWhammy(beat).whammy
 	switch beat.Effect.Hairpin {
 	case HairpinCrescendo:
 		result.Hairpin = "Crescendo"
@@ -350,6 +353,7 @@ func (builder *gp8Builder) addBeat(trackIndex, staffIndex int, staffStrings []Gu
 		}
 		result.XProperties.Properties = append(result.XProperties.Properties, gp8IntXProperty(gpifBeatBrushDurationID, stroke.ticks))
 	}
+	beat.strokeTiming.write(&result, stroke)
 	switch beat.Octave {
 	case OctaveOttava:
 		result.Ottavia = "8va"
@@ -425,6 +429,11 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 	if track.PercussionTrack && note.isUnassignedDrum() {
 		properties = nil
 	} else if !track.PercussionTrack && note.String == 0 {
+		if pos := note.numberedPosition; pos != nil && pos.midi == note.Value && int(pos.str) <= len(staffStrings) && int(staffStrings[pos.str-1].Value)+pos.fret == midi {
+			fret = pos.fret
+			raw := float64(len(staffStrings) - int(pos.str))
+			properties = append(properties, gpifProperty{Name: "String", String: &raw})
+		}
 		octave, tone := midi/12, midi%12
 		// Native GP8 persists Fret and Midi for absolute notes. Also
 		// supply the octave and tone read by GP6-compatible consumers.
@@ -447,7 +456,13 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 			return "", fmt.Errorf("note %s: %w", noteID, err)
 		}
 		midi = nativeMIDI
-		properties = append(pitches, properties...)
+		// Native GP8 assigns the numeric octave as it encounters Octave.
+		// Apply the final spelling afterwards for C-flat and B-sharp.
+		if note.numberedPosition != nil && fret < 0 {
+			properties = append(properties, pitches...)
+		} else {
+			properties = append(pitches, properties...)
+		}
 	} else if track.PercussionTrack && note.percussionPitchPlaceholder {
 		empty := ""
 		pitch := gpifPitch{Step: "C", Accidental: &empty, Octave: -1}
@@ -558,6 +573,12 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 	}
 	if note.Effect.Trill != nil {
 		result.Trill = &gpifTrill{Fret: int(note.Effect.Trill.Fret)}
+		if ticks := nativeTrillTicks(note.Effect.Trill.Duration); ticks > 0 {
+			result.XProperties = &gpifXProperties{Properties: []gpifXProperty{gp8IntXProperty(nativeTrillPeriodID, ticks)}}
+		}
+	}
+	if note.accentBitTwo {
+		result.Accent |= 2
 	}
 	if note.Effect.Staccato {
 		result.Accent |= 0x01
@@ -593,6 +614,9 @@ func gp8NoteFingering(value Fingering, explicit bool) (string, bool) {
 }
 
 func gp8BarClef(song *Song, trackIndex int, measure *Measure) string {
+	if measure.Clef == MeasureClefTreble && measure.sourceClef == "G2" {
+		return "G2"
+	}
 	if song.Tracks[trackIndex].PercussionTrack {
 		return "Neutral"
 	}

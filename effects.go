@@ -50,6 +50,8 @@ type BendEffect struct {
 
 // GraceEffect represents a grace note effect.
 type GraceEffect struct {
+	automaticStem  VoiceDirection
+	sourceVelocity int16
 	// AccidentalMode controls this grace's spelling independently of its owner.
 	AccidentalMode             NoteAccidentalMode
 	accidentalSource           *noteAccidentalSource
@@ -174,8 +176,8 @@ type NoteEffect struct {
 	Staccato             bool
 	// Hammer preserves the authored hammer/pull origin marker.
 	Hammer bool
-	// HammerDestination preserves the authored GPIF destination marker independently
-	// from Hammer and consumer-derived links. Direct edits control GP8 emission.
+	// HammerDestination preserves the authored GPIF marker. For binary files
+	// the reader derives it once from adjacent frets. Direct edits control GP8 emission.
 	// Finalization does not add, remove, or infer either endpoint.
 	HammerDestination bool
 	// Tapped preserves the GPIF Tapped note property independently from a
@@ -339,6 +341,16 @@ func canonicalizeStandardWhammyPoints(points []BendPoint) []BendPoint {
 	return points
 }
 
+// Preserve the binary velocity byte in the model. For an unedited
+// grace, Guitar Pro applies one step of attenuation with a PPP floor.
+func (grace GraceEffect) playbackVelocity() int16 {
+	v := grace.Velocity
+	if v == grace.sourceVelocity && v > MinVelocity && v <= 127 {
+		return v - VelocityIncrement
+	}
+	return v
+}
+
 // readGraceEffect reads a grace note effect (GP3/GP4).
 func (s *Song) readGraceEffect(c *cursor) (GraceEffect, error) {
 	fret, err := c.readSignedByte()
@@ -351,6 +363,7 @@ func (s *Song) readGraceEffect(c *cursor) (GraceEffect, error) {
 		return g, err
 	}
 	g.Velocity = unpackVelocity(int16(velByte))
+	g.sourceVelocity = g.Velocity
 	transByte, err := c.readSignedByte()
 	if err != nil {
 		return g, err
@@ -381,6 +394,7 @@ func (s *Song) readGraceEffectV5(c *cursor) (GraceEffect, error) {
 		return g, err
 	}
 	g.Velocity = unpackVelocity(int16(velByte))
+	g.sourceVelocity = g.Velocity
 	transByte, err := c.readByte()
 	if err != nil {
 		return g, err

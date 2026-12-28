@@ -160,6 +160,9 @@ func gpifTextNeedsEscaping(text string) bool {
 
 func (score gpifScore) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
 	return encoder.EncodeElement(struct {
+		ZoomPolicy    string    `xml:"ScoreZoomPolicy,omitempty"`
+		Zoom          string    `xml:"ScoreZoom,omitempty"`
+		MultiVoice    string    `xml:"MultiVoice,omitempty"`
 		SystemDefault *string   `xml:"ScoreSystemsDefaultLayout,omitempty"`
 		SystemLayout  *string   `xml:"ScoreSystemsLayout,omitempty"`
 		Title         gpifCDATA `xml:"Title"`
@@ -174,6 +177,7 @@ func (score gpifScore) MarshalXML(encoder *xml.Encoder, start xml.StartElement) 
 		Instructions  gpifCDATA `xml:"Instructions"`
 		Notices       gpifCDATA `xml:"Notices"`
 	}{
+		score.ZoomPolicy, score.Zoom, score.MultiVoice,
 		score.SystemDefault, score.SystemLayout,
 		gpifCDATA(score.Title), gpifCDATA(score.SubTitle), gpifCDATA(score.Artist),
 		gpifCDATA(score.Album), gpifCDATA(score.Words), gpifCDATA(score.Music),
@@ -187,4 +191,15 @@ func (line gpifLyricLine) MarshalXML(encoder *xml.Encoder, start xml.StartElemen
 		Text   gpifCDATA `xml:"Text"`
 		Offset int       `xml:"Offset"`
 	}{gpifCDATA(line.Text), line.Offset}, start)
+}
+
+// Native Guitar Pro drops plain character data inside beat lyric lines.
+func (lyrics gpifBeatLyrics) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
+	lines := make([]gpifCDATA, len(lyrics.Lines))
+	for i, line := range lyrics.Lines {
+		lines[i] = gpifCDATA(line)
+	}
+	return encoder.EncodeElement(struct {
+		Lines []gpifCDATA `xml:"Line"`
+	}{lines}, start)
 }

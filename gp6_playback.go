@@ -113,3 +113,25 @@ func (track *Track) gp6Sound(key gp6SoundKey, chain nativeChain) (TrackSound, *n
 	}
 	return sound, patch
 }
+
+// GP6 writes an MF placeholder on rests. Guitar Pro carries the last
+// attack across the rest, within the same voice and staff.
+func (track *Track) resolveGP6RestDynamics() {
+	for si := range track.Staves {
+		last := make(map[int]int16)
+		for _, m := range track.Staves[si].Measures {
+			for v, voice := range m.Voices {
+				for i := range voice.Beats {
+					b := &voice.Beats[i]
+					if b.isGrace || b.Status == BeatStatusEmpty {
+						continue
+					}
+					if b.Status == BeatStatusRest && b.Dynamics == Forte-VelocityIncrement && last[v] != 0 {
+						b.Dynamics = last[v]
+					}
+					last[v] = b.Dynamics
+				}
+			}
+		}
+	}
+}

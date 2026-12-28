@@ -127,19 +127,19 @@ func TestWahPublicStatesAndEdits(t *testing.T) {
 }
 
 func TestWahLegacyValuesAndPolicy(t *testing.T) {
-	for _, value := range []int8{-128, -2, -1, 0, 1, 99, 100, 101, 127} {
+	for _, value := range []int8{-128, -2, -1, 0, 1, 49, 50, 51, 99, 100, 101, 127} {
 		for _, display := range []bool{false, true} {
 			song := notationPublicSong(t)
 			b := &song.Tracks[0].Measures[0].Voices[0].Beats[0]
 			b.Effect.MixTableChange = &gp.MixTableChange{Wah: &gp.WahEffect{Value: value, Display: display}}
 			want := gp.WahPedalNone
 			codes := []string{}
-			if value >= 100 {
+			if value > 50 && value <= 100 {
 				want = gp.WahPedalClosed
-			} else if value >= 0 {
+			} else if value >= 0 && value < 50 {
 				want = gp.WahPedalOpen
 			}
-			if value < -1 {
+			if value < -1 || value > 100 || value == 50 {
 				codes = append(codes, "gp8.omit.wah-legacy-state")
 			} else if value != -1 && value != 0 && value != 100 {
 				codes = append(codes, "gp8.normalize.wah-legacy-value")
@@ -204,7 +204,7 @@ func TestWahCompleteBinaryBoundaries(t *testing.T) {
 	if source[1927] != 254 {
 		t.Fatal("original final wah byte moved")
 	}
-	for _, value := range []int8{-128, -2, -1, 0, 1, 99, 100, 101, 127} {
+	for _, value := range []int8{-128, -2, -1, 0, 1, 49, 50, 51, 99, 100, 101, 127} {
 		input := slices.Clone(source)
 		input[1927] = byte(value)
 		parsed, err := gp.ParseWithOptions(input, gp.ParseOptions{})
@@ -213,9 +213,9 @@ func TestWahCompleteBinaryBoundaries(t *testing.T) {
 		}
 		beat := parsed.Song.Tracks[0].Measures[1].Voices[0].Beats[0]
 		want := gp.WahPedalNone
-		if value >= 100 {
+		if value > 50 && value <= 100 {
 			want = gp.WahPedalClosed
-		} else if value >= 0 {
+		} else if value >= 0 && value < 50 {
 			want = gp.WahPedalOpen
 		}
 		if beat.Effect.WahPedal != want || beat.Effect.MixTableChange.Wah.Value != value {
@@ -224,11 +224,11 @@ func TestWahCompleteBinaryBoundaries(t *testing.T) {
 		found := slices.ContainsFunc(parsed.Diagnostics, func(d gp.ParseDiagnostic) bool {
 			return d.Code == "Binary.Beat.Wah.Unsupported" && d.BinaryOffset != nil && *d.BinaryOffset == 1928
 		})
-		if found != (value < -1) {
+		if found != (value < -1 || value > 100) {
 			t.Fatalf("value %d diagnostics %#v", value, parsed.Diagnostics)
 		}
 		_, strictErr := gp.ParseWithOptions(input, gp.ParseOptions{Strict: true})
-		if value < -1 {
+		if value < -1 || value > 100 {
 			var rejection *gp.StrictParseError
 			if !errors.As(strictErr, &rejection) || !slices.ContainsFunc(rejection.Diagnostics, func(d gp.ParseDiagnostic) bool { return d.Code == "Binary.Beat.Wah.Unsupported" }) {
 				t.Fatal("strict did not reject legacy state")

@@ -3,6 +3,7 @@
 package goguitarpro
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -53,11 +54,13 @@ func playbackProfile(program int, percussion bool) *legacyPlaybackProfile {
 // The source strip contains EQ and exact gain/pan fractions which cannot
 // be recovered from two rounded MIDI values. Edits replace only their slot.
 type nativePlayback struct {
-	instrument, icon, strip string
-	perString               bool
-	channel                 MidiChannel
-	gp6                     *gpifTrackRSE
-	patches                 map[TrackSound]*nativePatch
+	autoBrush                                bool
+	palmMute, autoAccentuation, playingStyle string
+	instrument, icon, strip                  string
+	perString                                bool
+	channel                                  MidiChannel
+	gp6                                      *gpifTrackRSE
+	patches                                  map[TrackSound]*nativePatch
 }
 
 // Label edits never change sound identity. Keep each patch bound to its
@@ -71,7 +74,12 @@ func (p *nativePlayback) remember(sound TrackSound, patch *nativePatch) {
 }
 
 func (track *Track) readPlayback(t gpifTrack, channel MidiChannel) {
-	p := nativePlayback{channel: channel, icon: t.Icon, perString: t.PerString != nil}
+	p := nativePlayback{autoBrush: t.AutoBrush != nil, palmMute: t.PalmMute, autoAccentuation: t.AutoAccentuation, playingStyle: t.PlayingStyle, channel: channel, icon: t.Icon, perString: t.PerString != nil}
+	for _, property := range t.Properties {
+		if property.Name == "AutoBrush" && property.Enable != nil {
+			p.autoBrush = true
+		}
+	}
 	if t.Instrument != nil {
 		p.instrument = t.Instrument.Ref
 	}
@@ -93,6 +101,15 @@ func (track *Track) readPlayback(t gpifTrack, channel MidiChannel) {
 }
 
 func (track *Track) applyPlayback(out *gpifTrack, channel MidiChannel, binary, gp6 bool) {
+	if track.playback.autoBrush {
+		out.AutoBrush = &struct{}{}
+	}
+	out.PalmMute = track.playback.palmMute
+	out.AutoAccentuation = track.playback.autoAccentuation
+	out.PlayingStyle = track.playback.playingStyle
+	if binary && !track.PercussionTrack {
+		out.PlayingStyle = map[int]string{33: "StringedFinger", 34: "StringedPick", 36: "BassSlap", 37: "BassSlap"}[out.Sounds.Sounds[0].Program]
+	}
 	out.Icon = track.playback.icon
 	perString := track.playback.perString
 	if binary || gp6 {
@@ -161,18 +178,21 @@ func (track *Track) applyPlayback(out *gpifTrack, channel MidiChannel, binary, g
 	out.RSE.ChannelStrip.Parameters = strings.Join(parts, " ")
 }
 
-func readTuningInstrument(t gpifTrack, index int) string {
-	if t.Instrument != nil && t.Instrument.Ref == "vln" {
-		return "Undefined"
-	}
+func readTuningPresentation(t gpifTrack, index int) (instrument string, flat bool) {
 	props := t.Properties
 	if index < len(t.Staves.Staff) {
-		props = t.Staves.Staff[index].Properties
+		staff := t.Staves.Staff[index].Properties
+		props = slices.Concat(staff, props)
 	}
 	for _, prop := range props {
-		if prop.Name == "Tuning" {
-			return prop.Instrument
+		if prop.Name == "Tuning" && prop.Pitches != "" {
+			// Guitar Pro reads the nested Flat element, then mirrors it to TuningFlat.
+			instrument, flat = prop.Instrument, prop.Flat != nil
+			break
 		}
 	}
-	return ""
+	if t.Instrument != nil && t.Instrument.Ref == "vln" {
+		instrument = "Undefined"
+	}
+	return instrument, flat
 }

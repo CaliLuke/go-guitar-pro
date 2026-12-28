@@ -155,14 +155,14 @@ func TestGP5PlaybackChannelsUseAuthoredPairs(t *testing.T) {
 	}
 }
 
-func TestGP5LastExplicitNoteDynamicAppliesToBeat(t *testing.T) {
+func TestGP5LeadingNoteDynamicAppliesToBeat(t *testing.T) {
 	song := parseTestFixture(t, "testdata/gp5/Demo v5.gp5")
 	beat := song.Tracks[0].Measures[0].Voices[0].Beats[0]
 	if len(beat.Notes) != 3 {
 		t.Fatalf("opening beat notes = %d, want 3", len(beat.Notes))
 	}
-	if beat.Notes[0].Velocity != Forte || beat.Dynamics != MinVelocity+VelocityIncrement*7 {
-		t.Errorf("opening note/beat dynamics = %d/%d, want %d/%d", beat.Notes[0].Velocity, beat.Dynamics, Forte, MinVelocity+VelocityIncrement*7)
+	if beat.Notes[0].Velocity != Forte || beat.Dynamics != Forte {
+		t.Errorf("opening note/beat dynamics = %d/%d, want %d/%d", beat.Notes[0].Velocity, beat.Dynamics, Forte, Forte)
 	}
 }
 

@@ -128,7 +128,11 @@ type BeatEffects struct {
 
 // Beat contains multiple notes.
 type Beat struct {
-	gp6Variation int
+	placeholderRest bool
+	whammySource    *nativeWhammySource
+	automaticStem   VoiceDirection
+	strokeTiming    *nativeStrokeTiming
+	gp6Variation    int
 	// Timer owns this beat's timer request. Nil means no timer; a present record
 	// with nil Milliseconds requests a derived timer. Direct edits control export.
 	Timer *BeatTimer
@@ -176,8 +180,8 @@ type Beat struct {
 	Duration    Duration
 	// Dynamics is the beat-wide MIDI velocity authored by Guitar Pro. Zero means
 	// absent and lets export use the first note velocity. A nonzero value must be
-	// within 1..127. GP3-5 stores the value on notes, but the last explicit value
-	// applies to the whole beat during playback.
+	// within 1..127. GP3-5 derives this marking from the leading note,
+	// compensating for its attack. Note.Velocity retains the binary value.
 	Dynamics    int16
 	Display     BeatDisplay
 	Octave      Octave
@@ -265,6 +269,9 @@ func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (i
 		return 0, fmt.Errorf("readBeat notes at %d (flags=0x%02x): %w", c.pos, flags, err)
 	}
 	beat.promoteLegacyTremoloPicking()
+	if whammy := beat.Effect.TremoloBar; whammy != nil && s.Version.Number[0] >= 4 && len(whammy.Points) >= 3 {
+		beat.whammySource = &nativeWhammySource{legacy: true, points: cloneCurvePoints(whammy.Points)}
+	}
 	beat.Effect.rememberRasgueado()
 	beat.importLegacyTechniques()
 	if value, present := beat.Effect.legacyWahValue(); present {
@@ -350,8 +357,12 @@ func (s *Song) readBeatEffectsV3(c *cursor, noteEffect *NoteEffect) (BeatEffects
 	if err != nil {
 		return be, *noteEffect, err
 	}
-	if flags&0x03 != 0 {
-		be.setImportedVibrato(BeatVibratoSlight)
+	if flags&1 != 0 {
+		noteEffect.Vibrato = true
+		noteEffect.VibratoStrength = NoteVibratoSlight
+	}
+	if flags&2 != 0 {
+		be.setImportedVibrato(BeatVibratoWide)
 	}
 	be.setImportedFade(BeatFadeNone)
 	if (flags & 0x10) == 0x10 {
@@ -402,7 +413,7 @@ func (s *Song) readBeatEffectsV4(c *cursor) (BeatEffects, error) {
 		return be, err
 	}
 	if (flags1 & 0x02) == 0x02 {
-		be.setImportedVibrato(BeatVibratoSlight)
+		be.setImportedVibrato(BeatVibratoWide)
 	}
 	be.setImportedFade(BeatFadeNone)
 	if (flags1 & 0x10) == 0x10 {

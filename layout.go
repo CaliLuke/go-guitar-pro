@@ -27,6 +27,38 @@ type SystemLayout struct {
 
 const gpifMasterScaleID = "1124073984"
 const gpifBarScaleID = "1124139520"
+const gpifBarLayoutFloatID = "1124139521"
+
+// Guitar Pro retains this independent single-precision bar property on
+// GP7 import. It must not override the editable display scale.
+func readBarLayoutFloat(props *gpifXProperties) (string, error) {
+	if props == nil {
+		return "", nil
+	}
+	var raw string
+	for _, p := range props.Properties {
+		if p.ID != gpifBarLayoutFloatID {
+			continue
+		}
+		if p.Float == nil || raw != "" {
+			return "", fmt.Errorf("missing or duplicate layout float")
+		}
+		raw = strings.TrimSpace(*p.Float)
+		v, err := strconv.ParseFloat(raw, 32)
+		if err != nil || math.IsInf(v, 0) || math.IsNaN(v) {
+			return "", fmt.Errorf("invalid layout float %q", raw)
+		}
+	}
+	return raw, nil
+}
+
+func gp8BarLayout(m *Measure) *gpifXProperties {
+	var props *gpifXProperties
+	if raw := m.nativeLayoutFloat; raw != "" {
+		props = &gpifXProperties{Properties: []gpifXProperty{{ID: gpifBarLayoutFloatID, Float: &raw}}}
+	}
+	return gp8DisplayScale(props, gpifBarScaleID, m.DisplayScale)
+}
 
 func readGPIFSystemLayout(defaultValue, array *string, measureCount int) (*SystemLayout, error) {
 	if defaultValue == nil && array == nil {

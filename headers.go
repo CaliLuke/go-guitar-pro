@@ -378,7 +378,7 @@ func (s *Song) readRepeatAlternative(c *cursor) (uint8, error) {
 	var existingAlternative uint16
 	previousIndex := len(s.MeasureHeaders) - 1
 	for i := previousIndex; i >= 0; i-- {
-		if i != previousIndex && s.MeasureHeaders[i].RepeatCount > 0 {
+		if i != previousIndex && s.MeasureHeaders[i].RepeatCount > 0 && s.MeasureHeaders[i].RepeatAlternative == 0 {
 			break
 		}
 		if s.MeasureHeaders[i].RepeatStart {
@@ -386,7 +386,7 @@ func (s *Song) readRepeatAlternative(c *cursor) (uint8, error) {
 		}
 		existingAlternative |= uint16(s.MeasureHeaders[i].RepeatAlternative)
 	}
-	return uint8(((1 << value) - 1) ^ existingAlternative), nil
+	return uint8(((1 << value) - 1) &^ existingAlternative), nil
 }
 
 func (s *Song) readDirections(c *cursor) (map[DirectionSign]int16, map[DirectionSign]int16, error) {

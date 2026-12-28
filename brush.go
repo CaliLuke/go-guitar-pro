@@ -2,7 +2,10 @@
 
 package goguitarpro
 
-import "math"
+import (
+	"math"
+	"strconv"
+)
 
 const gpifBeatBrushDurationID = "687935489"
 
@@ -110,5 +113,96 @@ func gpifAuditBrush(context *parseContext, beat *gpifBeat, path string) {
 	}
 	if hasTiming && beat.Arpeggio == "" && brushProperties == 0 {
 		context.add(diagnosticSource("GPIF.Beat.Brush.Duration.Orphan", "brush", ParseDiagnosticInvalidData), ParseDiagnostic{SourcePath: path + "/XProperties", ObjectID: beat.ID, Location: ParseLocation{BeatID: beat.ID}, Reason: "brush duration has no Brush or Arpeggio owner"})
+	}
+}
+
+// Native GPIF stores independent timing and spread for each stroke type.
+// In particular an arpeggio and a brush can have different tick counts
+// on the same beat. AlphaTab only reads the brush duration.
+const (
+	nativeArpeggioDuration = "687931393"
+	nativeArpeggioSpread   = "687931394"
+	nativeBrushSpread      = "687935490"
+)
+
+type nativeStrokeTiming struct {
+	arpeggio, brush             *int64
+	arpeggioSpread, brushSpread string
+	arpeggiated, brushed        bool
+}
+
+func nativeStrokeProperty(p gpifXProperty) bool {
+	if p.ID == nativeArpeggioDuration {
+		n, ok := gpifXPropertyInt(p)
+		return ok && n >= 0 && n <= math.MaxInt32
+	}
+	if (p.ID == nativeArpeggioSpread || p.ID == nativeBrushSpread) && p.Float != nil {
+		f, err := strconv.ParseFloat(*p.Float, 64)
+		return err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
+	}
+	return false
+}
+
+func readNativeStrokeTiming(b *gpifBeat) *nativeStrokeTiming {
+	if b.XProperties == nil {
+		return nil
+	}
+	var t nativeStrokeTiming
+	for _, p := range b.XProperties.Properties {
+		if p.ID == gpifBeatBrushDurationID {
+			if n, ok := gpifXPropertyInt(p); ok && n >= 0 && n <= math.MaxInt32 {
+				t.brush = &n
+			}
+		} else if nativeStrokeProperty(p) {
+			if p.ID == nativeArpeggioDuration {
+				n, _ := gpifXPropertyInt(p)
+				t.arpeggio = &n
+			}
+			if p.ID == nativeArpeggioSpread {
+				t.arpeggioSpread = *p.Float
+			}
+			if p.ID == nativeBrushSpread {
+				t.brushSpread = *p.Float
+			}
+		}
+	}
+	if t.arpeggio == nil && t.arpeggioSpread == "" && t.brushSpread == "" {
+		return nil
+	}
+	t.arpeggiated = b.Arpeggio != ""
+	for _, p := range b.Properties.Properties {
+		t.brushed = t.brushed || p.Name == "Brush"
+	}
+	return &t
+}
+
+func (t *nativeStrokeTiming) write(b *gpifBeat, stroke resolvedBeatStroke) {
+	arp := stroke.kind == BeatStrokeKindArpeggio && stroke.direction != BeatStrokeDirectionNone
+	brush := stroke.kind == BeatStrokeKindBrush && stroke.direction != BeatStrokeDirectionNone
+	if t != nil && (arp != t.arpeggiated || brush != t.brushed) {
+		t = nil
+	}
+	add := func(p gpifXProperty) {
+		if b.XProperties == nil {
+			b.XProperties = &gpifXProperties{}
+		}
+		b.XProperties.Properties = append(b.XProperties.Properties, p)
+	}
+	if arp && stroke.emitDuration && (t == nil || t.brush == nil || *t.brush != stroke.ticks) {
+		add(gp8IntXProperty(nativeArpeggioDuration, stroke.ticks))
+	} else if t != nil && t.arpeggio != nil && (t.brush == nil || stroke.emitDuration || !arp) {
+		add(gp8IntXProperty(nativeArpeggioDuration, *t.arpeggio))
+	}
+	if t == nil {
+		return
+	}
+	if !arp && !brush && t.brush != nil {
+		add(gp8IntXProperty(gpifBeatBrushDurationID, *t.brush))
+	}
+	if t.brushSpread != "" {
+		add(gpifXProperty{ID: nativeBrushSpread, Float: &t.brushSpread})
+	}
+	if t.arpeggioSpread != "" {
+		add(gpifXProperty{ID: nativeArpeggioSpread, Float: &t.arpeggioSpread})
 	}
 }

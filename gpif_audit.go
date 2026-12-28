@@ -516,6 +516,9 @@ func gpifAuditMasterBarCardinality(doc gpifDocument, context *parseContext) {
 	}
 }
 func gpifAuditTrackProperty(context *parseContext, trackID, path string, property gpifStaffProperty) {
+	if property.Name == "AutoBrush" && property.Enable != nil {
+		return
+	}
 	gpifAuditOwnedStaffProperty(
 		context, trackID, path, property, "track",
 		diagnosticSource("GPIF.Track.Property.Tuning.MissingPitches", "staff-ownership", ParseDiagnosticInvalidData),
@@ -551,7 +554,7 @@ func gpifAuditOwnedStaffProperty(
 				Reason: owner + " tuning property has no pitches",
 			})
 		}
-	case "DiagramCollection", "ChordCollection":
+	case "DiagramCollection", "ChordCollection", "TuningFlat":
 		return
 	case "PartialCapoFret", "PartialCapoStringFlags":
 		// The staff reader validates the paired payload and selected-string order.

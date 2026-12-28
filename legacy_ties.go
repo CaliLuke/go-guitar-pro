@@ -9,6 +9,7 @@ type legacyNoteLocation struct {
 }
 
 func resolveLegacyTies(track *Track, headers []MeasureHeader) {
+	var preceding [maxVoices][]Note
 	var previous [maxVoices]map[int8]legacyNoteLocation
 	for v := range previous {
 		previous[v] = make(map[int8]legacyNoteLocation)
@@ -16,12 +17,17 @@ func resolveLegacyTies(track *Track, headers []MeasureHeader) {
 	for m := range track.Measures {
 		for v, voice := range track.Measures[m].Voices {
 			for b, beat := range voice.Beats {
+				prior := preceding[v]
+				preceding[v] = beat.Notes
 				if beat.isGrace || beat.Status == BeatStatusEmpty {
 					continue
 				}
 				for j, n := range beat.Notes {
 					if n.Kind == NoteTypeRest {
 						continue
+					}
+					if !track.PercussionTrack && legacyHammerDestination(prior, &n) {
+						beat.Notes[j].Effect.HammerDestination = true
 					}
 					if src, ok := previous[v][n.String]; ok && n.Kind == NoteTypeTie {
 						sustainLegacyNote(track, headers, v, src, legacyNoteLocation{m, b, j})
@@ -33,18 +39,49 @@ func resolveLegacyTies(track *Track, headers []MeasureHeader) {
 	}
 }
 
+// The binary origin connects only to a different fret on the same
+// string in the immediately following beat, including an attached grace.
+func legacyHammerDestination(prior []Note, n *Note) bool {
+	if len(n.Effect.Graces) > 0 {
+		g := n.Effect.Graces[len(n.Effect.Graces)-1]
+		return g.Transition == GraceEffectTransitionHammer && int16(g.Fret) != n.Value
+	}
+	for _, p := range prior {
+		if p.String == n.String && p.Effect.Hammer && p.Value != n.Value {
+			return true
+		}
+	}
+	return false
+}
+
+func inheritLegacySustain(dst, src *NoteEffect) {
+	dst.PalmMute = dst.PalmMute || src.PalmMute
+	dst.LetRing = dst.LetRing || src.LetRing
+	if !dst.Vibrato && src.Vibrato {
+		dst.Vibrato, dst.VibratoStrength = true, src.VibratoStrength
+	}
+}
+
 func sustainLegacyNote(track *Track, headers []MeasureHeader, v int, src, dest legacyNoteLocation) {
 	origin := &track.Measures[src.measure].Voices[v].Beats[src.beat].Notes[src.note]
-	origin.TieOrigin = true
 	target := &track.Measures[dest.measure].Voices[v].Beats[dest.beat].Notes[dest.note]
+	// A tied percussion hit shares its source slot and pitch but never
+	// creates additional attacks on intervening beats.
+	if track.PercussionTrack {
+		if origin.Value == target.Value {
+			origin.TieOrigin = true
+		}
+		return
+	}
+	origin.TieOrigin = true
+	inheritLegacySustain(&target.Effect, &origin.Effect)
 	if target.Effect.Harmonic == nil {
 		target.Effect.Harmonic = cloneLegacyHarmonic(origin.Effect.Harmonic)
 	}
 	held := defaultNote()
 	held.Kind, held.TieOrigin, held.String, held.Value = NoteTypeTie, true, origin.String, origin.Value
 	held.Velocity = origin.Velocity
-	held.Effect.PalmMute = origin.Effect.PalmMute
-	held.Effect.LetRing = origin.Effect.LetRing
+	inheritLegacySustain(&held.Effect, &origin.Effect)
 	start := src.beat + 1
 	for m := src.measure; m <= dest.measure; m++ {
 		voice := &track.Measures[m].Voices[v]
@@ -99,6 +136,9 @@ func fillLegacyTieTail(voice *Voice, header *MeasureHeader) {
 	for value := uint16(1); value <= uint16(DurationHundredTwentyEighth); value *= 2 {
 		for _, dotted := range []bool{true, false} {
 			b := defaultBeat()
+			if len(voice.Beats) > 0 {
+				b.Dynamics = voice.Beats[len(voice.Beats)-1].Dynamics
+			}
 			b.Duration.Value, b.Duration.Dotted = value, dotted
 			length, e := b.Duration.ExactScoreTime()
 			if e != nil {

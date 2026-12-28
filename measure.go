@@ -11,6 +11,8 @@ const maxVoices = 2
 
 // Measure represents a measure within a track.
 type Measure struct {
+	sourceClef        string
+	nativeLayoutFloat string
 	// DisplayScale is the authored positive layout scale. Nil uses the target default of one.
 	DisplayScale *float64
 	Voices       []Voice

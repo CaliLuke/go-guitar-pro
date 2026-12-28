@@ -131,6 +131,9 @@ func gpifAuditBeamingBeat(context *parseContext, beatID, path string, beat *gpif
 			gpifBeatSecondarySplitID:      {0: {}, 1: {}},
 		}[property.ID]
 		propertyPath := fmt.Sprintf("%s/XProperties/XProperty[%d]", path, propertyIndex)
+		if nativeStrokeProperty(property) {
+			continue
+		}
 		if property.ID == gpifBeatBrushDurationID {
 			if brushSeen {
 				context.add(diagnosticSource("GPIF.Beat.Brush.Duration.Duplicate", "brush", ParseDiagnosticInvalidData), ParseDiagnostic{SourcePath: propertyPath, ObjectID: beatID, Location: ParseLocation{BeatID: beatID}, Reason: "brush duration XProperty is duplicated"})
@@ -285,11 +288,16 @@ func gpifApplyBeaming(b *gpifBeat, beat *Beat) {
 		}
 	}
 	beat.PreferredBeamDirection = gpifStemDirection(b.TransposedPitchStemOrientation)
+	// GP7 marks an explicit stem with a separate presence flag.
+	if b.TransposedPitchStemOrientationUserDefined == nil {
+		beat.automaticStem = beat.PreferredBeamDirection
+	}
 	if b.UserTransposedPitchStemOrientation != "" {
 		// AlphaTab treats Undefined and unknown user overrides as absent, so a
 		// valid transposed-pitch orientation remains authoritative.
 		if direction := gpifStemDirection(b.UserTransposedPitchStemOrientation); direction != VoiceDirectionNone {
 			beat.PreferredBeamDirection = direction
+			beat.automaticStem = VoiceDirectionNone
 		}
 	}
 }
@@ -316,18 +324,20 @@ func gp8BeamingRules(rules *BeamingRules) *gpifXProperties {
 	return &gpifXProperties{Properties: properties}
 }
 
-func gp8StemDirection(direction VoiceDirection, target *gpifBeat) {
+func gp8StemDirection(direction, automatic VoiceDirection, target *gpifBeat) {
 	if direction != VoiceDirectionNone {
 		orientation := "Upward"
 		if direction == VoiceDirectionDown {
 			orientation = "Downward"
 		}
 		target.TransposedPitchStemOrientation = orientation
-		target.UserTransposedPitchStemOrientation = orientation
+		if direction != automatic {
+			target.UserTransposedPitchStemOrientation = orientation
+		}
 	}
 }
 func gp8BeatBeaming(beat *Beat, target *gpifBeat) {
-	gp8StemDirection(beat.PreferredBeamDirection, target)
+	gp8StemDirection(beat.PreferredBeamDirection, beat.automaticStem, target)
 	var properties []gpifXProperty
 	switch beat.BeamingMode {
 	case BeatBeamingForceSplit:

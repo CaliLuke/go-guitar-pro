@@ -2,5 +2,48 @@
   "schemaVersion": 1,
   "case": "gp5-core-notes",
   "comparison": "input-go-vs-alphatab",
-  "differences": []
+  "differences": [
+    {
+      "path": "/note-and-beat-semantics/52/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    },
+    {
+      "path": "/note-and-beat-semantics/109/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    },
+    {
+      "path": "/note-and-beat-semantics/166/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    },
+    {
+      "path": "/note-and-beat-semantics/223/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    },
+    {
+      "path": "/note-and-beat-semantics/280/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    },
+    {
+      "path": "/note-and-beat-semantics/337/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    },
+    {
+      "path": "/note-and-beat-semantics/394/value",
+      "feature": "note-and-beat-semantics",
+      "go": "mf",
+      "alphaTab": "f"
+    }
+  ]
 }

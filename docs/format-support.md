@@ -323,7 +323,7 @@ Each public field has disposition-bearing runtime evidence in the semantic matri
 
 ## Semantic matrix obligations
 
-The matrix traces formats, stages, value shapes, evidence roles, and typed evidence sources. Structural schema evidence cannot satisfy a semantic leaf or behavior obligation. The current ledger has 151 behavior cases, 1 structural cases, 31 justified structural wire wrappers, and 214 discovered public enum members.
+The matrix traces formats, stages, value shapes, evidence roles, and typed evidence sources. Structural schema evidence cannot satisfy a semantic leaf or behavior obligation. The current ledger has 151 behavior cases, 1 structural cases, 30 justified structural wire wrappers, and 214 discovered public enum members.
 
 ## Wire inventory
 
@@ -331,7 +331,7 @@ The schema inventory records every decoded GPIF field and each explicitly tagged
 
 | Wire role | Fields |
 | --- | --- |
-| `schema` | 295 |
+| `schema` | 308 |
 
 ## Source dispatch inventory
 
@@ -340,7 +340,7 @@ The gate compares these cases with the source switches. Each default has an expl
 | Dispatch | Feature | Cases | Evidence | Default | Reason |
 | --- | --- | --- | --- | --- | --- |
 | `buildTrack:track.Name` | `score-core` | 1 | `section-track-names` | `unsupported-feature` | An authored empty short name remains empty in the final consumer only when the full name is also empty; a nonempty full name produces a scoped consumer-loss report. |
-| `gpifAuditOwnedStaffProperty:property.Name` | `staff-ownership` | 6 | `tuning-label-preservation` | `unknown-syntax` | The audit classifies each track and staff property before import. |
+| `gpifAuditOwnedStaffProperty:property.Name` | `staff-ownership` | 7 | `tuning-label-preservation` | `unknown-syntax` | The audit classifies each track and staff property before import. |
 | `gpifAuditBeatProperty:property.Name` | `note-and-beat-semantics` | 19 | `gpif-property-dispatch` | `unknown-syntax` | The audit classifies each named beat property before import. |
 | `gpifBeatWhammyProperties:property.Name` | `note-and-beat-semantics` | 8 | `gpif-property-dispatch` | `delegated-to-audit` | The GP6 importer reconstructs the authored whammy curve after the audit validates each named property. |
 | `gpifApplyBeatEffects:p.Strength` | `note-and-beat-semantics` | 2 | `beat-vibrato-preservation` | `delegated-to-audit` | The importer preserves each audited GPIF beat-vibrato strength. |
@@ -366,8 +366,12 @@ The gate compares these cases with the source switches. Each default has an expl
 | `readHarmonic:kind` | `harmonics` | 7 | `harmonic-conversion` | `unsupported-feature` | The GP3/4 reader maps every supported harmonic discriminator. |
 | `readHarmonicV5ForNote:kind` | `harmonics` | 5 | `harmonic-conversion` | `unsupported-feature` | The GP5 reader maps every supported harmonic discriminator. |
 | `gpifReadStaffStrings:property.Name` | `staff-ownership` | 1 | `staff-ownership` | `delegated-to-audit` | The importer maps the classified tuning property. |
+| `nativeTrillTicks:d.Value` | `note-and-beat-semantics` | 3 | `gpif-property-dispatch` | `unsupported-feature` | Guitar Pro stores half the trill cycle in 960 PPQ ticks for the three native speeds. |
+| `gpifAuditTrackProperty:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | Recognize the enabled GP6 automatic brush property at track scope. |
+| `readPlayback:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | GP6 uses a track property for automatic brushing. |
+| `readNativeStrokeTiming:p.Name` | `brush` | 1 | `brush-preservation` | `delegated-to-audit` | Preserve the timing of the active stroke independently of its alternate stroke setting. |
 | `applyPlayback:track.playback.instrument` | `staff-ownership` | 3 | `tuning-label-preservation` | `delegated-to-audit` | GP6 instrument family controls the icon and per-string routing independently of the program. |
-| `readTuningInstrument:prop.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The instrument identifies the native tuning family independently of the label. |
+| `readTuningPresentation:prop.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The instrument identifies the native tuning family independently of the label. |
 | `gpifReadTuningName:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The importer maps the classified tuning label independently from pitch values. |
 | `gpifAuditChordIDs:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The audit checks IDs in both supported chord collection spellings. |
 | `gpifReadChordProperties:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The importer maps both supported chord collection spellings. |

@@ -37,13 +37,16 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Bend curves and styles | 27 | 358 | 10 | 3 | 1 |
 | Volume automation events | 9 | 376 | 9 | 3 | 1 |
 | Chord diagrams, barres and fingering | 35 | 350 | 7 | 3 | 1 |
+| Note vibrato strength | 21 | 362 | 7 | 3 | 1 |
+| Whammy-bar vibrato strength | 17 | 368 | 7 | 3 | 1 |
 | Authored note duration percentage | 6 | 379 | 6 | 3 | 1 |
 | System layout and forced line breaks | 262 | 119 | 4 | 3 | 1 |
 | Concert and display transposition | 350 | 35 | 2 | 3 | 1 |
 | Pan and balance automation events | 2 | 383 | 2 | 3 | 1 |
+| Alternate endings | 16 | 369 | 1 | 3 | 1 |
 | Chord name, diagram and fingering visibility | 4 | 380 | 1 | 3 | 1 |
 | Key signatures and key mode spelling | 44 | 340 | 1 | 3 | 1 |
-| Alternate endings | 16 | 369 | 0 | 3 | 1 |
+| Wah pedal state | 11 | 374 | 1 | 3 | 1 |
 | Authored timer marks | 5 | 380 | 0 | 3 | 1 |
 | Beat barre fret and shape | 2 | 383 | 0 | 3 | 1 |
 | Beat octave shifts | 10 | 375 | 0 | 3 | 1 |
@@ -63,7 +66,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Lyrics authored directly on a beat | 3 | 382 | 0 | 3 | 1 |
 | Multiple-bar rest preferences | 6 | 379 | 0 | 3 | 1 |
 | Navigation targets and jumps | 8 | 377 | 0 | 3 | 1 |
-| Note vibrato strength | 21 | 364 | 0 | 3 | 1 |
 | Note visibility and notehead overrides | 0 | 385 | 0 | 3 | 1 |
 | Numbered staff notation | 5 | 380 | 0 | 3 | 1 |
 | Octave shifts attached to clefs | 2 | 383 | 0 | 3 | 1 |
@@ -80,8 +82,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Track visibility and standard/tab flags | 74 | 311 | 0 | 3 | 1 |
 | Tremolo picking and stroke styles | 14 | 371 | 0 | 3 | 1 |
 | Turns and mordents | 1 | 384 | 0 | 3 | 1 |
-| Wah pedal state | 11 | 374 | 0 | 3 | 1 |
-| Whammy-bar vibrato strength | 17 | 368 | 0 | 3 | 1 |
 
 ## Reviewed capabilities
 
@@ -233,9 +233,9 @@ Expression. Priority 2. Formats: gp3, gp4, gp5, gp6, gp7, gp8. Scope: guitar-pro
 
 Import: **supported**. Model: **supported**. GP8 export: **supported**.
 
-BeatEffects.VibratoStrength preserves Slight and Wide independently from note vibrato. Binary presence maps to Slight, legacy boolean edits reconcile deterministically, and GP8 plus pinned AlphaTab retain the resolved strength.
+BeatEffects.VibratoStrength preserves Slight and Wide independently from note vibrato. Binary bar vibrato maps to Wide, legacy boolean edits reconcile deterministically, and GP8 plus pinned AlphaTab retain the resolved strength.
 
-Completion criterion: Keep binary Slight import, exact GPIF strengths, typed and legacy edit authority, validation, GP8 wire output, and pinned AlphaTab consumption covered.
+Completion criterion: Keep binary Wide import, exact GPIF strengths, typed and legacy edit authority, validation, GP8 wire output, and pinned AlphaTab consumption covered.
 
 Bounded work: [Preserve and export beat vibrato strength](https://github.com/CaliLuke/go-guitar-pro/issues/77).
 
@@ -815,7 +815,7 @@ Notes. Priority 2. Formats: gp3, gp4, gp5, gp6, gp7, gp8. Scope: guitar-pro.
 
 Import: **supported**. Model: **supported**. GP8 export: **partial**.
 
-Target fret7 survives GP8 for authored speeds16,32 and64. Pinned GPIF consumption fixes speed to16. Sixteenth is loss-free;32 and64 require the exact trill-duration normalization allowance. Beat rhythm, note fret, let-ring, palm-mute and staccato remain unchanged.
+Guitar Pro preserves the target fret and all three supported speeds in GP8. Pinned GPIF consumption fixes speed to16. Sixteenth is loss-free;32 and64 require the exact trill-duration normalization allowance. Beat rhythm, note fret, let-ring, palm-mute and staccato remain unchanged.
 
 Completion criterion: Keep per-speed16/32/64 runtime and consumer regressions. Arbitrary speed remains partial unless a dedicated independently retained target field is demonstrated.
 

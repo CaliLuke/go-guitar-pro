@@ -4,6 +4,7 @@ package goguitarpro
 
 import (
 	"slices"
+	"strings"
 )
 
 // The explicit track list wins; score lyrics are a fallback for its selected track.
@@ -50,4 +51,86 @@ func (builder *gp8Builder) reportLyricConsumerLimits() {
 		}
 
 	}
+}
+
+// Binary files assign a line to a track, while native GP8 also needs
+// the individual syllables at their beats. Never replace edited beat text.
+func legacyBeatLyrics(s *Song) map[*Beat]*gpifBeatLyrics {
+	ti := s.Lyrics.TrackIndex
+	if !s.binaryImport() || ti < 0 || ti >= len(s.Tracks) || len(s.Lyrics.Lines) == 0 {
+		return nil
+	}
+	tr := &s.Tracks[ti]
+	if len(tr.Lyrics) != 0 || len(tr.Staves) == 0 {
+		return nil
+	}
+	measures := tr.Staves[0].Measures
+	out := map[*Beat]*gpifBeatLyrics{}
+	for i, line := range s.Lyrics.Lines {
+		if line.StartMeasureIndex < 0 || line.StartMeasureIndex >= len(measures) || line.Text == "" {
+			continue
+		}
+		words := legacySyllables(line.Text)
+		for _, m := range measures[line.StartMeasureIndex:] {
+			if len(words) == 0 {
+				break
+			}
+			if len(m.Voices) == 0 {
+				continue
+			}
+			beats := m.Voices[0].Beats
+			for j := range beats {
+				b := &beats[j]
+				if len(words) == 0 {
+					break
+				}
+				if b.Status != BeatStatusNormal || b.isGrace || len(b.Notes) == 0 {
+					continue
+				}
+				if b.Lyrics != nil {
+					return nil
+				}
+				if out[b] == nil {
+					out[b] = &gpifBeatLyrics{Lines: make([]string, len(s.Lyrics.Lines))}
+				}
+				out[b].Lines[i] = words[0]
+				words = words[1:]
+			}
+		}
+	}
+	return out
+}
+
+func legacySyllables(text string) []string {
+	var words []string
+	var word strings.Builder
+	comment, dash := false, false
+	emit := func() {
+		if word.Len() != 0 {
+			words = append(words, word.String())
+			word.Reset()
+		}
+	}
+	for _, r := range text {
+		if comment {
+			comment = r != ']'
+			continue
+		}
+		if dash && r != '-' {
+			emit()
+		}
+		dash = r == '-'
+		switch r {
+		case '[':
+			comment = true
+		case ' ', '\t', '\r', '\n':
+			emit()
+		case '+':
+			word.WriteByte(' ')
+		default:
+			word.WriteRune(r)
+		}
+	}
+	emit()
+	return words
 }

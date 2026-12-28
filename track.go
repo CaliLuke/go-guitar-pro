@@ -22,6 +22,7 @@ type TrackSettings struct {
 // Staff represents one notation staff owned by a track.
 type Staff struct {
 	tuningInstrument string
+	tuningFlat       bool
 	// PartialCapo owns the selected-string offset. Nil means no authored partial capo;
 	// an explicit zero offset or all-false selection remains independently editable.
 	PartialCapo *PartialCapo
@@ -55,7 +56,8 @@ type Staff struct {
 
 // Track represents a track.
 type Track struct {
-	playback nativePlayback
+	playback      nativePlayback
+	notationPatch *nativeDrumPatch
 	// SystemLayout preserves authored system counts. Nil leaves this scope unspecified.
 	SystemLayout *SystemLayout
 	// MultiRest requests combined rests when this track is viewed alone. Nil

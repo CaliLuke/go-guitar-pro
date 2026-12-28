@@ -37,6 +37,13 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 	if err := checkGPIFStructure(&doc); err != nil {
 		return nil, fmt.Errorf("reading GPIF: %w", err)
 	}
+	// Early GP7 uses MIDISettings for the same routing record.
+	for i := range doc.Tracks.Tracks {
+		tr := &doc.Tracks.Tracks[i]
+		if tr.MIDISettings != nil && tr.MidiConnection == (gpifMidiConnection{}) {
+			tr.MidiConnection = *tr.MIDISettings
+		}
+	}
 	gpifAuditDiagnostics(doc, context)
 
 	song := &Song{
@@ -54,6 +61,20 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 	song.SystemLayout, layoutErr = readGPIFSystemLayout(doc.Score.SystemDefault, doc.Score.SystemLayout, len(doc.MasterBars.MasterBars))
 	if layoutErr != nil {
 		return nil, fmt.Errorf("score system layout: %w", layoutErr)
+	}
+
+	if doc.Score.Zoom != "" {
+		zoom, err := strconv.ParseFloat(strings.TrimSpace(doc.Score.Zoom), 64)
+		if err != nil || !validDisplayScale(zoom) {
+			return nil, fmt.Errorf("invalid score zoom %q", doc.Score.Zoom)
+		}
+		song.zoom = doc.Score.Zoom
+	}
+	song.zoomPolicy = doc.Score.ZoomPolicy
+	// Some GP7 files include a literal trailing '>' in this flag.
+	song.multiVoice = strings.TrimSuffix(strings.TrimSpace(doc.Score.MultiVoice), ">")
+	if song.multiVoice != "" && song.multiVoice != "1" && song.multiVoice != "0" {
+		return nil, fmt.Errorf("invalid score MultiVoice %q", doc.Score.MultiVoice)
 	}
 
 	// Score info
@@ -144,6 +165,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 					// Explicit track and staff tunings are applied below.
 					track.Strings = nil
 					track.PercussionArticulations = gpifReadPercussionArticulations(t.InstrumentSet, t.NotationPatch)
+					track.notationPatch = t.NotationPatch
 				}
 				if t.Lyrics != nil {
 					for _, line := range t.Lyrics.Lines {
@@ -233,8 +255,9 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 							return nil, fmt.Errorf("track %s staff %d inherited partial capo: %w", trackID, staffIndex, partialErr)
 						}
 					}
+					instrument, flat := readTuningPresentation(t, staffIndex)
 					track.Staves[staffIndex] = Staff{
-						tuningInstrument:          readTuningInstrument(t, staffIndex),
+						tuningInstrument: instrument, tuningFlat: flat,
 						PartialCapo:               partialCapo,
 						Strings:                   strings,
 						TuningName:                tuningName,
@@ -474,7 +497,12 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 					if layoutErr != nil {
 						return nil, fmt.Errorf("bar %s scale: %w", barID, layoutErr)
 					}
+					m.nativeLayoutFloat, layoutErr = readBarLayoutFloat(bar.XProperties)
+					if layoutErr != nil {
+						return nil, fmt.Errorf("bar %s layout: %w", barID, layoutErr)
+					}
 					m.Clef = gpifMeasureClef(bar.Clef)
+					m.sourceClef = bar.Clef
 					switch bar.Ottavia {
 					case "8va":
 						m.ClefOctave = OctaveOttava
@@ -554,6 +582,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 									gpifApplyTremoloPicking(b.Tremolo, &beat)
 									if len(beat.Notes) == 0 && !beat.DeadSlapped {
 										beat.Status = BeatStatusRest
+										beat.placeholderRest = b.PlaceHolder != nil
 									}
 								}
 								if isGrace {
@@ -600,6 +629,7 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 		}
 		if song.Version.Number[0] == 6 {
 			song.Tracks[ti].resolveGP6Sounds(song.MeasureHeaders)
+			song.Tracks[ti].resolveGP6RestDynamics()
 		}
 	}
 	return song, nil

@@ -144,7 +144,7 @@ func runConformanceWhammyContexts(run *conformanceRun) {
 		{Name: "WhammyBarDestinationOffset", Float: value("75")},
 	}
 	want := []BendPoint{{Position: 0, Value: -4}, {Position: 3, Value: -12}, {Position: 6, Value: -12}, {Position: 9}}
-	decoded := gpifBeatWhammyProperties(properties)
+	decoded := gpifBeatWhammyProperties(properties, nil)
 	if decoded == nil {
 		t.Fatal("GP6 named-property whammy is nil")
 	}

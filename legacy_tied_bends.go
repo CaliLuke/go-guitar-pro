@@ -115,9 +115,9 @@ func splitLegacyBend(span []tiedBendBeat) {
 // Keep an independent snapshot only for gestures with a native projection.
 // Edited points or tie roles take precedence over the imported gesture.
 type noteBendSource struct {
+	native *gpifBendProperties
 	points []BendPoint
 	tied   bool
-	linear bool
 }
 
 func (n *Note) rememberLegacyBend() {
@@ -143,12 +143,19 @@ func (n *Note) sourceBendControls() ([]BendPoint, bool) {
 	if source == nil || source.tied != (n.TieOrigin || n.Kind == NoteTypeTie) || !sameBendPoints(source.points, n.Effect.Bend.PlaybackPoints()) {
 		return nil, false
 	}
+	if c := source.native; c != nil {
+		second := c.middleOffset2
+		if !c.hasMiddleOffset2 {
+			second = c.middleOffset1
+		}
+		return []BendPoint{importedBendPoint(c.originOffset, c.originValue, false), importedBendPoint(c.middleOffset1, c.middleValue, false), importedBendPoint(second, c.middleValue, false), importedBendPoint(c.destinationOffset, c.destinationValue, false)}, false
+	}
 	p := source.points
 	first, last := p[0], p[len(p)-1]
 	if resolvedBendOffset(first) != 0 || resolvedBendOffset(last) != 100 {
 		return nil, false
 	}
-	if !source.tied && !source.linear && first.Value == 0 {
+	if !source.tied && first.Value == 0 {
 		return legacyBendControls(p), false
 	}
 	if !source.tied {

@@ -153,42 +153,26 @@ func (s *Song) readChannel(c *cursor, track *Track) error {
 	return nil
 }
 
-// consolidateTrackChannels applies the same playable-channel guarantees as
-// Guitar Pro importers: channel 10 is reserved for percussion and every
-// melodic binding gets a free slot while one remains. Tracks referencing one source
-// record own separate channels after import.
+// A primary and effect channel may intentionally coincide, including
+// across tracks. Only percussion requires a dedicated channel on each port.
 func (s *Song) consolidateTrackChannels() {
-	used := make(map[uint8]bool)
-	for index := range s.Tracks {
-		track := &s.Tracks[index]
-		if track.ChannelIndex < 0 || track.ChannelIndex >= len(s.Channels) {
+	for i := range s.Tracks {
+		tr := &s.Tracks[i]
+		if tr.ChannelIndex < 0 || tr.ChannelIndex >= len(s.Channels) {
 			continue
 		}
-		channel := &s.Channels[track.ChannelIndex]
-		if track.PercussionTrack {
-			channel.Channel = channel.Channel/16*16 + DefaultPercussionChannel
-			channel.EffectChannel = channel.Channel
-			channel.Instrument = 0
+		ch := &s.Channels[tr.ChannelIndex]
+		if tr.PercussionTrack {
+			ch.Channel = ch.Channel/16*16 + DefaultPercussionChannel
+			ch.EffectChannel = ch.Channel
+			ch.Instrument = 0
 			continue
 		}
-
-		channel.Channel = nextAvailableChannel(channel.Channel, used)
-		used[channel.Channel] = true
-		channel.EffectChannel = nextAvailableChannel(channel.EffectChannel, used)
-		used[channel.EffectChannel] = true
-	}
-}
-
-func nextAvailableChannel(channel uint8, used map[uint8]bool) uint8 {
-	// Keep an authored binding when every melodic slot is occupied.
-	for offset := range 256 {
-		candidate := uint8((int(channel) + offset) % 256)
-		if candidate%16 != DefaultPercussionChannel && !used[candidate] {
-			return candidate
+		if ch.Channel%16 == DefaultPercussionChannel {
+			ch.Channel++
+		}
+		if ch.EffectChannel%16 == DefaultPercussionChannel {
+			ch.EffectChannel++
 		}
 	}
-	if channel%16 == DefaultPercussionChannel {
-		return channel + 1
-	}
-	return channel
 }

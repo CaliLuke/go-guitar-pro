@@ -372,6 +372,17 @@ func TestAlphaTabNoteEffectCorpusClasses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Native GP3 flag 1 marks the individual notes. Verify the exact
+	// six positions and both values, including absence in the pinned reader.
+	expected := map[string]bool{}
+	for _, tc := range []struct {
+		file       string
+		bar, count int
+	}{{"Effects", 15, 2}, {"vibrato", 0, 4}} {
+		for i := 0; i < tc.count; i++ {
+			expected[fmt.Sprintf("testdata/gp3/%s.gp3/tracks/0/staves/0/bars/%d/voices/0/beats/%d/notes/0/effects/vibrato", tc.file, tc.bar, i)] = true
+		}
+	}
 	var remaining []string
 	for _, fixture := range fixtures {
 		result, parseErr := ParseWithOptions(noteEffectsReadFile(t, fixture), ParseOptions{})
@@ -384,9 +395,17 @@ func TestAlphaTabNoteEffectCorpusClasses(t *testing.T) {
 		for _, difference := range semanticDifferences(goScore, alphaScore) {
 			semanticPath := conformanceCorpusSemanticPath(difference.Path, goScore, alphaScore)
 			if noteEffectsNoteEffectDifferencePath(semanticPath) {
-				remaining = append(remaining, fmt.Sprintf("%s%s", fixture, semanticPath))
+				path := fixture + semanticPath
+				if expected[path] && difference.Go == "slight" && difference.AlphaTab == "none" {
+					delete(expected, path)
+					continue
+				}
+				remaining = append(remaining, fmt.Sprintf("%s (%v / %v)", path, difference.Go, difference.AlphaTab))
 			}
 		}
+	}
+	if len(expected) > 0 {
+		t.Errorf("missing native GP3 vibrato evidence %v", expected)
 	}
 	if len(remaining) != 0 {
 		t.Fatalf("target note-effect differences remain (%d):\n%s", len(remaining), strings.Join(remaining, "\n"))

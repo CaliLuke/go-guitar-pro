@@ -20,6 +20,16 @@ func TestConformancePercussionIdentity(t *testing.T) {
 
 func runConformancePercussionIdentity(run *conformanceRun) {
 	t := run.t
+	native := parseTestFixture(t, "testdata/gp7/percussion.gp")
+	patches := conformanceWireDocument(t, mustStringNumberExport(t, native)).Tracks.Tracks
+	for i, name := range []string{"Cabasa", "Maracas", "Cowbell"} {
+		patch := patches[i].NotationPatch
+		if patch == nil {
+			t.Fatal("missing native notation patch")
+		}
+		run.Wire("gpifTrack.NotationPatch", patch.Name, name)
+		run.Wire("gpifInstrumentSet.LineCount", patch.LineCount, i+1)
+	}
 	song := conformancePercussionSong(t)
 	track := &song.Tracks[0]
 	wantDefinitions := slices.Clone(track.PercussionArticulations)
@@ -152,7 +162,7 @@ func runConformanceSourceAndValidation(run *conformanceRun) {
 			InputMIDINumbers: "53 93", OutputRSESound: "bell.hit", OutputMIDINumber: 53,
 		}}},
 	}}}}
-	patch := &gpifInstrumentSet{Elements: gpifElements{Elements: []gpifElement{{Name: "Ride", Articulations: gpifArticulations{Articulations: []gpifArticulation{{Name: "Bell", StaffLine: 6}}}}}}}
+	patch := &nativeDrumPatch{Elements: []nativeDrumElement{{Name: "Ride", Articulations: []nativeDrumPosition{{Name: "Bell", StaffLine: 6}}}}}
 	definitions := gpifReadPercussionArticulations(instrumentSet, patch)
 	if len(definitions) != 1 {
 		t.Fatalf("patched definitions = %#v", definitions)

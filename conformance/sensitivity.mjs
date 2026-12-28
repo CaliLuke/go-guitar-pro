@@ -185,8 +185,8 @@ const mutations = [
     id: 'unclassified-model-field',
     category: 'inventory',
     file: 'song.go',
-    before: '\tClipboard      *Clipboard\n',
-    after: '\tClipboard      *Clipboard\n\tSemanticMutationProbe bool\n',
+    before: 'type Song struct {\n',
+    after: 'type Song struct {\n\tSemanticMutationProbe bool\n',
     test: '^TestSemanticContractInventory$',
     want: 'SemanticMutationProbe'
   },
@@ -222,8 +222,8 @@ const mutations = [
     id: 'unclassified-gpif-wire-field',
     category: 'inventory',
     file: 'gpif_types.go',
-    before: '\tGraceNotes                         string           `xml:"GraceNotes,omitempty"`\n',
-    after: '\tGraceNotes                         string           `xml:"GraceNotes,omitempty"`\n\tReviewIgnoredText                  string           `xml:"ReviewIgnoredText,omitempty"`\n',
+    before: 'type gpifBeat struct {\n',
+    after: 'type gpifBeat struct {\n\tReviewIgnoredText string           `xml:"ReviewIgnoredText,omitempty"`\n',
     test: '^TestSemanticContractInventory$',
     want: 'gpifBeat.ReviewIgnoredText'
   },
@@ -713,8 +713,8 @@ const mutations = [
     id: 'percussion-resource-order',
     category: 'serialization',
     file: 'gpif_types.go',
-    before: '\tGeneralMidi      *gpifGeneralMidi    `xml:"GeneralMidi,omitempty"`\n\tStaves           gpifStaves          `xml:"Staves"`\n\tInstrumentSet    *gpifInstrumentSet  `xml:"InstrumentSet,omitempty"`\n\tNotationPatch    *gpifInstrumentSet  `xml:"NotationPatch,omitempty"`\n',
-    after: '\tInstrumentSet    *gpifInstrumentSet  `xml:"InstrumentSet,omitempty"`\n\tNotationPatch    *gpifInstrumentSet  `xml:"NotationPatch,omitempty"`\n\tGeneralMidi      *gpifGeneralMidi    `xml:"GeneralMidi,omitempty"`\n\tStaves           gpifStaves          `xml:"Staves"`\n',
+    before: '\tGeneralMidi      *gpifGeneralMidi    `xml:"GeneralMidi,omitempty"`\n\tStaves           gpifStaves          `xml:"Staves"`\n\tInstrumentSet    *gpifInstrumentSet  `xml:"InstrumentSet,omitempty"`\n\tNotationPatch    *nativeDrumPatch    `xml:"NotationPatch,omitempty"`\n',
+    after: '\tInstrumentSet    *gpifInstrumentSet  `xml:"InstrumentSet,omitempty"`\n\tNotationPatch    *nativeDrumPatch    `xml:"NotationPatch,omitempty"`\n\tGeneralMidi      *gpifGeneralMidi    `xml:"GeneralMidi,omitempty"`\n\tStaves           gpifStaves          `xml:"Staves"`\n',
     test: '^TestGP8PercussionUsesEveryResolvedStaff$',
     want: 'track resource order'
   },

@@ -18,9 +18,9 @@ const (
 
 func legacyWah(value int8) WahPedal {
 	switch {
-	case value >= 100:
+	case value > 50 && value <= 100:
 		return WahPedalClosed
-	case value >= 0:
+	case value >= 0 && value < 50:
 		return WahPedalOpen
 	default:
 		return WahPedalNone
@@ -98,10 +98,10 @@ func (builder *gp8Builder) reportWah(beat *Beat, location ScoreLocation) {
 	}
 	value := raw.Wah.Value
 	switch {
-	case value < -1:
+	case value < -1 || value > 100 || value == 50:
 		builder.addReport("gp8.omit.wah-legacy-state", "wah", ExportDispositionOmitted, location, fmt.Sprintf("legacy wah value %d has no supported pedal event", value))
 	case resolved.legacyUsed && value != -1 && value != 0 && value != 100:
-		builder.addReport("gp8.normalize.wah-legacy-value", "wah", ExportDispositionNormalized, location, fmt.Sprintf("legacy wah value %d retains only the pinned consumer %s pedal state", value, gp8Wah(resolved.state)))
+		builder.addReport("gp8.normalize.wah-legacy-value", "wah", ExportDispositionNormalized, location, fmt.Sprintf("legacy wah value %d retains only the Guitar Pro %s pedal state", value, gp8Wah(resolved.state)))
 	}
 	if value != -1 || raw.Wah.Display {
 		builder.addReport("gp8.omit.wah-display", "wah", ExportDispositionOmitted, location, fmt.Sprintf("GPIF has no field for the legacy wah display flag %t", raw.Wah.Display))

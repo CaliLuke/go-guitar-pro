@@ -3,6 +3,7 @@
 package goguitarpro
 
 import (
+	"encoding/xml"
 	"errors"
 	"reflect"
 	"slices"
@@ -16,6 +17,32 @@ func TestConformancePlaybackRouting(t *testing.T) {
 
 func runConformancePlaybackRouting(run *conformanceRun) {
 	t := run.t
+	files, readErr := gpxReadFiles(mustReadFixture(t, "testdata/gp6/beaming-mode.gpx"))
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	var source gpifDocument
+	if err := xml.Unmarshal(files["score.gpif"], &source); err != nil {
+		t.Fatal(err)
+	}
+	enabled := slices.ContainsFunc(source.Tracks.Tracks[0].Properties, func(p gpifStaffProperty) bool { return p.Name == "AutoBrush" && p.Enable != nil })
+	run.Wire("gpifStaffProperty.Enable", enabled, true)
+	oldGP7 := conformanceWireDocument(t, mustReadFixture(t, "testdata/gp7/bends.gp")).Tracks.Tracks[0]
+	run.Wire("gpifTrack.MIDISettings", oldGP7.MIDISettings, &gpifMidiConnection{SecondaryChannel: 1})
+	var context parseContext
+	for _, prop := range source.Tracks.Tracks[0].Properties {
+		if prop.Name == "AutoBrush" {
+			gpifAuditTrackProperty(&context, "0", "/Properties", prop)
+		}
+	}
+	run.Dispatch("gpifAuditTrackProperty:property.Name", len(context.diagnostics), 0)
+	imported := parseTestFixture(t, "testdata/gp6/beaming-mode.gpx")
+	run.Dispatch("readPlayback:property.Name", imported.Tracks[0].playback.autoBrush, true)
+	perf := conformanceWireDocument(t, mustStringNumberExport(t, parseTestFixture(t, "testdata/gp7/grace-beats.gp"))).Tracks.Tracks[0]
+	run.Wire("gpifTrack.PlayingStyle", perf.PlayingStyle, "StringedPick")
+	run.Wire("gpifTrack.PalmMute", perf.PalmMute, "0.3")
+	run.Wire("gpifTrack.AutoAccentuation", perf.AutoAccentuation, "0.2")
+	run.Wire("gpifTrack.AutoBrush", perf.AutoBrush != nil, true)
 	multi := parseTestFixture(t, "testdata/gp6/full-song.gpx")
 	multiData, multiErr := Export(multi, ExportFormatGP8)
 	if multiErr != nil {
@@ -41,7 +68,8 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 	run.Wire("gpifTrack.Icon", nativeTrack.Icon, "1")
 	run.Wire("gpifTrack.PerString", nativeTrack.PerString != nil, true)
 	run.Wire("gpifStaffProperty.Instrument", conformanceTuningProperty(t, nativeTrack.Staves.Staff[0]).Instrument, "Guitar")
-	run.Dispatch("readTuningInstrument:prop.Name", readTuningInstrument(nativeTrack, 0), "Guitar")
+	instrument, _ := readTuningPresentation(nativeTrack, 0)
+	run.Dispatch("readTuningPresentation:prop.Name", instrument, "Guitar")
 	binaryData, binaryErr := Export(parseTestFixture(t, "testdata/gp3/bends.gp3"), ExportFormatGP8)
 	if binaryErr != nil {
 		t.Fatal(binaryErr)

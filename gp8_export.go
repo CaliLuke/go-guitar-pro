@@ -211,9 +211,11 @@ func gp8TrackViewFlags(track *Track) byte {
 
 func buildGP8LayoutConfiguration(song *Song) []byte {
 	var output bytes.Buffer
-	writeBigEndianInt32(&output, 4)
-	output.WriteByte(0x00)
-	output.WriteByte(0x00)
+	header := [6]byte{0, 0, 0, 4, 0, 0}
+	if song.layoutHeader != nil {
+		header = *song.layoutHeader
+	}
+	output.Write(header[:])
 	for index := range song.Tracks {
 		if song.Tracks[index].Visible {
 			output.WriteByte(0xff)

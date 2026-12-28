@@ -19,26 +19,28 @@ type Song struct {
 	binarySource                bool
 	importedTempoRamps          map[ScoreLocation]bool
 
-	Clipboard      *Clipboard
-	currentTrack   *int
-	activePart     *uint32
-	Name           string
-	Artist         string
-	Writer         string
-	Album          string
-	Words          string
-	Author         string
-	Date           string
-	Copyright      string
-	TempoName      string
-	Transcriber    string
-	Subtitle       string
-	Comments       string
-	Instructions   string
-	Version        Version
-	Notice         []string
-	Channels       []MidiChannel
-	MeasureHeaders []MeasureHeader
+	Clipboard                    *Clipboard
+	currentTrack                 *int
+	activePart                   *uint32
+	layoutHeader                 *[6]byte
+	zoomPolicy, zoom, multiVoice string
+	Name                         string
+	Artist                       string
+	Writer                       string
+	Album                        string
+	Words                        string
+	Author                       string
+	Date                         string
+	Copyright                    string
+	TempoName                    string
+	Transcriber                  string
+	Subtitle                     string
+	Comments                     string
+	Instructions                 string
+	Version                      Version
+	Notice                       []string
+	Channels                     []MidiChannel
+	MeasureHeaders               []MeasureHeader
 	// Anacrusis reports whether the first measure is a pickup measure.
 	Anacrusis bool
 	Tracks    []Track
@@ -213,9 +215,7 @@ func (s *Song) readBinary(c *cursor) error {
 	}
 	s.Tempo = int16(tempo)
 	s.InitialTempo = KnownSourceValue(BPM(tempo))
-	if s.Version.Number[0] == 5 {
-		s.importedOpeningTempo = BPM(tempo)
-	}
+	s.importedOpeningTempo = BPM(tempo)
 
 	// GP5.1+: hide tempo
 	if versionGreaterThan(s.Version.Number, [3]byte{5, 0, 0}) {
@@ -312,8 +312,8 @@ func (s *Song) readBinary(c *cursor) error {
 		track.playback.channel = s.Channels[track.ChannelIndex]
 		program := track.playback.channel.Instrument
 		track.ShortName = legacyInstrumentName(program, track.PercussionTrack)
+		resolveLegacyTies(track, s.MeasureHeaders)
 		if !track.PercussionTrack {
-			resolveLegacyTies(track, s.MeasureHeaders)
 			resolveLegacyTiedBends(track)
 			if legacyBassClef(program) {
 				for i := range track.Measures {
