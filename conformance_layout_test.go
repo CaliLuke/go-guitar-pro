@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -20,6 +21,13 @@ func runConformanceSystemLayout(run *conformanceRun) {
 	run.Wire("gpifScore.ZoomPolicy", view.ZoomPolicy, "Value")
 	run.Wire("gpifScore.Zoom", view.Zoom, "2.10204")
 	run.Wire("gpifScore.MultiVoice", view.MultiVoice, "1")
+	run.Wire("gpifScore.FirstPageHeader", strings.Contains(string(*view.FirstPageHeader), "%WORDS&MUSIC%"), true)
+	run.Wire("gpifScore.FirstPageFooter", strings.Contains(string(*view.FirstPageFooter), "Page %page%/%pages%"), true)
+	run.Wire("gpifScore.PageHeader", string(*view.PageHeader), "")
+	run.Wire("gpifScore.PageFooter", string(*view.PageFooter), string(*view.FirstPageFooter))
+	parts := parseTestFixture(t, "testdata/gp8/gp6-percussion-elements.gp")
+	views := conformanceWireDocument(t, mustStringNumberExport(t, parts)).ScoreViews
+	run.Wire("gpifDocument.ScoreViews", []int32{views.Views[0].ID, views.Views[1].ID}, []int32{1, 2})
 	nativeBars := parseTestFixture(t, "testdata/gp7/beams-advanced.gp")
 	nativeLayout := conformanceWireDocument(t, mustStringNumberExport(t, nativeBars))
 	run.Wire("gpifXProperty.Float", *nativeLayout.Bars.Bars[9].XProperties.Properties[0].Float, "0.924269")
@@ -87,6 +95,26 @@ type layoutConsumerFacts struct {
 
 func TestAlphaTabSystemLayout(t *testing.T) {
 	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp3/Chords.gp3", "testdata/gp4/Chords.gp4"} {
+		var chart layoutConsumerFacts
+		readAlphaTabOracleFacts(t, "--system-layout", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &chart)
+		if len(chart.Tracks) != 1 || !reflect.DeepEqual(chart.Tracks[0].Systems, []int{8}) {
+			t.Errorf("%s chart: %+v", path, chart.Tracks)
+		}
+	}
+	for _, path := range []string{"testdata/gp3/Effects.gp3", "testdata/gp4/Effects.gp4", "testdata/gp5/Effects.gp5"} {
+		var part layoutConsumerFacts
+		readAlphaTabOracleFacts(t, "--system-layout", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &part)
+		if part.Default != 4 || len(part.Tracks) != 1 || part.Tracks[0].Default != 3 || !reflect.DeepEqual(part.Tracks[0].Systems, []int{5, 8, 6, 5, 5, 3}) {
+			t.Errorf("%s variable widths %+v", path, part)
+		}
+	}
+	compact := parseTestFixture(t, "testdata/gp5/beaming-mode.gp5")
+	var compactFacts layoutConsumerFacts
+	readAlphaTabOracleFacts(t, "--system-layout", writeConformanceFixture(t, mustStringNumberExport(t, compact)), &compactFacts)
+	if len(compactFacts.Tracks) != 1 || !reflect.DeepEqual(compactFacts.Tracks[0].Systems, []int{6}) {
+		t.Fatalf("compact GP5 system: %+v", compactFacts.Tracks)
+	}
 	rests := parseTestFixture(t, "testdata/gp5/key-signatures.gp5")
 	restData, err := Export(rests, ExportFormatGP8)
 	if err != nil {
@@ -97,7 +125,7 @@ func TestAlphaTabSystemLayout(t *testing.T) {
 	if !reflect.DeepEqual(restFacts.Tracks[0].Systems, []int{6, 6, 6, 6, 6, 3}) {
 		t.Fatal(restFacts.Tracks[0].Systems)
 	}
-	for _, path := range []string{"testdata/gp7/multi-track-different.gp", "testdata/gp7/resized.gp", "testdata/gp6/file-system-compressed.gpx"} {
+	for _, path := range []string{"testdata/gp7/multi-track-different.gp", "testdata/gp7/resized.gp", "testdata/gp6/file-system-compressed.gpx", "testdata/gp6/score-info.gpx"} {
 		var source, out layoutConsumerFacts
 		readAlphaTabOracleFacts(t, "--system-layout", path, &source)
 		s := parseTestFixture(t, path)
@@ -106,6 +134,14 @@ func TestAlphaTabSystemLayout(t *testing.T) {
 			t.Fatal(e)
 		}
 		readAlphaTabOracleFacts(t, "--system-layout", writeConformanceFixture(t, data), &out)
+		switch path {
+		case "testdata/gp6/file-system-compressed.gpx":
+			source.Systems = []int{1}
+			source.Tracks[0].Systems = []int{1}
+		case "testdata/gp6/score-info.gpx":
+			source.Systems = []int{3, 2}
+			source.Tracks[1].Systems = []int{3, 2}
+		}
 		if !reflect.DeepEqual(source, out) {
 			t.Fatalf("%s source %#v target %#v", path, source, out)
 		}
@@ -260,5 +296,20 @@ func TestNativeBarLayoutFloatValidation(t *testing.T) {
 	}
 	if got, err := readGPIFDisplayScale(props, gpifBarScaleID, true); err != nil || got == nil || *got != scale {
 		t.Errorf("scale = %v, %v", got, err)
+	}
+}
+
+func TestGP6IncompleteRows(t *testing.T) {
+	for _, tc := range []struct{ source, want []int }{
+		{[]int{1}, []int{2, 2, 1}},
+		{[]int{1, 1}, []int{1, 2, 2}},
+		{[]int{1, 3}, []int{1, 3, 1}},
+		{[]int{3, 4}, []int{3, 2}},
+		{[]int{7}, []int{5}},
+	} {
+		layout := SystemLayout{DefaultBarsPerSystem: 2, BarsPerSystem: tc.source}
+		if got := layout.gp6Systems(5); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("GP6 systems %v produced %v, want %v", tc.source, got, tc.want)
+		}
 	}
 }

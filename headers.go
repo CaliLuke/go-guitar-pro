@@ -35,7 +35,8 @@ type BeamingRules struct {
 
 // MeasureHeader contains metadata for measures over multiple tracks.
 type MeasureHeader struct {
-	transposeAs string
+	openingRepeatCount uint8
+	transposeAs        string
 	// DisplayScale is the authored positive layout scale. Nil uses the target default of one.
 	DisplayScale *float64
 	Marker       *Marker
@@ -53,6 +54,7 @@ type MeasureHeader struct {
 	// BeamingRules is the custom grouping authored on this exact master bar.
 	// It does not inherit from adjacent bars and does not modify TimeSignature.
 	BeamingRules *BeamingRules
+	beamingSlots int // Includes trailing zero slots in the source GPIF.
 	// Direction is the legacy single-marker compatibility view. Import selects
 	// the final marker in canonical order. For a parsed score, changing this
 	// pointer replaces Directions during export, including clearing the set when

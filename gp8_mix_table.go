@@ -24,7 +24,9 @@ func (builder *gp8Builder) reportMixTable(change *MixTableChange, location Score
 		name string
 		item *MixTableItem
 	}{{"tempo", change.Tempo}, {"instrument", change.Instrument}, {"volume", change.Volume}, {"balance", change.Balance}} {
-		if controller.name == "tempo" && builder.song.importedTempoRamps[location] {
+		ramps := builder.song.importedLevelRamps[location]
+		if controller.name == "tempo" && builder.song.importedTempoRamps[location] ||
+			controller.name == "volume" && ramps.volume || controller.name == "balance" && ramps.pan {
 			continue
 		}
 		if controller.item != nil && controller.item.Duration != 0 {

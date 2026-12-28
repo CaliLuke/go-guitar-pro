@@ -99,7 +99,7 @@ func runConformanceBeaming(run *conformanceRun) {
 		{1, 1, BeatBeamingForceMerge},
 		{2, 0, BeatBeamingForceSplit},
 		{2, 2, BeatBeamingForceSplit},
-		{3, 0, BeatBeamingForceSplitSecondary},
+		{3, 0, BeatBeamingAuto},
 	}
 	for _, test := range legacyCases {
 		got := legacy.Tracks[0].Measures[test.bar].Voices[0].Beats[test.beat].BeamingMode
@@ -107,14 +107,10 @@ func runConformanceBeaming(run *conformanceRun) {
 			t.Errorf("GP5 bar %d beat %d beaming mode = %d, want %d", test.bar, test.beat, got, test.mode)
 		}
 	}
-	for _, beat := range legacy.Tracks[0].Measures[4].Voices[0].Beats[:2] {
-		if beat.PreferredBeamDirection != VoiceDirectionDown {
-			t.Errorf("GP5 down-stem direction = %d", beat.PreferredBeamDirection)
-		}
-	}
-	for _, beat := range legacy.Tracks[0].Measures[5].Voices[0].Beats[:2] {
-		if beat.PreferredBeamDirection != VoiceDirectionUp {
-			t.Errorf("GP5 up-stem direction = %d", beat.PreferredBeamDirection)
+	for _, m := range []int{4, 5} {
+		for _, beat := range legacy.Tracks[0].Measures[m].Voices[0].Beats[:2] {
+			run.Preserved("Beat.InvertBeamDirection", beat.InvertBeamDirection, m == 5)
+			run.Preserved("Beat.PreferredBeamDirection", beat.PreferredBeamDirection, VoiceDirectionNone)
 		}
 	}
 
@@ -385,6 +381,18 @@ func TestAlphaTabPreservesBeaming(t *testing.T) {
 	legacy.MeasureHeaders[0].TimeSignature.Beams = [4]uint8{3, 3, 2}
 	var groups conformanceBeamingFacts
 	readAlphaTabOracleFacts(t, "--beaming", writeConformanceFixture(t, mustStringNumberExport(t, legacy)), &groups)
+	for _, b := range groups.Beats {
+		if b.Bar == 3 && b.Beat == 0 && b.Mode != "auto" {
+			t.Errorf("unexpected GP5 secondary split: %+v", b)
+		}
+	}
+	for _, i := range []int{0, 1} {
+		if !slices.ContainsFunc(groups.Beats, func(b conformanceBeamingBeatFact) bool {
+			return b.Bar == 5 && b.Beat == i && b.Invert && b.Direction == "none"
+		}) {
+			t.Errorf("missing inverted stem on beat %d", i)
+		}
+	}
 	if len(groups.MasterBars) == 0 || !reflect.DeepEqual(groups.MasterBars[0], conformanceBeamingMasterBarFact{Bar: 0, Rules: []conformanceBeamingRuleFact{{Duration: 8, Groups: []int{3, 3, 2}}}}) {
 		t.Fatalf("GP5 beaming: %#v", groups.MasterBars)
 	}

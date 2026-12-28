@@ -82,6 +82,12 @@ func nativeTrillDuration(properties *gpifXProperties) (Duration, error) {
 	return best, nil
 }
 
+// Guitar Pro retains the half-cycle on GP6 import but leaves the trill
+// inactive. Editing either part of the effect requests an active GP8 trill.
+func (n *Note) inactiveGP6Trill() bool {
+	return n.gp6Trill != nil && n.Effect.Trill != nil && *n.gp6Trill == *n.Effect.Trill
+}
+
 func nativeTrillTicks(d Duration) int64 {
 	cycle, err := d.ExactScoreTime()
 	if err != nil || cycle.Denominator() != 1 || cycle.Numerator()%2 != 0 {

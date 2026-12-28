@@ -86,8 +86,8 @@ func applyPartConfiguration(song *Song, data, layout []byte) error {
 		song.activePart = &active
 	}
 	// Layout begins with four zoom bytes, a view mode and a cursor flag.
-	// Its visibility bytes follow the group counts in PartConfiguration.
-	// Only the first view controls the score. Later views belong to parts.
+	// Guitar Pro reads one score visibility byte per actual track, even
+	// if the saved part list is stale. Missing bytes mean hidden.
 	const headerSize = 6
 	if layout != nil && (len(layout) > maxPartConfigurationSize || len(layout) < headerSize+len(views[0].flags)) {
 		return fmt.Errorf("reading LayoutConfiguration: invalid length %d for %d score groups", len(layout), len(views[0].flags))
@@ -95,6 +95,10 @@ func applyPartConfiguration(song *Song, data, layout []byte) error {
 	if layout != nil {
 		header := [headerSize]byte(layout)
 		song.layoutHeader = &header
+		visibility := layout[headerSize:]
+		for i := range song.Tracks {
+			song.Tracks[i].Visible = i < len(visibility) && visibility[i] != 0
+		}
 	}
 	if song.Style == nil {
 		song.Style = &ScoreStyle{}
@@ -113,9 +117,6 @@ func applyPartConfiguration(song *Song, data, layout []byte) error {
 			flag = 1
 		} // The pinned consumer enables standard notation for zero.
 		track := &song.Tracks[index]
-		if layout != nil {
-			track.Visible = layout[headerSize+index] != 0
-		}
 		track.Settings.Notation = flag&1 != 0
 		track.Settings.Tablature = flag&2 != 0
 		for staffIndex := range track.Staves {
@@ -123,6 +124,11 @@ func applyPartConfiguration(song *Song, data, layout []byte) error {
 			staff.NotationSettings = &StaffNotationSettings{Standard: flag&1 != 0, Tablature: flag&2 != 0, Slash: flag&4 != 0, Numbered: flag&8 != 0}
 		}
 		track.markNotationCompatibility()
+		if index+1 < len(views) {
+			if flags := views[index+1].flags; len(flags) == 1 && flags[0] != 0 && flags[0] != flag {
+				track.partNotation = [2]byte{flag, flags[0]}
+			}
+		}
 	}
 	return nil
 }

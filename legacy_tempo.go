@@ -62,7 +62,7 @@ func (s *Song) legacyTempoEnd(event legacyMixEvent) (int, float64, bool) {
 
 func (s *Song) expandLegacyTempoRamps() {
 	for _, e := range legacyMixEvents(s) {
-		if e.change.Tempo == nil || e.change.Tempo.Duration == 0 {
+		if !e.activeTempo(s) || e.change.Tempo.Duration == 0 {
 			continue
 		}
 		bar, pos, ok := s.legacyTempoEnd(e)

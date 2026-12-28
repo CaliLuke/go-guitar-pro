@@ -10,6 +10,7 @@ SOURCE_REVISION="$(node -p 'require(process.argv[1]).sourceRevision' "$CONFORMAN
 REFERENCE="$ROOT/references/alphaTab"
 
 if [[ ! -f "$CONFORMANCE/node_modules/@coderline/alphatab/package.json" ]] ||
+  ! node -e 'process.exit(require(process.argv[1]).version === "1.10.0" ? 0 : 1)' "$CONFORMANCE/node_modules/alphatab-current/package.json" 2>/dev/null ||
   ! node -e 'const p=require(process.argv[1]); process.exit(p.version === process.argv[2] ? 0 : 1)' \
     "$CONFORMANCE/node_modules/@coderline/alphatab/package.json" "$EXPECTED_VERSION"; then
   npm --prefix "$CONFORMANCE" ci --ignore-scripts --no-audit --no-fund

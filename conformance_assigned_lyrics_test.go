@@ -155,6 +155,11 @@ func TestAlphaTabAssignedLyrics(t *testing.T) {
 		}
 		var target assignedLyricFacts
 		readAlphaTabOracleFacts(t, "--assigned-lyrics", writeConformanceFixture(t, output), &target)
+		// Guitar Pro creates an empty dispatched lane for every unused
+		// binary track. The GPIF consumer exposes each as an empty list.
+		for i := 1; i < len(score.Tracks); i++ {
+			source.Lines = append(source.Lines, assignedLyricTrackFact{Track: i, Lines: []TrackLyricLine{}})
+		}
 		if !reflect.DeepEqual(source, target) {
 			t.Fatalf("%s consumer source=%#v target=%#v", path, source, target)
 		}

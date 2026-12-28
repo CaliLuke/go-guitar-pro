@@ -43,7 +43,8 @@ func buildGP8DocumentWithReport(song *Song, options GP8ExportOptions, report *Ex
 	}
 	score := builder.buildScore()
 	builder.doc = gpifDocument{
-		GPVersion: gp8DocumentVersion,
+		GPVersion:  gp8DocumentVersion,
+		ScoreViews: song.exportViews(),
 		GPRevision: gpifRevision{
 			Required:    gp8RevisionRequired,
 			Recommended: gp8RevisionRecommended,
@@ -56,7 +57,7 @@ func buildGP8DocumentWithReport(song *Song, options GP8ExportOptions, report *Ex
 	if song.Anacrusis {
 		builder.doc.MasterTrack.Anacrusis = &struct{}{}
 	}
-	builder.doc.MasterTrack.RSE = song.nativeMaster
+	builder.doc.MasterTrack.RSE = song.buildMasterLevels()
 	builder.doc.MasterTrack.Automations = builder.buildTempoAutomations()
 	builder.doc.MasterTrack.Automations.Automations = append(builder.doc.MasterTrack.Automations.Automations, buildGP8SyncPoints(song)...)
 	buildGP8BackingTrack(song.BackingTrack, &builder.doc)
@@ -96,6 +97,18 @@ func buildGP8BackingTrack(backingTrack *BackingTrack, document *gpifDocument) {
 	}}}
 }
 
+// GPIF permits a joint credit alongside (or instead of) two individual
+// credits. Keep their original scopes until either effective credit changes.
+type gpifCredit struct{ words, music, joint string }
+
+func (s *Song) writeCredits(score *gpifScore) {
+	if c := s.originalCredit; c != nil && s.Words == cmp.Or(c.words, c.joint) && s.Author == cmp.Or(c.music, c.joint) {
+		score.Words, score.Music, score.WordsAndMusic = c.words, c.music, c.joint
+	} else if s.binaryImport() && s.Words == s.Author {
+		score.WordsAndMusic = s.Author
+	}
+}
+
 func (builder *gp8Builder) buildScore() gpifScore {
 	song := builder.song
 	if song.MasterEffect.Volume != 0 || song.MasterEffect.Reverb != 0 || song.MasterEffect.Equalizer.Gain != 0 || len(song.MasterEffect.Equalizer.Knobs) != 0 {
@@ -103,7 +116,11 @@ func (builder *gp8Builder) buildScore() gpifScore {
 	}
 	builder.reportPageSetup()
 	builder.reportScoreDisplay()
-	if song.Writer != "" {
+	tabber := song.Transcriber
+	if song.binaryImport() && tabber == "" {
+		tabber = song.Writer
+	}
+	if song.Writer != "" && (!song.binaryImport() || song.Writer != tabber) {
 		builder.addReport("gp8.omit.writer", "score-core", ExportDispositionOmitted, ScoreLocation{}, "GP8 has no separate destination for the legacy writer field")
 	}
 	if song.Comments != "" {
@@ -143,21 +160,29 @@ func (builder *gp8Builder) buildScore() gpifScore {
 		break
 	}
 	builder.reportEmptySystemLayout(builder.song.SystemLayout, ScoreLocation{})
-	defaultLayout, systemsLayout := gp8SystemLayout(builder.song.SystemLayout)
+	defaultLayout, systemsLayout := gp8SystemLayout(builder.nativeSystemLayout(song.SystemLayout, song.gp6Layout, ScoreLocation{}))
+	if song.binaryImport() && song.SystemLayout == nil {
+		defaultLayout, systemsLayout = gp8SystemLayout(&SystemLayout{DefaultBarsPerSystem: 4, BarsPerSystem: []int{}})
+	}
 	score := gpifScore{
 		SystemDefault: defaultLayout, SystemLayout: systemsLayout,
 		ZoomPolicy: song.zoomPolicy, Zoom: song.zoom, MultiVoice: song.multiVoice,
-		Title:        song.Name,
-		SubTitle:     song.Subtitle,
-		Artist:       song.Artist,
-		Album:        song.Album,
-		Words:        song.Words,
-		Music:        song.Author,
-		Copyright:    song.Copyright,
-		Tabber:       song.Transcriber,
-		Instructions: song.Instructions,
-		Notices:      strings.Join(song.Notice, "\n"),
+		FirstPageHeader: song.firstPageHeader,
+		FirstPageFooter: song.firstPageFooter,
+		PageHeader:      song.pageHeader,
+		PageFooter:      song.pageFooter,
+		Title:           song.Name,
+		SubTitle:        song.Subtitle,
+		Artist:          song.Artist,
+		Album:           song.Album,
+		Words:           song.Words,
+		Music:           song.Author,
+		Copyright:       song.Copyright,
+		Tabber:          tabber,
+		Instructions:    song.Instructions,
+		Notices:         strings.Join(song.Notice, "\n"),
 	}
+	song.writeCredits(&score)
 	return score
 }
 
@@ -185,7 +210,12 @@ func (builder *gp8Builder) buildTempoAutomations() gpifAutomations {
 			major := song.Version.Number[0]
 			builder.addReport(fmt.Sprintf("gp8.normalize.gp%d-opening-tempo", major), "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, fmt.Sprintf("Guitar Pro uses 120 BPM for an unedited GP%d opening above 360 BPM", major))
 		}
-		tempos = append([]TempoAutomation{{Tempo: openingTempo, Hidden: song.HideTempo}}, tempos...)
+		hidden := song.HideTempo
+		if hidden && song.importedHiddenOpening {
+			hidden = false
+			builder.addReport("gp8.normalize.gp5-opening-visibility", "tempo-automations", ExportDispositionNormalized, ScoreLocation{}, "Guitar Pro displays the GP5.1 opening tempo regardless of its header flag")
+		}
+		tempos = append([]TempoAutomation{{Tempo: openingTempo, Hidden: hidden}}, tempos...)
 	}
 
 	automations := gpifAutomations{Automations: make([]gpifAutomation, 0, len(tempos))}
@@ -325,6 +355,11 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 	if channel.Channel/16 != channel.EffectChannel/16 {
 		builder.addReport("gp8.normalize.effect-channel-port", "score-core", ExportDispositionNormalized, location, "GP8 stores one port for both primary and effect channels")
 	}
+	if len(track.Sounds) == 0 && builder.song.binaryImport() && builder.song.Version.Number[0] == 5 &&
+		channel.Bank != 0 && channel.Bank == track.playback.channel.Bank {
+		builder.addReport("gp8.normalize.gp5-midi-bank", "midi-bank", ExportDispositionNormalized, location, "Guitar Pro initializes an imported GP5 track at bank zero")
+		channel.Bank = 0
+	}
 	if len(track.Sounds) > 0 && (track.Sounds[0].Program != channel.Instrument || track.Sounds[0].Bank != channel.Bank) {
 		builder.addReport("gp8.normalize.sound-authority", "midi-bank", ExportDispositionNormalized, location, "the first explicit track sound is authoritative over the channel program and bank mirror")
 	}
@@ -337,13 +372,20 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 	green := (uint32(track.Color) >> 8) & 0xff
 	blue := uint32(track.Color) & 0xff
 	primaryChannel := int(channel.Channel % 16)
-	layout := track.SystemLayout
+	layout := builder.nativeSystemLayout(track.SystemLayout, track.gp6Layout, location)
 	if layout == nil && builder.song.SystemLayout != nil {
-		layout = builder.song.SystemLayout
+		layout = builder.nativeSystemLayout(builder.song.SystemLayout, builder.song.gp6Layout, location)
 		builder.addReport("gp8.normalize.track-layout-inheritance", "score-core", ExportDispositionNormalized, location, "an unspecified track layout uses the score layout; GPIF stores the inherited counts explicitly because the pinned consumer does not inherit them")
 	}
-	if layout == nil && builder.song.binaryImport() && builder.song.Version.Number[0] == 5 && len(builder.song.Tracks) == 1 {
-		layout = gp5RestLayout(track, builder.song.MeasureHeaders)
+	if layout == nil && builder.song.binaryImport() {
+		// A desktop import lays out only the opening part. Store the other
+		// parts' own defaults so reopening cannot give them the score default.
+		if trackIndex == 0 {
+			layout = legacyPartLayout(track, builder.song.MeasureHeaders, builder.song.Version.Number[0])
+		}
+		if layout == nil {
+			layout = &SystemLayout{DefaultBarsPerSystem: 3, BarsPerSystem: []int{}}
+		}
 	}
 	builder.reportEmptySystemLayout(layout, location)
 	defaultLayout, systemsLayout := gp8SystemLayout(layout)
@@ -424,8 +466,13 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 			}
 		}
 	}
-	if lines := gp8ResolvedTrackLyrics(builder.song, trackIndex); len(lines) > 0 {
-		result.Lyrics = &gpifLyrics{Dispatched: true, Lines: make([]gpifLyricLine, 0, len(lines))}
+	lines := gp8ResolvedTrackLyrics(builder.song, trackIndex)
+	if len(lines) == 0 && builder.song.binaryImport() {
+		// Desktop binary imports mark even unused lyric lanes as dispatched.
+		result.Lyrics = &gpifLyrics{Dispatched: true}
+	}
+	if len(lines) > 0 {
+		result.Lyrics = &gpifLyrics{Dispatched: !slices.Equal(track.undispatchedLyrics, lines), Lines: make([]gpifLyricLine, 0, len(lines))}
 		for _, line := range lines {
 			result.Lyrics.Lines = append(result.Lyrics.Lines, gpifLyricLine(line))
 		}
@@ -466,7 +513,7 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 	builder.chordIDs[trackIndex] = make([]map[*Chord]string, len(staves))
 	for staffIndex := range staves {
 		staff := &staves[staffIndex]
-		buildGP8PartialCapo(&result.Staves.Staff[staffIndex], staff)
+		buildGP8PartialCapo(&result.Staves.Staff[staffIndex], staff, builder.song.binaryImport() || staff.gp6ImplicitTuning)
 		capo := int(staff.CapoFret)
 		result.Staves.Staff[staffIndex].Properties = append(
 			result.Staves.Staff[staffIndex].Properties,
@@ -485,11 +532,15 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 			}
 			target := &result.Staves.Staff[staffIndex]
 			tuning := gpifStaffProperty{Name: "Tuning", Instrument: instrument, Pitches: strings.Join(pitches, " "), Label: &staff.TuningName}
-			if staff.tuningFlat {
+			if staff.tuningLabelHidden {
+				tuning.LabelVisible = new(bool)
+			}
+			flat := staff.tuningFlat || (builder.song.binaryImport() && (track.PercussionTrack || legacyTuningFlat(tuning.Pitches)))
+			if flat {
 				tuning.Flat = &struct{}{}
 			}
 			target.Properties = append(target.Properties, tuning)
-			if staff.tuningFlat {
+			if flat {
 				target.Properties = append(target.Properties, gpifStaffProperty{Name: "TuningFlat", Enable: &struct{}{}})
 			}
 		}
@@ -619,6 +670,9 @@ func gp8ChannelStripParameters(channel MidiChannel) string {
 func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *gpifStaff) map[*Chord]string {
 	ids := make(map[*Chord]string)
 	var items, names []gpifItem
+	if staff.diagramLibrary != nil {
+		target.Properties = append(target.Properties, gpifStaffProperty{Name: "DiagramWorkingSet", Items: staff.diagramLibrary})
+	}
 	for mi := range staff.Measures {
 		for _, voice := range staff.Measures[mi].Voices {
 			for bi := range voice.Beats {
@@ -631,6 +685,7 @@ func (builder *gp8Builder) buildStaffChords(track *Track, staff *Staff, target *
 				}
 				id := strconv.Itoa(len(ids))
 				ids[chord] = id
+				chord = chord.gp5FingeringProjection()
 				width := len(chord.Strings)
 				if width == 0 {
 					width = len(staff.Strings)
@@ -748,6 +803,9 @@ func orderBarrePositions(chord *Chord, positions []gpifDiagramPosition) {
 }
 
 func gp8ChordPositions(chord *Chord, baseFret int) []gpifDiagramPosition {
+	if chord.usesGP3FretDots() {
+		return nil
+	}
 	if chord.Fingerings != nil {
 		if validateGP8FingerPositions(chord) != nil || validateGP8FingerRanges(chord, false) != nil {
 			return nil
@@ -885,6 +943,11 @@ func (builder *gp8Builder) buildScoreGraph() error {
 				voiceIDs := make([]string, 0, 4)
 				for voiceIndex := range measure.Voices {
 					voice := &measure.Voices[voiceIndex]
+					if builder.song.binaryImport() && builder.song.Version.Number[0] == 5 && !track.PercussionTrack {
+						voiceLocation := location
+						voiceLocation.Voice = voiceIndex
+						voice = builder.gp5RingingUnisons(voice, staff.Strings, voiceLocation)
+					}
 					var rests []Duration
 					if builder.song.binaryImport() && (measureIndex != 0 || !builder.song.Anacrusis) {
 						rests = track.legacyVoiceRests(header, measure, voiceIndex)
@@ -924,7 +987,7 @@ func (builder *gp8Builder) buildScoreGraph() error {
 						if err != nil {
 							return fmt.Errorf("track %d staff %d measure %d voice %d beat %d: %w", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, err)
 						}
-						if lyrics := legacyLyrics[&voice.Beats[beatIndex]]; lyrics != nil {
+						if lyrics := legacyLyrics[&measure.Voices[voiceIndex].Beats[beatIndex]]; lyrics != nil {
 							beats := builder.doc.Beats.Beats
 							beats[len(beats)-1].Lyrics = lyrics
 						}
@@ -957,7 +1020,7 @@ func (builder *gp8Builder) buildScoreGraph() error {
 		}
 		master := gp8MasterBar(header, strings.Join(barIDs, " "))
 		if binaryRules != nil {
-			master.XProperties = gp8DisplayScale(gp8BeamingRules(binaryRules), gpifMasterScaleID, header.DisplayScale)
+			master.XProperties = gp8DisplayScale(gp8BeamingRules(binaryRules, len(header.TimeSignature.Beams)), gpifMasterScaleID, header.DisplayScale)
 		}
 		if builder.song.binaryImport() {
 			master.Key.TransposeAs = "Sharps"
@@ -1015,8 +1078,14 @@ func (builder *gp8Builder) reportBeatConversion(beat *Beat, location ScoreLocati
 	builder.reportWah(beat, location)
 	builder.reportMixTable(beat.Effect.MixTableChange, location)
 	if chord := beat.Effect.Chord; chord != nil {
+		if projected := chord.gp5FingeringProjection(); projected != chord {
+			chord = projected
+			builder.addReport("gp8.normalize.gp5-auto-fingering", "chord-diagram", ExportDispositionNormalized, location, "Guitar Pro supplies fingering positions for this GP5 shape with inactive finger bytes")
+		}
 		builder.reportChordConsumerLimit(chord, location)
-		if err := validateGP8ChordDiagram(chord); err != nil {
+		if chord.usesGP3FretDots() {
+			builder.addReport("gp8.omit.gp3-chord-barres", "chord-diagram", ExportDispositionOmitted, location, "Guitar Pro displays GP3 diagrams as fret dots without finger assignments. Set Chord.ShowFingering to true to project barre positions")
+		} else if err := validateGP8ChordDiagram(chord); err != nil {
 			builder.addReport("gp8.omit.chord-diagram-conflict", "note-and-beat-semantics", ExportDispositionOmitted, location, err.Error())
 		}
 		if len(chord.Omissions) != 0 {
@@ -1059,6 +1128,9 @@ func (builder *gp8Builder) reportBeatConversion(beat *Beat, location ScoreLocati
 			}
 		}
 		conversion := builder.convertWhammy(beat)
+		if conversion.inactiveGP3 {
+			builder.addReport("gp8.omit.gp3-tremolo-bar", "note-and-beat-semantics", ExportDispositionOmitted, location, "Guitar Pro ignores an unchanged GP3 tremolo-bar depth")
+		}
 		builder.reportCurveConversion(whammy, conversion.omitted, conversion.normalized, location, curveReportSpec{
 			omittedCode: "gp8.omit.whammy-curve", normalizedCode: "gp8.normalize.whammy-curve",
 			summaryCode: "gp8.omit.whammy-summary", vibratoCode: "gp8.omit.whammy-point-vibrato", name: "whammy",
@@ -1097,12 +1169,16 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 	if note.SwapAccidentals {
 		builder.addReport("gp8.omit.swap-accidentals", "note-and-beat-semantics", ExportDispositionOmitted, location, "GP8 writer does not emit the legacy accidental-swap preference")
 	}
-	if duration := note.playbackDuration(); duration != 1 {
-		reason := "GPIF retains Duration but the pinned AlphaTab importer ignores this playback ratio"
+	if note.Effect.LetRing && note.legacyDrumLetRing {
+		builder.addReport("gp8.omit.legacy-drum-let-ring", "percussion", ExportDispositionOmitted, location, "Guitar Pro ignores the GP4/5 let-ring flag on drum hits")
+	}
+	if note.hasLegacyDuration() {
+		builder.addReport("gp8.normalize.legacy-note-duration", "note-and-beat-semantics", ExportDispositionNormalized, location, "Guitar Pro ignores the original GP5 duration ratio on import and plays the full note")
+	}
+	if duration := note.playbackDuration(); duration == 0 || (duration != 1 && note.gp8LetRing()) {
+		reason := "GP8 let ring takes precedence over custom playback duration"
 		if duration == 0 {
 			reason = "GP8 note playback duration requires a positive ratio"
-		} else if note.Effect.LetRing {
-			reason = "GP8 let ring takes precedence over custom playback duration"
 		}
 		builder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, reason)
 	}
@@ -1128,16 +1204,15 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 			}
 		}
 	}
-	if trill := note.Effect.Trill; trill != nil {
-		if ticks := nativeTrillTicks(trill.Duration); ticks != 120 {
-			reason := "GP8 export uses a sixteenth note for this unsupported trill duration"
-			if ticks > 0 {
-				reason = "Guitar Pro retains the trill period but the pinned consumer uses a sixteenth note"
-			}
-			builder.addReport("gp8.normalize.trill-duration", "note-and-beat-semantics", ExportDispositionNormalized, location, reason)
-		}
+	if note.inactiveGP6Trill() {
+		builder.addReport("gp8.omit.gp6-trill-target", "note-and-beat-semantics", ExportDispositionOmitted, location, "Guitar Pro retains the GP6 trill period without activating the trill target")
 	}
-	if harmonic := note.Effect.Harmonic; harmonic != nil {
+	if trill := note.Effect.Trill; trill != nil && nativeTrillTicks(trill.Duration) <= 0 {
+		builder.addReport("gp8.normalize.trill-duration", "note-and-beat-semantics", ExportDispositionNormalized, location, "GP8 export uses a sixteenth note for this unsupported trill duration")
+	}
+	if note.hasInactiveHarmonic() {
+		builder.addReport("gp8.omit.legacy-harmonic", "harmonics", ExportDispositionOmitted, location, "Guitar Pro imports this legacy harmonic as an ordinary stopped note")
+	} else if harmonic := note.Effect.Harmonic; harmonic != nil {
 		if harmonic.Pitch != nil || harmonic.Octave != nil {
 			builder.addReport("gp8.omit.harmonic-pitch", "harmonics", ExportDispositionOmitted, location, "GP8 writer emits harmonic kind and fret but not pitch or octave fields")
 		}
@@ -1157,7 +1232,7 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 				builder.addReport("gp8.omit.note-accidental-context", "note-and-beat-semantics", ExportDispositionOmitted, location, "grace: "+reason)
 			}
 		}
-		if _, supported := gp8NoteValue(uint16(grace.Duration)); !supported {
+		if grace.gp8Duration() != uint16(grace.Duration) {
 			graceDurationChanged = true
 		}
 		if grace.ExactFret != nil && int64(*grace.ExactFret) != int64(grace.Fret) {
@@ -1178,7 +1253,7 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 		}
 	}
 	if graceDurationChanged {
-		builder.addReport("gp8.normalize.grace-duration", "grace-relationships", ExportDispositionNormalized, location, "GP8 uses a thirty-second note for an unsupported grace duration")
+		builder.addReport("gp8.normalize.grace-duration", "grace-relationships", ExportDispositionNormalized, location, "GP8 uses a thirty-second note for an original GP3–5 grace or an unsupported duration")
 	}
 	if graceFretChanged {
 		builder.addReport("gp8.normalize.grace-fret-authority", "grace-relationships", ExportDispositionNormalized, location, "ExactFret is authoritative when it conflicts with the legacy grace Fret")

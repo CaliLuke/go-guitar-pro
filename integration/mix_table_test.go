@@ -70,7 +70,7 @@ func TestLegacyMixTableCollectionsOwnEdits(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(song.VolumeAutomations) != 1 || len(song.PanAutomations) != 1 || len(song.TempoAutomations) != 2 || len(song.Tracks[0].SoundAutomations) != 2 {
+	if len(song.VolumeAutomations) != 1 || len(song.PanAutomations) != 1 || len(song.TempoAutomations) != 2 || len(song.Tracks[0].SoundAutomations) != 3 {
 		t.Fatal("legacy events not promoted")
 	}
 	song.TempoAutomations = nil

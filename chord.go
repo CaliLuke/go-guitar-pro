@@ -5,6 +5,7 @@ package goguitarpro
 import (
 	"fmt"
 	"math"
+	"slices"
 )
 
 var sharpNotes = [12]string{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
@@ -52,6 +53,8 @@ func pitchClassFrom(just int8, accidental *int8, sharp *bool) PitchClass {
 
 // Chord represents a chord annotation for beats.
 type Chord struct {
+	gp3Barres  []Barre
+	gp5Auto    *legacyChordShape
 	sourceName string
 	definition *nativeChordDefinition
 	// ShowName controls chord-name visibility. Nil uses the default true value.
@@ -241,6 +244,7 @@ func (s *Song) readNewFormatChordV3(c *cursor, ch Chord) (Chord, error) {
 	if err = readChordBarres(&ch, 2, c.readInt); err != nil {
 		return ch, err
 	}
+	ch.gp3Barres = slices.Clone(ch.Barres)
 	for i := 0; i < 7; i++ {
 		om, omissionErr := c.readBool()
 		if omissionErr != nil {
@@ -351,6 +355,9 @@ func (s *Song) readNewFormatChordV4(c *cursor, ch Chord) (Chord, error) {
 		return ch, err
 	}
 	ch.Show = &show
+	if s.Version.Number[0] == 5 && !show && len(ch.Barres) == 0 && validateGP8FingerPositions(&ch) != nil {
+		ch.gp5Auto = &legacyChordShape{slices.Clone(ch.Strings), slices.Clone(ch.Fingerings)}
+	}
 	return ch, nil
 }
 
@@ -381,4 +388,58 @@ func readChordBarres[T int32 | byte](ch *Chord, slots int, read func() (T, error
 		ch.Barres = append(ch.Barres, Barre{Fret: int8(fret), Start: int8(start), End: int8(end)})
 	}
 	return nil
+}
+
+// Guitar Pro draws GP3 fret dots without converting raw barre ranges
+// into finger assignments. Explicit edits request the GP8 projection.
+func (ch *Chord) usesGP3FretDots() bool {
+	return len(ch.gp3Barres) > 0 && ch.Fingerings == nil && (ch.ShowFingering == nil || !*ch.ShowFingering) && slices.Equal(ch.Barres, ch.gp3Barres)
+}
+
+// A disabled GP5 fingering table may contain meaningless finger bytes
+// even on muted and open strings. Preserve the source for public edits.
+type legacyChordShape struct {
+	strings []int8
+	fingers []Fingering
+}
+
+func (ch *Chord) gp5FingeringProjection() *Chord {
+	src := ch.gp5Auto
+	if src == nil || ch.Show == nil || *ch.Show || ch.ShowFingering != nil || len(ch.Barres) != 0 ||
+		!slices.Equal(ch.Strings, src.strings) || !slices.Equal(ch.Fingerings, src.fingers) {
+		return ch
+	}
+	// Guitar Pro assigns lower frets first. At the same fret start on
+	// the bass side. Leave ambiguous barres and large stretches alone.
+	var order []int
+	for i := len(ch.Strings) - 1; i >= 0; i-- {
+		if ch.Strings[i] > 0 {
+			order = append(order, i)
+		}
+	}
+	if len(order) == 0 || len(order) > 4 {
+		return ch
+	}
+	slices.SortStableFunc(order, func(i, j int) int { return int(ch.Strings[i]) - int(ch.Strings[j]) })
+	lowest := ch.Strings[order[0]]
+	if len(order) > 1 && ch.Strings[order[1]] == lowest {
+		return ch
+	}
+	next := 1
+	projected := *ch
+	projected.Fingerings = make([]Fingering, len(ch.Strings))
+	for i := range projected.Fingerings {
+		projected.Fingerings[i] = FingeringOpen
+	}
+	for i, idx := range order {
+		// Skip a finger for a gap if enough remain for the other notes.
+		gap := int(ch.Strings[idx] - lowest)
+		if gap > 3 {
+			return ch
+		}
+		finger := max(next, min(1+gap, 5-len(order)+i))
+		projected.Fingerings[idx] = Fingering(finger)
+		next = finger + 1
+	}
+	return &projected
 }

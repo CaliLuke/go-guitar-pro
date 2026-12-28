@@ -5,6 +5,7 @@ package integration_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	guitarpro "github.com/CaliLuke/go-guitar-pro"
@@ -101,7 +102,7 @@ func TestGP5HiddenOpeningTempo(t *testing.T) {
 	if !reflect.DeepEqual(song.TempoAutomations, wantChanges) {
 		t.Fatalf("legacy mix-table tempos = %#v", song.TempoAutomations)
 	}
-	// Replace the corpus fixture's non-UTF-8 label with valid authored text.
+	// Editing the label leaves the imported display behavior intact.
 	song.TempoName = "Legacy hidden"
 	data, _, err := guitarpro.ExportWithReport(song, guitarpro.ExportFormatGP8, guitarpro.ExportOptions{})
 	if err != nil {
@@ -111,8 +112,32 @@ func TestGP5HiddenOpeningTempo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := append([]guitarpro.TempoAutomation{{Tempo: float64(song.InitialTempo.Value), Text: song.TempoName, Hidden: true}}, wantChanges...)
-	if !reflect.DeepEqual(got.TempoAutomations, want) || !got.HideTempo {
+	want := append([]guitarpro.TempoAutomation{{Tempo: float64(song.InitialTempo.Value), Text: song.TempoName}}, wantChanges...)
+	if !reflect.DeepEqual(got.TempoAutomations, want) || got.HideTempo || !song.HideTempo {
 		t.Fatalf("legacy visibility export = %#v", got.TempoAutomations)
+	}
+}
+
+func TestGP5OpeningVisibilityControl(t *testing.T) {
+	data := mustReadFixture(t, "../testdata/gp5/No Wah.gp5")
+	const flag = 419
+	if string(data[flag-12:flag-4]) != "Moderate" || data[flag] != 0 {
+		t.Fatal("GP5 opening tempo control changed")
+	}
+	data[flag] = 1
+	s := boundaryParse(t, data)
+	if !s.HideTempo {
+		t.Fatal("missing GP5 visibility flag")
+	}
+	out, report, err := guitarpro.ExportWithReport(s, guitarpro.ExportFormatGP8, guitarpro.ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if boundaryParse(t, out).HideTempo || !slices.Contains(textReportCodes(report), "gp8.normalize.gp5-opening-visibility") {
+		t.Error("Guitar Pro shows the GP5 opening tempo")
+	}
+	s.TempoAutomations = []guitarpro.TempoAutomation{{Tempo: 120, Hidden: true}}
+	if !boundaryParse(t, boundaryExport(t, s)).HideTempo {
+		t.Error("explicit opening visibility lost")
 	}
 }

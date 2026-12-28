@@ -3,6 +3,8 @@
 package integration_test
 
 import (
+	"bytes"
+	"encoding/binary"
 	"encoding/xml"
 	"reflect"
 	"strings"
@@ -201,23 +203,44 @@ func TestSharedChordUsesOwningStaffWidth(t *testing.T) {
 	}
 }
 
-func TestGP3BarreSoundingPositions(t *testing.T) {
-	song, err := gp.ParseFile("../testdata/gp3/Chords.gp3")
+func TestGP3BarreDisplay(t *testing.T) {
+	song := nativeFixture(t, "gp3/Chords.gp3")
+	chord := func(s *gp.Song) *gp.Chord {
+		return s.Tracks[0].Measures[1].Voices[0].Beats[1].Effect.Chord
+	}
+	before := chord(song)
+	raw := append([]gp.Barre(nil), before.Barres...)
+	data, report, err := gp.ExportWithReport(song, gp.ExportFormatGP8, gp.ExportOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	after := boundaryParse(t, boundaryExport(t, song))
-	for _, tc := range []struct {
-		bar, beat int
-		want      []gp.Barre
-	}{
-		{1, 1, []gp.Barre{{Fret: 5, Start: 3, End: 4}}},
-		{6, 1, []gp.Barre{{Fret: 2, Start: 4, End: 5}, {Fret: 4, Start: 1, End: 3}}},
-	} {
-		c := after.Tracks[0].Measures[tc.bar].Voices[0].Beats[tc.beat].Effect.Chord
-		if c == nil || !reflect.DeepEqual(c.Barres, tc.want) {
-			t.Errorf("lost GP3 barre at bar %d beat %d", tc.bar, tc.beat)
+	after := chord(boundaryParse(t, data))
+	if len(raw) == 0 || !reflect.DeepEqual(before.Barres, raw) || !reflect.DeepEqual(before.Strings, after.Strings) || len(after.Barres) != 0 || after.Fingerings != nil {
+		t.Errorf("GP3 chord has invented positions or lost string states: %+v", after)
+	}
+	found := false
+	for _, e := range report.Entries {
+		if e.Code == "gp8.omit.gp3-chord-barres" {
+			found = true
 		}
+	}
+	if !found {
+		t.Error("no GP3 barre omission report")
+	}
+	show := false
+	before.ShowFingering = &show
+	if got := chord(boundaryParse(t, boundaryExport(t, song))).Barres; len(got) != 0 {
+		t.Errorf("hidden fingerings added positions %v", got)
+	}
+	show = true
+	want := []gp.Barre{{Fret: 5, Start: 3, End: 4}}
+	if got := chord(boundaryParse(t, boundaryExport(t, song))).Barres; !reflect.DeepEqual(got, want) {
+		t.Errorf("requested positions %v, want %v", got, want)
+	}
+	before.ShowFingering = nil
+	before.Barres = want
+	if got := chord(boundaryParse(t, boundaryExport(t, song))).Barres; !reflect.DeepEqual(got, want) {
+		t.Errorf("edited positions %v, want %v", got, want)
 	}
 }
 
@@ -241,11 +264,14 @@ func TestGP5MixedDiagramLists(t *testing.T) {
 			}
 		}
 	}
-	check(false)
+	check(true)
 	if chord(song, 0).ShowDiagram != nil {
 		t.Fatal("export mutated chord")
 	}
-	show := true
+	show := false
+	chord(song, 0).ShowDiagram = &show
+	check(false)
+	show = true
 	chord(song, 0).ShowDiagram = &show
 	check(true)
 	chord(song, 0).ShowDiagram = nil
@@ -268,5 +294,74 @@ func TestOpenStringsAboveNut(t *testing.T) {
 	got := boundaryParse(t, out).Tracks[0].Measures[4].Voices[0].Beats[0].Effect.Chord
 	if got == nil || got.FirstFret == nil || *got.FirstFret != 5 || !reflect.DeepEqual(got.Strings, []int8{6, 5, 0, 0, 0, 8}) {
 		t.Fatalf("changed shifted diagram: %+v", got)
+	}
+}
+
+func TestSavedChordLibrary(t *testing.T) {
+	for _, tc := range []struct {
+		path, first string
+		want        int
+	}{{"gp6/chords.gpx", "C", 12}, {"gp7/chords-duplicates.gp", "C", 2}, {"gp7/timer.gp", "c", 1}, {"gp8/show-diagrams-in-score.gp", "C", 1}} {
+		t.Run(tc.path, func(t *testing.T) {
+			s := nativeFixture(t, tc.path)
+			for range 2 {
+				data := boundaryExport(t, s)
+				var score struct {
+					Properties []struct {
+						Name  string `xml:"name,attr"`
+						Items []struct {
+							Name    string `xml:"name,attr"`
+							Diagram struct {
+								Strings   int        `xml:"stringCount,attr"`
+								Positions []struct{} `xml:"Fingering>Position"`
+							} `xml:"Diagram"`
+						} `xml:"Items>Item"`
+					} `xml:"Tracks>Track>Staves>Staff>Properties>Property"`
+				}
+				if err := xml.Unmarshal([]byte(boundaryGPIF(t, data)), &score); err != nil {
+					t.Fatal(err)
+				}
+				count := 0
+				for _, p := range score.Properties {
+					if p.Name != "DiagramWorkingSet" {
+						continue
+					}
+					count += len(p.Items)
+					if len(p.Items) == 0 || p.Items[0].Name != tc.first || p.Items[0].Diagram.Strings != 6 || len(p.Items[0].Diagram.Positions) == 0 {
+						t.Fatalf("lost first library diagram in %s", tc.path)
+					}
+				}
+				if count != tc.want {
+					t.Fatalf("saved diagrams %d, want %d", count, tc.want)
+				}
+				s = boundaryParse(t, data)
+			}
+		})
+	}
+}
+
+func TestLegacyAutomaticChordFingering(t *testing.T) {
+	data := mustReadFixture(t, "../testdata/gp5/hide-diagrams.gp5")
+	// The C shape's six strings and unused slot precede the fingering table.
+	var pattern bytes.Buffer
+	if err := binary.Write(&pattern, binary.LittleEndian, []int32{0, 1, 0, 2, 3, -1}); err != nil {
+		t.Fatal(err)
+	}
+	start := bytes.Index(data, pattern.Bytes())
+	if start < 0 || start+60 > len(data) || data[start+59] != 0 {
+		t.Fatal("missing automatic GP5 chord")
+	}
+	clear(data[start+52 : start+59])
+	s := boundaryParse(t, data)
+	chord := func(s *gp.Song) *gp.Chord { return s.Tracks[0].Measures[0].Voices[0].Beats[0].Effect.Chord }
+	after := chord(boundaryParse(t, boundaryExport(t, s)))
+	want := []gp.Fingering{gp.FingeringOpen, gp.FingeringIndex, gp.FingeringOpen, gp.FingeringMiddle, gp.FingeringAnnular, gp.FingeringOpen}
+	if !reflect.DeepEqual(after.Fingerings, want) || chord(s).Fingerings[1] != gp.FingeringThumb {
+		t.Fatalf("auto fingers %v, source %v", after.Fingerings, chord(s).Fingerings)
+	}
+	want[1], want[3] = gp.FingeringMiddle, gp.FingeringIndex
+	chord(s).Fingerings = want
+	if got := chord(boundaryParse(t, boundaryExport(t, s))).Fingerings; !reflect.DeepEqual(got, want) {
+		t.Fatalf("edited fingering %v", got)
 	}
 }

@@ -19,8 +19,9 @@ func runConformanceChordDisplay(run *conformanceRun) {
 	legacy := parseTestFixture(t, "testdata/gp5/hide-diagrams.gp5")
 	legacyWire := extractChordWire(t, mustStringNumberExport(t, legacy))
 	run.Wire("gpifDiagram.BaseFret", legacyWire.baseFret, 0)
-	run.Wire("gpifDiagramProperty.Name", legacyWire.properties[0].Name, "ShowDiagram")
-	run.Wire("gpifDiagramProperty.Value", legacyWire.properties[0].Value, "false")
+	if len(legacyWire.properties) != 0 {
+		t.Fatal("legacy track flags overrode the native chord diagram defaults")
+	}
 	song := chordDisplaySong(t)
 	for st := range song.Tracks[0].Staves {
 		for n := 0; n < 8; n++ {
@@ -115,7 +116,7 @@ func TestAlphaTabChordDisplay(t *testing.T) {
 	legacy := parseTestFixture(t, "testdata/gp5/hide-diagrams.gp5")
 	var diagrams []chordDisplayFact
 	readAlphaTabOracleFacts(t, "--chord-display", writeConformanceFixture(t, mustStringNumberExport(t, legacy)), &diagrams)
-	if len(diagrams) != 2 || diagrams[0].Name != "C" || diagrams[0].ShowDiagram || !diagrams[0].ShowName || diagrams[1].Name != "D" || !diagrams[1].ShowDiagram {
+	if len(diagrams) != 2 || diagrams[0].Name != "C" || !diagrams[0].ShowDiagram || !diagrams[0].ShowName || diagrams[1].Name != "D" || !diagrams[1].ShowDiagram {
 		t.Fatalf("GP5 diagram visibility: %+v", diagrams)
 	}
 	want := []chordDisplayFact{}

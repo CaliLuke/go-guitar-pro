@@ -50,13 +50,18 @@ type BendEffect struct {
 
 // GraceEffect represents a grace note effect.
 type GraceEffect struct {
+	numberedPosition *nativeNumberedPosition
+	// Playback applies only to this note.
+	Playback       NotePlayback
 	automaticStem  VoiceDirection
 	sourceVelocity int16
+	sourceDuration uint8
 	// AccidentalMode controls this grace's spelling independently of its owner.
 	AccidentalMode             NoteAccidentalMode
 	accidentalSource           *noteAccidentalSource
 	percussionPitchPlaceholder bool
 	percussionStaffPosition    drumPosition
+	percussionString           int8
 	// PreferredBeamDirection is the grace beat's stem override, independent
 	// of the main beat. Set the same direction on every note of a grace chord.
 	PreferredBeamDirection VoiceDirection
@@ -65,6 +70,8 @@ type GraceEffect struct {
 	// occurrence owns independent storage; edit all chord members together.
 	Timer *BeatTimer
 	// Duration is a note-value denominator such as 16 or 32.
+	// Untouched GP3–5 values retain their raw denominator here and
+	// use Guitar Pro's thirty-second grace on GP8 export.
 	Duration uint8
 	Fret     int8
 	// ExactFret preserves a non-negative GPIF fret that does not fit Fret.
@@ -87,7 +94,9 @@ type GraceEffect struct {
 func (grace *GraceEffect) pitchedNote(stringNumber int8) Note {
 	n := defaultNote()
 	n.String, n.Value = stringNumber, grace.resolvedFret()
+	n.numberedPosition = grace.numberedPosition
 	n.AccidentalMode, n.accidentalSource = grace.AccidentalMode, grace.accidentalSource
+	n.Playback = grace.Playback
 	n.Velocity = grace.Velocity
 	n.Kind = NoteTypeNormal
 	if grace.IsDead {
@@ -353,6 +362,17 @@ func (grace GraceEffect) playbackVelocity() int16 {
 	return v
 }
 
+func (grace *GraceEffect) gp8Duration() uint16 {
+	if grace.sourceDuration != 0 && grace.Duration == grace.sourceDuration {
+		return uint16(DurationThirtySecond)
+	}
+	value := uint16(grace.Duration)
+	if _, supported := gp8NoteValue(value); !supported {
+		return uint16(DurationThirtySecond)
+	}
+	return value
+}
+
 // readGraceEffect reads a grace note effect (GP3/GP4).
 func (s *Song) readGraceEffect(c *cursor) (GraceEffect, error) {
 	fret, err := c.readSignedByte()
@@ -378,6 +398,7 @@ func (s *Song) readGraceEffect(c *cursor) (GraceEffect, error) {
 		return g, fmt.Errorf("invalid grace duration code %d", durByte)
 	}
 	g.Duration = 1 << (7 - durByte)
+	g.sourceDuration = g.Duration
 	g.IsDead = g.Fret == -1
 	g.Transition = GraceEffectTransition(transByte)
 	return g, nil
@@ -410,6 +431,7 @@ func (s *Song) readGraceEffectV5(c *cursor) (GraceEffect, error) {
 		return g, fmt.Errorf("invalid grace duration code %d", durByte)
 	}
 	g.Duration = 1 << (7 - durByte)
+	g.sourceDuration = g.Duration
 	flags, err := c.readByte()
 	if err != nil {
 		return g, err
@@ -517,7 +539,13 @@ func (s *Song) readHarmonicV5ForNote(c *cursor, note *Note) (HarmonicEffect, err
 		}
 		// The tap is an absolute fret in GP5 and a distance from the
 		// stopped note in GPIF.
-		setLegacyHarmonicFret(&he, int(fretByte)-int(note.Value))
+		position, ok := mappedHarmonicFret(int(fretByte) - int(note.Value))
+		if !ok {
+			// Guitar Pro substitutes an artificial octave for a missed node.
+			he.Kind = HarmonicTypeArtificial
+			position = 12
+		}
+		setHarmonicPosition(&he, position)
 	case 4, 5:
 		he.Kind = HarmonicTypePinch
 		if kind == 5 {
@@ -537,6 +565,33 @@ func (s *Song) readHarmonicV5ForNote(c *cursor, note *Note) (HarmonicEffect, err
 		c.report(diagnosticSource("Binary.Note.HarmonicV5.Kind.Unsupported", "harmonics", ParseDiagnosticUnsupportedFeature), "binary GP5 harmonic kind is not supported")
 	}
 	return he, nil
+}
+
+// Keep the original legacy fields available even when Guitar Pro imports
+// the note as an ordinary stopped pitch. Edits select a new GP8 harmonic.
+type legacyHarmonicSource struct {
+	kind    HarmonicType
+	fret    float64
+	stopped int16
+}
+
+func (n *Note) rememberLegacyHarmonic(version byte) {
+	h := n.Effect.Harmonic
+	if h == nil || h.FretFloat == nil {
+		return
+	}
+	ignored := version == 4 && (h.Kind == HarmonicTypeNatural || h.Kind == HarmonicTypePinch || h.Kind == HarmonicTypeSemi)
+	// The legacy importer uses a fixed 24-fret range for artificial
+	// harmonics, independent of the instrument's configured fret count.
+	if ignored || h.Kind == HarmonicTypeArtificial && float64(n.Value)+*h.FretFloat > 24 {
+		n.inactiveHarmonic = &legacyHarmonicSource{h.Kind, *h.FretFloat, n.Value}
+	}
+}
+
+func (n *Note) hasInactiveHarmonic() bool {
+	source, h := n.inactiveHarmonic, n.Effect.Harmonic
+	return source != nil && h != nil && h.Kind == source.kind && n.Value == source.stopped &&
+		h.FretFloat != nil && *h.FretFloat == source.fret && h.Fret != nil && *h.Fret == int8(source.fret)
 }
 
 func (s *Song) currentTrackOrZero() int {

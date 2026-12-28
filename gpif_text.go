@@ -145,6 +145,15 @@ func (a gpifAutomation) MarshalXML(encoder *xml.Encoder, start xml.StartElement)
 	}{(*plainAutomation)(&a), gpifCDATA(a.Text)}, start)
 }
 
+// Guitar Pro ignores plain character data in a tuning label.
+func (property gpifStaffProperty) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
+	type plainProperty gpifStaffProperty
+	return encoder.EncodeElement(struct {
+		*plainProperty
+		Label *gpifCDATA `xml:"Label,omitempty"`
+	}{(*plainProperty)(&property), (*gpifCDATA)(property.Label)}, start)
+}
+
 func (sound gpifSound) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
 	type plainSound gpifSound
 	return encoder.EncodeElement(struct {
@@ -160,22 +169,26 @@ func gpifTextNeedsEscaping(text string) bool {
 
 func (score gpifScore) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
 	return encoder.EncodeElement(struct {
-		ZoomPolicy    string    `xml:"ScoreZoomPolicy,omitempty"`
-		Zoom          string    `xml:"ScoreZoom,omitempty"`
-		MultiVoice    string    `xml:"MultiVoice,omitempty"`
-		SystemDefault *string   `xml:"ScoreSystemsDefaultLayout,omitempty"`
-		SystemLayout  *string   `xml:"ScoreSystemsLayout,omitempty"`
-		Title         gpifCDATA `xml:"Title"`
-		SubTitle      gpifCDATA `xml:"SubTitle"`
-		Artist        gpifCDATA `xml:"Artist"`
-		Album         gpifCDATA `xml:"Album"`
-		Words         gpifCDATA `xml:"Words"`
-		Music         gpifCDATA `xml:"Music"`
-		WordsAndMusic gpifCDATA `xml:"WordsAndMusic"`
-		Copyright     gpifCDATA `xml:"Copyright"`
-		Tabber        gpifCDATA `xml:"Tabber"`
-		Instructions  gpifCDATA `xml:"Instructions"`
-		Notices       gpifCDATA `xml:"Notices"`
+		ZoomPolicy      string     `xml:"ScoreZoomPolicy,omitempty"`
+		Zoom            string     `xml:"ScoreZoom,omitempty"`
+		MultiVoice      string     `xml:"MultiVoice,omitempty"`
+		SystemDefault   *string    `xml:"ScoreSystemsDefaultLayout,omitempty"`
+		SystemLayout    *string    `xml:"ScoreSystemsLayout,omitempty"`
+		Title           gpifCDATA  `xml:"Title"`
+		SubTitle        gpifCDATA  `xml:"SubTitle"`
+		Artist          gpifCDATA  `xml:"Artist"`
+		Album           gpifCDATA  `xml:"Album"`
+		Words           gpifCDATA  `xml:"Words"`
+		Music           gpifCDATA  `xml:"Music"`
+		WordsAndMusic   gpifCDATA  `xml:"WordsAndMusic"`
+		Copyright       gpifCDATA  `xml:"Copyright"`
+		Tabber          gpifCDATA  `xml:"Tabber"`
+		Instructions    gpifCDATA  `xml:"Instructions"`
+		Notices         gpifCDATA  `xml:"Notices"`
+		FirstPageHeader *gpifCDATA `xml:"FirstPageHeader,omitempty"`
+		FirstPageFooter *gpifCDATA `xml:"FirstPageFooter,omitempty"`
+		PageHeader      *gpifCDATA `xml:"PageHeader,omitempty"`
+		PageFooter      *gpifCDATA `xml:"PageFooter,omitempty"`
 	}{
 		score.ZoomPolicy, score.Zoom, score.MultiVoice,
 		score.SystemDefault, score.SystemLayout,
@@ -183,6 +196,7 @@ func (score gpifScore) MarshalXML(encoder *xml.Encoder, start xml.StartElement) 
 		gpifCDATA(score.Album), gpifCDATA(score.Words), gpifCDATA(score.Music),
 		gpifCDATA(score.WordsAndMusic), gpifCDATA(score.Copyright), gpifCDATA(score.Tabber),
 		gpifCDATA(score.Instructions), gpifCDATA(score.Notices),
+		score.FirstPageHeader, score.FirstPageFooter, score.PageHeader, score.PageFooter,
 	}, start)
 }
 
@@ -202,4 +216,14 @@ func (lyrics gpifBeatLyrics) MarshalXML(encoder *xml.Encoder, start xml.StartEle
 	return encoder.EncodeElement(struct {
 		Lines []gpifCDATA `xml:"Line"`
 	}{lines}, start)
+}
+
+// The native master fader has an explicitly empty effect ID. Without the
+// attribute Guitar Pro treats the slot as unused and drops its automation.
+func (effect nativeEffect) MarshalXML(encoder *xml.Encoder, start xml.StartElement) error {
+	type plainEffect nativeEffect
+	if effect.ID == "" && effect.Automations != nil && effect.Parameters != "" {
+		start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "id"}})
+	}
+	return encoder.EncodeElement(plainEffect(effect), start)
 }

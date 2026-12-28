@@ -20,6 +20,9 @@ func runConformanceTuningLabels(run *conformanceRun) {
 	native := parseTestFixture(t, "testdata/gp7/colors.gp")
 	wire := conformanceWireDocument(t, mustStringNumberExport(t, native))
 	run.Wire("gpifStaffProperty.Flat", conformanceTuningProperty(t, wire.Tracks.Tracks[0].Staves.Staff[0]).Flat != nil, true)
+	hidden := parseTestFixture(t, "testdata/gp7/track-balance.gp")
+	hiddenWire := conformanceWireDocument(t, mustStringNumberExport(t, hidden))
+	run.Wire("gpifStaffProperty.LabelVisible", conformanceTuningProperty(t, hiddenWire.Tracks.Tracks[0].Staves.Staff[0]).LabelVisible, ptrTo(false))
 	song := conformanceTuningLabelSong(t)
 	first := &song.Tracks[0].Staves[0]
 	second := &song.Tracks[0].Staves[1]

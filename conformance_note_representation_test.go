@@ -56,18 +56,13 @@ func runConformanceNoteRepresentation(run *conformanceRun) {
 		run.Preserved("Note.Velocity", note.Velocity, Forte)
 	}
 	report := PreflightExport(song, ExportFormatGP8, ExportOptions{})
-	run.ClaimReport(claimSite("absolute-pitch", "export", "M09-NOTE-REPRESENTATION", "open and fretted end strings"), claimSite("ties", "export", "M09-NOTE-REPRESENTATION", "tie origin and destination")).Report("M09-NOTE-REPRESENTATION", reportCodes(report), []string{"gp8.omit.swap-accidentals", "gp8.omit.note-duration-percent"})
-	for _, code := range []string{"gp8.omit.swap-accidentals", "gp8.omit.note-duration-percent"} {
-		if !hasExportCode(report, code) {
-			t.Errorf("report = %#v, want %s", report.Entries, code)
-		}
-	}
+	run.ClaimReport(claimSite("absolute-pitch", "export", "M09-NOTE-REPRESENTATION", "open and fretted end strings"), claimSite("ties", "export", "M09-NOTE-REPRESENTATION", "tie origin and destination")).Report("M09-NOTE-REPRESENTATION", reportCodes(report), []string{"gp8.omit.swap-accidentals"})
 	strictData, _, strictErr := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true}})
 	var lossErr *ExportLossError
 	if len(strictData) != 0 || !errors.As(strictErr, &lossErr) {
 		t.Fatalf("strict export = %d bytes, %v", len(strictData), strictErr)
 	}
-	data, _, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true, AllowedCodes: []string{"gp8.omit.swap-accidentals", "gp8.omit.note-duration-percent"}}})
+	data, _, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true, AllowedCodes: []string{"gp8.omit.swap-accidentals"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

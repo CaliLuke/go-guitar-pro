@@ -36,6 +36,17 @@ func TestConformanceMixTableProjection(t *testing.T) {
 }
 func runConformanceMixTableProjection(run *conformanceRun) {
 	assertMixTableControllerReports(run)
+	master := parseTestFixture(run.t, "testdata/gp5/RSE.gp5")
+	master.PanAutomations = []PanAutomation{{Master: true, Bar: 1, Value: .3125}}
+	round, err := Parse(mustStringNumberExport(run.t, master))
+	if err != nil {
+		run.t.Fatal(err)
+	}
+	if len(round.VolumeAutomations) == 0 || len(round.PanAutomations) != 1 {
+		run.t.Fatal("missing master automation")
+	}
+	run.Preserved("VolumeAutomation.Master", round.VolumeAutomations[0].Master, true)
+	run.Preserved("PanAutomation.Master", round.PanAutomations[0].Master, true)
 	ramp := parseTestFixture(run.t, "testdata/gp5/serenade.gp5")
 	run.Preserved("TempoAutomation.Linear", ramp.TempoAutomations[0].Linear, true)
 	run.Preserved("TempoAutomation.Position", ramp.TempoAutomations[1].Position, 5.0/6)
@@ -62,7 +73,8 @@ func runConformanceMixTableProjection(run *conformanceRun) {
 	run.Preserved("TempoAutomation.Position", out.TempoAutomations[1].Position, .25)
 	run.Preserved("TempoAutomation.Tempo", out.TempoAutomations[1].Tempo, float64(173))
 	run.Preserved("TempoAutomation.Linear", out.TempoAutomations[1].Linear, false)
-	a := out.Tracks[0].SoundAutomations[0]
+	run.Preserved("SoundAutomation.Sound", out.Tracks[0].SoundAutomations[0].Sound, 0)
+	a := out.Tracks[0].SoundAutomations[1]
 	run.Preserved("SoundAutomation.Position", a.Position, .25)
 	run.Preserved("SoundAutomation.Linear", a.Linear, false)
 	run.Preserved("TrackSound.Program", out.Tracks[0].Sounds[a.Sound].Program, int32(73))
@@ -77,7 +89,7 @@ func runConformanceMixTableProjection(run *conformanceRun) {
 	run.Wire("gpifAutomation.Value", tempo.Value.Text, "173 2")
 	run.Wire("gpifAutomation.Linear", tempo.Linear, false)
 	track := doc.Tracks.Tracks[0]
-	run.Wire("gpifTrack.Automations", track.Automations.Automations[0].Position, float64(1))
+	run.Wire("gpifTrack.Automations", track.Automations.Automations[1].Position, float64(1))
 	run.Wire("gpifChannelStrip.Automations", track.RSE.ChannelStrip.Automations.Automations, []gpifAutomation{{Type: "DSPParam_12", Visible: "false", Value: gpifAutomationValue{Text: "0.58"}}, {Type: "DSPParam_12", Bar: 0, Position: .25, Linear: false, Value: gpifAutomationValue{Text: "0.56"}}, {Type: "DSPParam_11", Visible: "false", Value: gpifAutomationValue{Text: "0.5"}}, {Type: "DSPParam_11", Bar: 0, Position: .25, Linear: false, Value: gpifAutomationValue{Text: "0.3125"}}})
 	if !reflect.DeepEqual(before, conformanceContractSnapshot(song, false)) {
 		run.t.Fatal("input mutated")
@@ -112,7 +124,7 @@ func TestAlphaTabMixTableProjection(t *testing.T) {
 	// ignores channel-strip events. These exact losses have separate policy codes.
 	want := mixConsumerFacts{
 		Tempo:    []mixTempoFact{{Value: 120, Visible: true}, {Position: .25, Value: 173, Linear: false, Visible: true}, {Bar: 4, Value: 120, Linear: false, Visible: true}},
-		Beats:    []mixBeatFact{{Position: 1, Type: "Instrument", Value: 73, Linear: false}, {Bar: 4, Type: "Bank"}, {Bar: 4, Type: "Instrument", Value: 25, Linear: false}},
+		Beats:    []mixBeatFact{{Type: "Instrument", Value: 25}, {Position: 1, Type: "Instrument", Value: 73, Linear: false}, {Bar: 4, Type: "Bank"}, {Bar: 4, Type: "Instrument", Value: 25, Linear: false}},
 		Programs: slices.Clone(wantSource.Programs),
 	}
 	want.Programs[2].Tick = 0
@@ -198,5 +210,35 @@ func assertMixTableControllerReports(run *conformanceRun) {
 			}
 		}
 		run.Report(mixTableCase, codes, []string{"gp8.omit.mix-table-" + test.code})
+	}
+}
+
+func TestAlphaTabGP5SecondVoiceTempo(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song := parseTestFixture(t, "testdata/gp5/No Wah.gp5")
+	// Isolate the import projection with a second-voice tempo change.
+	song.importedMixTableAutomations = false
+	voice := &song.Tracks[0].Measures[0].Voices[1]
+	beat := song.Tracks[0].Measures[0].Voices[0].Beats[0]
+	beat.Effect.MixTableChange = &MixTableChange{Tempo: &MixTableItem{Value: 90}}
+	voice.Beats = []Beat{beat}
+	readBinaryMixTableAutomations(song)
+	var facts mixConsumerFacts
+	readAlphaTabOracleFacts(t, "--mix-table", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+	if len(facts.Tempo) != 1 || facts.Tempo[0].Value != 120 || !facts.Tempo[0].Visible {
+		t.Fatalf("opening tempo %+v", facts.Tempo)
+	}
+}
+
+func TestAlphaTabMasterMixerIsolation(t *testing.T) {
+	requireAlphaTabConformance(t)
+	s := parseTestFixture(t, "testdata/gp5/RSE.gp5")
+	s.PanAutomations = []PanAutomation{{Master: true, Bar: 1, Value: .3125}}
+	var facts mixConsumerFacts
+	readAlphaTabOracleFacts(t, "--mix-table", writeConformanceFixture(t, mustStringNumberExport(t, s)), &facts)
+	for _, b := range facts.Beats {
+		if b.Type == "Volume" || b.Type == "Balance" {
+			t.Fatalf("master event applied to track: %+v", b)
+		}
 	}
 }

@@ -880,6 +880,10 @@ func semanticSelectorName(expression ast.Expr) string {
 }
 
 func semanticSwitchSelector(function string, expression ast.Expr) string {
+	// Case-insensitive GPIF dispatch still depends on the original field.
+	if call, ok := expression.(*ast.CallExpr); ok && semanticExpressionName(call.Fun) == "strings.ToLower" && len(call.Args) == 1 {
+		expression = call.Args[0]
+	}
 	if selector := semanticSelectorName(expression); selector != "" {
 		return selector
 	}

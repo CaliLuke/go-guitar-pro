@@ -97,3 +97,30 @@ func TestGP8MalformedPlaybackDuration(t *testing.T) {
 		}
 	}
 }
+
+func TestGP5DurationPlaybackAndEdit(t *testing.T) {
+	s := nativeFixture(t, "gp5/other-effects.gp5")
+	n := &s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
+	if n.DurationPercent != .75 {
+		t.Fatalf("legacy duration %g", n.DurationPercent)
+	}
+	for _, tc := range []struct{ raw, want float32 }{{.75, 1}, {.625, .625}} {
+		n.DurationPercent = tc.raw
+		data, report, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := boundaryParse(t, data).Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent; got != tc.want || n.DurationPercent != tc.raw {
+			t.Errorf("GP5 %g after export %g, GP8 playback %g want %g", tc.raw, n.DurationPercent, got, tc.want)
+		}
+		found := false
+		for _, entry := range report.Entries {
+			if entry.Code == "gp8.normalize.legacy-note-duration" && entry.Location == (gp.ScoreLocation{}) && entry.Disposition == gp.ExportDispositionNormalized {
+				found = true
+			}
+		}
+		if found != (tc.raw == .75) {
+			t.Errorf("duration %g normalization reported %t", tc.raw, found)
+		}
+	}
+}

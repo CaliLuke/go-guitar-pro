@@ -83,33 +83,40 @@ func (builder *gp8Builder) reportChordConsumerLimit(chord *Chord, location Score
 
 func buildGP8ChannelStripAutomations(song *Song, trackIndex int, channel MidiChannel) gpifAutomations {
 	track := &song.Tracks[trackIndex]
-	volume := mixControllerEvents(song.VolumeAutomations, trackIndex, "DSPParam_12", channel.Volume, track.volumeOpening, song.importedMixTableAutomations)
-	pan := mixControllerEvents(song.PanAutomations, trackIndex, "DSPParam_11", channel.Balance, track.panOpening, song.importedMixTableAutomations)
+	gain, balance := track.volumeOpening, track.panOpening
+	if song.binaryImport() {
+		gain = legacyOpening(channel.Volume, track.playback.channel.Volume, "DSPParam_12")
+		balance = legacyOpening(channel.Balance, track.playback.channel.Balance, "DSPParam_11")
+	}
+	volume := mixControllerEvents(song.VolumeAutomations, trackIndex, "DSPParam_12", channel.Volume, gain)
+	pan := mixControllerEvents(song.PanAutomations, trackIndex, "DSPParam_11", channel.Balance, balance)
 	return gpifAutomations{Automations: append(volume, pan...)}
 }
 
 // Guitar Pro needs a starting level before the first delayed change, even
 // for a multi-point ramp. A single point without a start is ignored.
-func mixControllerEvents[T VolumeAutomation | PanAutomation](events []T, track int, kind string, controller int8, opening mixOpening, legacy bool) []gpifAutomation {
+func mixControllerEvents[T VolumeAutomation | PanAutomation](events []T, track int, kind string, controller int8, opening mixOpening) []gpifAutomation {
 	var result []gpifAutomation
 	for _, item := range events {
 		event := VolumeAutomation(item)
-		if event.Track != track {
+		if event.mixerIndex() != track {
 			continue
 		}
-		result = append(result, gpifAutomation{Type: kind, Bar: event.Bar, Position: event.Position, Linear: event.Linear, Value: gpifAutomationValue{Text: strconv.FormatFloat(event.Value, 'g', -1, 64)}})
+		point := gpifAutomation{Type: kind, Bar: event.Bar, Position: event.Position, Linear: event.Linear, Value: gpifAutomationValue{Text: strconv.FormatFloat(event.Value, 'g', -1, 64)}}
+		if len(result) == 0 && opening.independent && event.Bar == 0 && event.Position == 0 && !event.Linear && event.Value == opening.value {
+			point.Visible = "false"
+		}
+		result = append(result, point)
 	}
-	if len(result) == 0 {
+	if !opening.present && (len(result) == 0 || result[0].Visible == "false") {
 		return result
 	}
-	if result[0].Bar == 0 && result[0].Position == 0 && !opening.present && len(result) > 1 {
+	if len(result) > 1 && result[0].Bar == 0 && result[0].Position == 0 && !opening.present {
 		return result
 	}
 	value := float64(controller) / 127
 	if opening.present && opening.controller == controller {
 		value = opening.value
-	} else if legacy {
-		value = legacyControllerLevel(controller, kind)
 	}
 	start := gpifAutomation{Type: kind, Visible: "false", Value: gpifAutomationValue{Text: strconv.FormatFloat(value, 'g', -1, 64)}}
 	return append([]gpifAutomation{start}, result...)

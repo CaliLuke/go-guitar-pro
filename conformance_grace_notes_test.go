@@ -232,6 +232,15 @@ func TestConformanceBinaryGraceSource(t *testing.T) {
 }
 
 func runConformanceBinaryGraceSource(run *conformanceRun) {
+	for _, path := range []string{"gp3/grace.gp3", "gp4/grace.gp4", "gp5/grace.gp5"} {
+		source := parseTestFixture(run.t, "testdata/"+path)
+		parsed, err := Parse(mustStringNumberExport(run.t, source))
+		if err != nil {
+			run.t.Fatal(err)
+		}
+		run.Preserved("GraceEffect.Duration", source.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Graces[0].Duration, uint8(16))
+		run.Field("GraceEffect.Duration", parsed.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0].Effect.Graces[0].Duration, uint8(32))
+	}
 	t := run.t
 	song := parseTestFixture(t, "testdata/gp5/motherload-percussion-grace.gp5")
 	var found *GraceEffect
@@ -256,7 +265,10 @@ func runConformanceBinaryGraceSource(run *conformanceRun) {
 		t.Fatal("GP5 fixture has no source grace")
 	}
 	run.Field("GraceEffect.RawFret", *found.RawFret, int8(0))
-	run.Field("GraceEffect.Fret", found.Fret, int8(ownerValue))
+	if ownerValue != 38 {
+		t.Fatalf("expected snare owner, got %d", ownerValue)
+	}
+	run.Field("GraceEffect.Fret", found.Fret, int8(0))
 	run.Field("GraceEffect.ExactFret", found.ExactFret, (*Fret)(nil))
 	report := PreflightExport(song, ExportFormatGP8, ExportOptions{})
 	if !hasExportCode(report, "gp8.omit.grace-raw-fret") {

@@ -41,6 +41,19 @@ type legacyPlaybackProfile struct {
 	effects                                         []nativeEffect
 }
 
+func (p *legacyPlaybackProfile) label() string {
+	if p == &legacyPlaybackDefaults[128] {
+		return "000 Drum Kit"
+	}
+	return strings.TrimSuffix(p.name, "_Edit")
+}
+
+func (s *TrackSound) useLegacyProfile(percussion bool) {
+	if profile := playbackProfile(int(s.Program), percussion); profile != nil {
+		s.Name, s.Label, s.Path, s.Role = profile.name, profile.label(), profile.path, "User"
+	}
+}
+
 func playbackProfile(program int, percussion bool) *legacyPlaybackProfile {
 	if percussion {
 		return &legacyPlaybackDefaults[128]
@@ -143,7 +156,7 @@ func (track *Track) applyPlayback(out *gpifTrack, channel MidiChannel, binary, g
 				continue
 			}
 			if len(track.Sounds) == 0 {
-				s.Name, s.Label, s.Path, s.Role = profile.name, profile.name, profile.path, "User"
+				s.Name, s.Label, s.Path, s.Role = profile.name, profile.label(), profile.path, "User"
 			}
 			s.RSE = &nativePatch{Bank: profile.bank, Pickups: &nativePickups{profile.position, "1 1", "1 1"}, Effects: profile.effects}
 			continue
@@ -178,7 +191,21 @@ func (track *Track) applyPlayback(out *gpifTrack, channel MidiChannel, binary, g
 	out.RSE.ChannelStrip.Parameters = strings.Join(parts, " ")
 }
 
-func readTuningPresentation(t gpifTrack, index int) (instrument string, flat bool) {
+// GPIF revisions through 12021 encode the tuning family as a number.
+// Newer revisions use the instrument name directly.
+func tuningInstrumentName(value, revision string) string {
+	rev, err := strconv.Atoi(strings.TrimSpace(revision))
+	if err != nil || rev <= 0 || rev > 12021 {
+		return value
+	}
+	names := [...]string{"Undefined", "Guitar", "Bass", "Shamisen", "Banjo", "Mandolin", "Ukulele", "Violin", "Viola", "Cello", "Contrabass"}
+	if id, parseErr := strconv.Atoi(strings.TrimSpace(value)); parseErr == nil && id >= 0 && id < len(names) {
+		return names[id]
+	}
+	return value
+}
+
+func readTuningPresentation(t gpifTrack, index int) (instrument string, flat, hidden bool) {
 	props := t.Properties
 	if index < len(t.Staves.Staff) {
 		staff := t.Staves.Staff[index].Properties
@@ -188,11 +215,26 @@ func readTuningPresentation(t gpifTrack, index int) (instrument string, flat boo
 		if prop.Name == "Tuning" && prop.Pitches != "" {
 			// Guitar Pro reads the nested Flat element, then mirrors it to TuningFlat.
 			instrument, flat = prop.Instrument, prop.Flat != nil
+			hidden = prop.LabelVisible != nil && !*prop.LabelVisible
 			break
 		}
 	}
 	if t.Instrument != nil && t.Instrument.Ref == "vln" {
 		instrument = "Undefined"
 	}
-	return instrument, flat
+	return instrument, flat, hidden
+}
+
+// Binary tunings store only pitches. Guitar Pro matches the whole open-string
+// sequence to a preset before choosing flat spellings. In particular, lowering
+// just the last string can change that preference. Pitches are low to high.
+func legacyTuningFlat(pitches string) bool {
+	switch pitches {
+	case "36 41 46 51 55 60", "38 43 48 53 57 62", "39 44 49 54 58 63", "37 44 49 54 58 63",
+		"31 36 41 46 51 55 60", "33 38 43 48 53 57 62", "34 39 44 49 54 58 63",
+		"23 28 33 38", "24 29 34 39", "23 30 35 40", "26 31 36 41", "24 31 36 41",
+		"27 32 37 42", "25 32 37 42", "21 26 31 36 41", "22 27 32 37 42", "24 29 34 39 44":
+		return true
+	}
+	return false
 }

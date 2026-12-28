@@ -31,26 +31,27 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Track short names | 386 | 0 | 115 | 3 | 0 |
 | Authored pitch spelling and accidentals | 168 | 134 | 84 | 3 | 0 |
 | Beam grouping, direction and stem overrides | 211 | 115 | 66 | 3 | 0 |
+| System layout and forced line breaks | 262 | 86 | 47 | 3 | 0 |
+| MIDI bank selection and bank changes | 8 | 364 | 15 | 3 | 0 |
 | Double bar lines | 32 | 354 | 12 | 3 | 0 |
 | Extended barline and bar-number controls | 32 | 354 | 12 | 3 | 0 |
-| MIDI bank selection and bank changes | 8 | 366 | 12 | 3 | 0 |
 | Bend curves and styles | 27 | 359 | 10 | 3 | 0 |
 | Volume automation events | 9 | 377 | 9 | 3 | 0 |
 | Chord diagrams, barres and fingering | 35 | 351 | 7 | 3 | 0 |
 | Note vibrato strength | 21 | 363 | 7 | 3 | 0 |
 | Whammy-bar vibrato strength | 17 | 369 | 7 | 3 | 0 |
 | Authored note duration percentage | 6 | 380 | 6 | 3 | 0 |
-| System layout and forced line breaks | 262 | 120 | 4 | 3 | 0 |
+| Track visibility and standard/tab flags | 74 | 312 | 3 | 3 | 0 |
 | Concert and display transposition | 350 | 36 | 2 | 3 | 0 |
 | Pan and balance automation events | 2 | 384 | 2 | 3 | 0 |
 | Alternate endings | 16 | 370 | 1 | 3 | 0 |
-| Chord name, diagram and fingering visibility | 4 | 381 | 1 | 3 | 0 |
 | Key signatures and key mode spelling | 44 | 341 | 1 | 3 | 0 |
 | Wah pedal state | 11 | 375 | 1 | 3 | 0 |
 | Authored timer marks | 5 | 381 | 0 | 3 | 0 |
 | Beat barre fret and shape | 2 | 384 | 0 | 3 | 0 |
 | Beat octave shifts | 10 | 376 | 0 | 3 | 0 |
 | Brush and arpeggio timing | 21 | 365 | 0 | 3 | 0 |
+| Chord name, diagram and fingering visibility | 4 | 382 | 0 | 3 | 0 |
 | Common and per-staff capo | 3 | 383 | 0 | 3 | 0 |
 | Common-time and cut-time notation | 0 | 386 | 0 | 3 | 0 |
 | Dead-slapped beats | 2 | 384 | 0 | 3 | 0 |
@@ -79,7 +80,6 @@ Raw consumer differences require review. Default-only cases do not prove feature
 | Sustain pedal markers | 1 | 385 | 0 | 3 | 0 |
 | Tap, slap and pop distinctions | 14 | 372 | 0 | 3 | 0 |
 | Tenuto accent | 1 | 385 | 0 | 3 | 0 |
-| Track visibility and standard/tab flags | 74 | 312 | 0 | 3 | 0 |
 | Tremolo picking and stroke styles | 14 | 372 | 0 | 3 | 0 |
 | Turns and mordents | 1 | 385 | 0 | 3 | 0 |
 

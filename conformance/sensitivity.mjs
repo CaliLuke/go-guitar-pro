@@ -176,8 +176,8 @@ const mutations = [
     contract: 'field-disposition-evidence',
     category: 'serialization',
     file: 'gp8_builder.go',
-    before: '\t\tTitle:        song.Name,\n',
-    after: '\t\tTitle:        "",\n',
+    before: 'song.Name,\n',
+    after: '"",\n',
     test: '^TestSemanticMatrixInventory$',
     want: 'wire:gpifScore.Title = "", want "Title & 名"'
   },
@@ -428,7 +428,7 @@ const mutations = [
     id: 'inspected-note-duration-percent',
     category: 'loss-report',
     file: 'gp8_builder.go',
-    before: '\tif duration := note.playbackDuration(); duration != 1 {\n\t\treason := "GPIF retains Duration but the pinned AlphaTab importer ignores this playback ratio"\n\t\tif duration == 0 {\n\t\t\treason = "GP8 note playback duration requires a positive ratio"\n\t\t} else if note.Effect.LetRing {\n\t\t\treason = "GP8 let ring takes precedence over custom playback duration"\n\t\t}\n\t\tbuilder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, reason)\n\t}\n',
+    before: '\tif duration := note.playbackDuration(); duration == 0 || (duration != 1 && note.gp8LetRing()) {\n\t\treason := "GP8 let ring takes precedence over custom playback duration"\n\t\tif duration == 0 {\n\t\t\treason = "GP8 note playback duration requires a positive ratio"\n\t\t}\n\t\tbuilder.addReport("gp8.omit.note-duration-percent", "note-and-beat-semantics", ExportDispositionOmitted, location, reason)\n\t}\n',
     after: '',
     test: '^TestGP8StrictExportCoversInspectedSemanticFields$',
     want: 'note_duration_percent'

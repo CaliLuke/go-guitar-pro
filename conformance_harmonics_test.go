@@ -19,13 +19,19 @@ func TestConformanceHarmonicVariants(t *testing.T) {
 
 func TestAlphaTabLegacyHarmonicPositions(t *testing.T) {
 	requireAlphaTabConformance(t)
-	for _, path := range []string{"testdata/gp3/Effects.gp3", "testdata/gp5/Harmonics.gp5"} {
+	for _, path := range []string{"testdata/gp3/Effects.gp3", "testdata/gp5/Harmonics.gp5", "testdata/gp5/Effects.gp5", "testdata/gp4/Harmonics.gp4"} {
 		var facts []struct {
 			Kind string
 			Fret float64
 		}
 		readAlphaTabOracleFacts(t, "--harmonics", writeConformanceFixture(t, mustStringNumberExport(t, parseTestFixture(t, path))), &facts)
-		if len(facts) != 5 || facts[1].Fret != 12 || facts[2].Fret != 12 {
+		if path == "testdata/gp4/Harmonics.gp4" {
+			if len(facts) != 2 || facts[0].Kind != "Artificial" || facts[1].Kind != "Tap" || facts[0].Fret != 12 || facts[1].Fret != 12 {
+				t.Fatalf("GP4 active harmonic positions: %+v", facts)
+			}
+			continue
+		}
+		if len(facts) != 5 || facts[1].Fret != 12 || facts[2].Fret != 12 || path == "testdata/gp5/Effects.gp5" && facts[2].Kind != "Artificial" {
 			t.Fatalf("%s: %v", path, facts)
 		}
 	}
@@ -59,11 +65,14 @@ func runConformanceHarmonicVariants(run *conformanceRun) {
 			t.Fatal(err)
 		}
 		run.Dispatch("readHarmonic:kind", effect.Kind, source.want)
+		if effect.Kind == HarmonicTypeArtificial {
+			run.Preserved("HarmonicEffect.FretFloat", *effect.FretFloat, float64(12))
+		}
 	}
 	for _, source := range []struct {
 		bytes []byte
 		want  HarmonicType
-	}{{[]byte{1}, HarmonicTypeNatural}, {[]byte{2, 1, 0, 0}, HarmonicTypeArtificial}, {[]byte{3, 12}, HarmonicTypeTapped}, {[]byte{4}, HarmonicTypePinch}, {[]byte{5}, HarmonicTypeSemi}} {
+	}{{[]byte{1}, HarmonicTypeNatural}, {[]byte{2, 1, 0, 0}, HarmonicTypeArtificial}, {[]byte{3, 12}, HarmonicTypeTapped}, {[]byte{3, 11}, HarmonicTypeArtificial}, {[]byte{4}, HarmonicTypePinch}, {[]byte{5}, HarmonicTypeSemi}} {
 		effect, err := (&Song{}).readHarmonicV5(newCursor(source.bytes))
 		if err != nil {
 			t.Fatal(err)
@@ -253,6 +262,11 @@ func runConformanceGPIFCompatibilityAndDiagnostics(run *conformanceRun) {
 		want   HarmonicType
 	}{
 		{source: "NoHarmonic"},
+		{source: "natural", want: HarmonicTypeNatural},
+		{source: "ARTificial", want: HarmonicTypeArtificial},
+		{source: "tap", want: HarmonicTypeTapped},
+		{source: "semi", want: HarmonicTypeSemi},
+		{source: "pinch", want: HarmonicTypePinch},
 		{source: "Natural", want: HarmonicTypeNatural},
 		{source: "Artificial", want: HarmonicTypeArtificial},
 		{source: "Pinch", want: HarmonicTypePinch},
@@ -586,4 +600,24 @@ func conformanceHarmonicDiagnosticFixture(t *testing.T, mutate func(string) stri
 		t.Fatal(err)
 	}
 	return rewriteConformanceGPIF(t, data, mutate)
+}
+
+func TestAlphaTabHarmonicCase(t *testing.T) {
+	requireAlphaTabConformance(t)
+	data := conformanceHarmonicDiagnosticFixture(t, func(gpif string) string {
+		return insertFirstNoteProperty(t, gpif,
+			`<Property name="HarmonicType"><HType>natural</HType></Property><Property name="HarmonicFret"><HFret>2.4</HFret></Property>`)
+	})
+	s, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var facts []struct {
+		Kind string
+		Fret float64
+	}
+	readAlphaTabOracleFacts(t, "--harmonics", writeConformanceFixture(t, mustStringNumberExport(t, s)), &facts)
+	if len(facts) != 1 || facts[0].Kind != "Natural" || facts[0].Fret != 2.4 {
+		t.Fatalf("harmonic changed: %+v", facts)
+	}
 }

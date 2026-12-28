@@ -186,3 +186,17 @@ func TestAlphaTabMetadataText(t *testing.T) {
 		}
 	}
 }
+
+func TestAlphaTabLegacyTabCredit(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp3/score-info.gp3", "testdata/gp4/score-info.gp4", "testdata/gp5/score-info.gp5"} {
+		t.Run(path, func(t *testing.T) {
+			s := parseTestFixture(t, path)
+			var got map[string]string
+			readAlphaTabOracleFacts(t, "--metadata-text", writeConformanceFixture(t, mustStringNumberExport(t, s)), &got)
+			if got["tabber"] != "Tab" || got["music"] != "Music" {
+				t.Fatalf("credit changed to %q / %q", got["tabber"], got["music"])
+			}
+		})
+	}
+}

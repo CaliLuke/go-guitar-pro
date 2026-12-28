@@ -91,11 +91,15 @@ func TestAlphaTabGP3WhammyOracleLimitation(t *testing.T) {
 	requireAlphaTabConformance(t)
 	goSong := parseTestFixture(t, "testdata/gp3/Effects.gp3")
 	alphaScore := readAlphaTabScore(t, "testdata/gp3/Effects.gp3")
+	exported := readAlphaTabScore(t, writeConformanceFixture(t, mustStringNumberExport(t, goSong)))
 	want := []BendPoint{{Position: 0}, {Position: 6, Value: -4}, {Position: 12}}
 	for bar := 8; bar <= 11; bar++ {
 		goWhammy := goSong.Tracks[0].Staves[0].Measures[bar].Voices[0].Beats[0].Effect.TremoloBar
 		if goWhammy == nil || !slices.Equal(goWhammy.Points, want) {
 			t.Fatalf("Go GP3 bar %d whammy = %#v, want %#v", bar, goWhammy, want)
+		}
+		if whammyConformanceNormalizedBeat(t, exported, bar)["whammy"] != nil {
+			t.Errorf("unexpected GP3 whammy after export at bar %d", bar)
 		}
 		if alphaWhammy := whammyConformanceNormalizedBeat(t, alphaScore, bar)["whammy"]; alphaWhammy != nil {
 			t.Fatalf("pinned AlphaTab GP3 limitation changed at bar %d: whammy = %#v", bar, alphaWhammy)

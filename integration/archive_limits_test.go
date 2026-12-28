@@ -20,6 +20,7 @@ func TestParseRejectsOversizedArchiveMembers(t *testing.T) {
 		{"Content/score.gpif", 16<<20 + 1},
 		{"Content/BinaryStylesheet", 1<<20 + 1},
 		{"Content/PartConfiguration", 1<<20 + 1},
+		{"Content/Stylesheets/score.gpss", 1<<20 + 1},
 		{"Content/LayoutConfiguration", 1<<20 + 1},
 		{"Content/Assets/audio.bin", 256<<20 + 1},
 	} {

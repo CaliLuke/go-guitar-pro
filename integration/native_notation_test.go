@@ -550,3 +550,47 @@ func TestNativePercussionNotationPatches(t *testing.T) {
 		t.Fatal("native patch ignored staff or articulation edits")
 	}
 }
+
+func TestGP5TiedUnisonOverRingingNote(t *testing.T) {
+	s := nativeFixture(t, "gp5/motherload-percussion-grace.gp5")
+	source := s.Tracks[0].Measures[113].Voices[0].Beats
+	data, report, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := boundaryParse(t, data)
+	count := 0
+	for _, entry := range report.Entries {
+		if entry.Code == "gp8.normalize.gp5-ringing-unison" {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Errorf("unison reports %d", count)
+	}
+	for _, track := range []int{0, 1} {
+		beats := out.Tracks[track].Measures[113].Voices[0].Beats
+		for i, idx := range []int{0, 1, 0, 0, 0} {
+			ns := beats[2+i].Notes
+			if idx >= len(ns) {
+				t.Errorf("missing held note on beat %d", i+2)
+				continue
+			}
+			n := ns[idx]
+			if n.Value != 5 || n.String != 2 || !n.Effect.LetRing || n.TieOrigin != (i < 4) || (n.Kind == gp.NoteTypeTie) != (i > 0) {
+				t.Errorf("incorrect ringing unison on track %d beat %d", track, i+2)
+			}
+		}
+		if len(beats[5].Notes) != 1 || len(beats[6].Notes) != 3 || beats[6].Notes[1].String != 2 || beats[6].Notes[1].Effect.LetRing {
+			t.Error("unison tie endpoints changed")
+		}
+	}
+	if source[4].Notes[0].String != 1 || source[4].Notes[0].Kind != gp.NoteTypeNormal || len(source[5].Notes) != 2 {
+		t.Fatal("export mutated GP5 attacks")
+	}
+	source[2].Notes[0].Effect.LetRing = false
+	edited := boundaryParse(t, boundaryExport(t, s)).Tracks[0].Measures[113].Voices[0].Beats
+	if edited[4].Notes[0].String != 1 || len(edited[5].Notes) != 2 {
+		t.Error("unison normalization ignored an edit")
+	}
+}

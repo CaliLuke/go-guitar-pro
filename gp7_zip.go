@@ -28,6 +28,18 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 	if score == nil {
 		return nil, fmt.Errorf("no score.gpif found in ZIP archive")
 	}
+	part, err := readGP7Member(r, "PartConfiguration", maxPartConfigurationSize)
+	if err != nil {
+		return nil, err
+	}
+	layout, err := readGP7Member(r, "LayoutConfiguration", maxPartConfigurationSize)
+	if err != nil {
+		return nil, err
+	}
+	if context == nil {
+		context = &parseContext{}
+	}
+	context.part, context.layout = part, layout
 	song, err := parseGPIFWithContext(score, context)
 	if err != nil {
 		return nil, err
@@ -40,30 +52,8 @@ func parseGP7ZipWithContext(data []byte, context *parseContext) (*Song, error) {
 		if err = applyBinaryStylesheet(song, stylesheet); err != nil {
 			return nil, err
 		}
-		for _, member := range r.File {
-			if member.Name == gp8RendererMember {
-				expected := legacyRendererData(song.Style.records)
-				if expected == nil || member.UncompressedSize64 != uint64(len(expected)) {
-					break
-				}
-				content, readErr := readGP7Payload(member, len(expected))
-				if readErr != nil {
-					return nil, readErr
-				}
-				song.Style.legacyRenderer = bytes.Equal(content, expected)
-				break
-			}
-		}
 	}
-	part, err := readGP7Member(r, "PartConfiguration", maxPartConfigurationSize)
-	if err != nil {
-		return nil, err
-	}
-	layout, err := readGP7Member(r, "LayoutConfiguration", maxPartConfigurationSize)
-	if err != nil {
-		return nil, err
-	}
-	if err = applyPartConfiguration(song, part, layout); err != nil {
+	if err = song.readRenderers(r); err != nil {
 		return nil, err
 	}
 	if song.BackingTrack == nil {

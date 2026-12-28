@@ -20,6 +20,8 @@ func TestConformanceNativeSoundText(t *testing.T) {
 func runConformanceNativeSoundText(run *conformanceRun) {
 	t := run.t
 	song := parseTestFixture(t, "testdata/gp3/mix-table-events.gp3")
+	// Reproduce the explicit name and label in the saved desktop control.
+	song.Tracks[0].Sounds[1].Name = "Legacy program 73 bank 0"
 	song.Tracks[0].Sounds[1].Label = "Flute <&> Ω"
 	data, err := Export(song, ExportFormatGP8)
 	if err != nil {

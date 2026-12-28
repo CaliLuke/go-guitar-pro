@@ -416,6 +416,10 @@ func conformanceSourceAuditFillWireValue(value reflect.Value, sequence *int64) {
 		conformanceSourceAuditFillWireValue(value.Index(0), sequence)
 	case reflect.String:
 		*sequence++
+		if value.Type() == reflect.TypeOf(gp6PickupLevel("")) {
+			value.SetString("0.625")
+			return
+		}
 		value.SetString(fmt.Sprintf("M20-%d", *sequence))
 	case reflect.Bool:
 		value.SetBool(true)

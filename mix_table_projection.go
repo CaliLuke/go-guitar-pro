@@ -18,6 +18,16 @@ type legacyMixConflict struct {
 	target     int
 }
 
+// GP5 keeps a mix table on each voice but Guitar Pro reads the mixer only
+// from the first voice. Keep the raw record on the beat in either case.
+func (event legacyMixEvent) inactive(song *Song) bool {
+	return song.binaryImport() && song.Version.Number[0] == 5 && event.location.Voice > 0
+}
+
+func (event legacyMixEvent) activeTempo(song *Song) bool {
+	return !event.inactive(song) && event.change.Tempo != nil
+}
+
 func legacyMixEvents(song *Song) []legacyMixEvent {
 	var result []legacyMixEvent
 	for ti := range song.Tracks {
@@ -75,11 +85,12 @@ func projectMixTableAutomations(song *Song) (*Song, []legacyMixConflict) {
 		return song, nil
 	}
 	result := copyMixTableSong(song)
+	ends := levelEndpoints{volume: make(map[VolumeAutomation]bool), pan: make(map[VolumeAutomation]bool)}
 	var conflicts []legacyMixConflict
 	for _, event := range events {
 		mt := event.change
 		location := event.location
-		if mt.Tempo != nil && mt.Tempo.Value > 0 {
+		if event.activeTempo(song) && mt.Tempo.Value > 0 {
 			a := TempoAutomation{Bar: location.Measure, Position: event.position, Tempo: float64(mt.Tempo.Value), Linear: false, Text: mt.TempoName, Hidden: mt.HideTempo}
 			found := false
 			equal := false
@@ -96,7 +107,9 @@ func projectMixTableAutomations(song *Song) (*Song, []legacyMixConflict) {
 			}
 		}
 		for target := range song.Tracks {
-			conflicts = append(conflicts, projectMixTableLevels(song, result, target, event)...)
+			if !event.inactive(song) {
+				conflicts = append(conflicts, projectMixTableLevels(song, result, target, event, ends)...)
+			}
 			if mt.Instrument != nil && mt.Instrument.Value >= 0 && mt.Instrument.Value <= 127 && (target == location.Track || mt.Instrument.AllTracks) {
 				if projectMixTableInstrument(song, result, target, event) {
 					conflicts = append(conflicts, legacyMixConflict{"instrument", location, target})
@@ -105,11 +118,13 @@ func projectMixTableAutomations(song *Song) (*Song, []legacyMixConflict) {
 		}
 	}
 	slices.SortStableFunc(result.VolumeAutomations, func(a, b VolumeAutomation) int {
-		return compareMixPosition(a.Track, a.Bar, a.Position, b.Track, b.Bar, b.Position)
+		return compareMixPosition(a.mixerIndex(), a.Bar, a.Position, b.mixerIndex(), b.Bar, b.Position)
 	})
 	slices.SortStableFunc(result.PanAutomations, func(a, b PanAutomation) int {
-		return compareMixPosition(a.Track, a.Bar, a.Position, b.Track, b.Bar, b.Position)
+		return compareMixPosition(VolumeAutomation(a).mixerIndex(), a.Bar, a.Position, VolumeAutomation(b).mixerIndex(), b.Bar, b.Position)
 	})
+	result.VolumeAutomations = separateLevelPoints(result.VolumeAutomations, ends.volume)
+	result.PanAutomations = separateLevelPoints(result.PanAutomations, ends.pan)
 	return result, conflicts
 }
 
@@ -150,10 +165,7 @@ func projectMixTableInstrument(source, result *Song, target int, event legacyMix
 		}
 		initial := TrackSound{Name: track.Name, Program: channel.Instrument, Bank: channel.Bank}
 		if result.binaryImport() {
-			if profile := playbackProfile(int(channel.Instrument), track.PercussionTrack); profile != nil {
-				initial.Path = profile.path
-				initial.Role = "User"
-			}
+			initial.useLegacyProfile(track.PercussionTrack)
 		}
 		track.Sounds = append(track.Sounds, initial)
 	}
@@ -167,23 +179,61 @@ func projectMixTableInstrument(source, result *Song, target int, event legacyMix
 		}
 	}
 	sound := TrackSound{Name: fmt.Sprintf("Legacy program %d bank %d", event.change.Instrument.Value, bank), Path: "go-guitar-pro/mix-table", Role: "program", Program: event.change.Instrument.Value, Bank: bank}
+	if result.binaryImport() {
+		candidate := sound
+		candidate.useLegacyProfile(track.PercussionTrack)
+		// Different percussion programs can resolve to the same kit.
+		// Keep a distinct reference if the native name is already taken.
+		if !slices.ContainsFunc(track.Sounds, func(s TrackSound) bool {
+			return s.Name == candidate.Name && s.Path == candidate.Path && s.Role == candidate.Role && s != candidate
+		}) {
+			sound = candidate
+		}
+	}
 	index := slices.Index(track.Sounds, sound)
+	// A binary program change can reselect the opening patch. Only reuse
+	// the definition we synthesized, never a caller-authored sound.
+	if len(source.Tracks[target].Sounds) == 0 && source.binaryImport() && track.Sounds[0].Program == sound.Program && track.Sounds[0].Bank == sound.Bank {
+		index = 0
+	}
 	if index < 0 {
 		index = len(track.Sounds)
 		track.Sounds = append(track.Sounds, sound)
 	}
-	track.SoundAutomations = append(track.SoundAutomations, SoundAutomation{Bar: event.location.Measure, Position: event.position, Sound: index, Linear: false})
+	// A GP5 secondary voice still contributes to the available patches.
+	if !event.inactive(source) {
+		track.SoundAutomations = append(track.SoundAutomations, SoundAutomation{Bar: event.location.Measure, Position: event.position, Sound: index})
+	}
 	return false
+}
+
+// Guitar Pro applies the first Sound event even before its position.
+// Materialize the implicit opening selection once during legacy import,
+// so later edits to the public event list remain authoritative.
+func (track *Track) selectLegacyOpeningSound() {
+	if len(track.Sounds) < 2 && len(track.SoundAutomations) == 0 {
+		return
+	}
+	for _, a := range track.SoundAutomations {
+		if a.Bar == 0 && a.Position <= 0 {
+			return
+		}
+	}
+	track.SoundAutomations = slices.Insert(track.SoundAutomations, 0, SoundAutomation{})
 }
 
 func readBinaryMixTableAutomations(song *Song) {
 	projected, _ := projectMixTableAutomations(song)
 	song.TempoAutomations = projected.TempoAutomations
+	song.importedLevelRamps = projected.importedLevelRamps
 	song.VolumeAutomations = projected.VolumeAutomations
 	song.PanAutomations = projected.PanAutomations
 	for i := range song.Tracks {
 		song.Tracks[i].Sounds = projected.Tracks[i].Sounds
 		song.Tracks[i].SoundAutomations = projected.Tracks[i].SoundAutomations
+		if song.binaryImport() {
+			song.Tracks[i].selectLegacyOpeningSound()
+		}
 	}
 	if song.binaryImport() {
 		song.expandLegacyTempoRamps()
@@ -213,7 +263,7 @@ func appendMixTableControl[T VolumeAutomation | PanAutomation](authored []T, out
 	found, equal := false, false
 	for _, existing := range authored {
 		candidate := VolumeAutomation(existing)
-		if candidate.Track == position.Track && candidate.Bar == position.Bar && candidate.Position == position.Position {
+		if candidate.Master == position.Master && candidate.Track == position.Track && candidate.Bar == position.Bar && candidate.Position == position.Position {
 			found = true
 			equal = equal || existing == value
 		}
@@ -224,7 +274,7 @@ func appendMixTableControl[T VolumeAutomation | PanAutomation](authored []T, out
 	return found && !equal
 }
 
-func projectMixTableLevels(song, result *Song, target int, event legacyMixEvent) []legacyMixConflict {
+func projectMixTableLevels(song, result *Song, target int, event legacyMixEvent, ends levelEndpoints) []legacyMixConflict {
 	var conflicts []legacyMixConflict
 	for _, control := range []struct {
 		name string
@@ -235,6 +285,17 @@ func projectMixTableLevels(song, result *Song, target int, event legacyMixEvent)
 			continue
 		}
 		value := VolumeAutomation{Track: target, Bar: event.location.Measure, Position: event.position, Value: float64(item.Value) / 16, Linear: false}
+		if song.binaryImport() {
+			if item.AllTracks && target != 0 {
+				continue
+			}
+			value.Master = item.AllTracks
+			if control.name == "volume" {
+				value.Value = legacyVolumeGain[item.Value]
+			}
+			result.addLegacyLevel(event, value, control.name, item.Duration, ends)
+			continue
+		}
 		var conflict bool
 		if control.name == "volume" {
 			value.Value = legacyVolumeGain[item.Value]
@@ -257,9 +318,10 @@ var legacyVolumeGain = [...]float64{0, .05, .10, .14, .20, .25, .31, .37, .43, .
 
 // Retain an exact hidden channel-strip level until its MIDI controller is edited.
 type mixOpening struct {
-	controller int8
-	value      float64
-	present    bool
+	controller  int8
+	value       float64
+	present     bool
+	independent bool
 }
 
 func legacyControllerLevel(controller int8, kind string) float64 {
@@ -272,4 +334,12 @@ func legacyControllerLevel(controller int8, kind string) float64 {
 		}
 	}
 	return float64(controller) / 127
+}
+
+func legacyOpening(controller, original int8, kind string) mixOpening {
+	value := float64(controller) / 127
+	if controller == original {
+		value = legacyControllerLevel(controller, kind)
+	}
+	return mixOpening{controller: controller, value: value, present: true}
 }

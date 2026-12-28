@@ -19,6 +19,10 @@ const staffNotationFixture = "testdata/gp8/staff-notation-settings.gp"
 func TestConformanceStaffNotation(t *testing.T) { runConformanceStaffNotation(newConformanceRun(t)) }
 
 func runConformanceStaffNotation(run *conformanceRun) {
+	short := parseTestFixture(run.t, "testdata/gp8/faulty.gp")
+	for i, track := range short.Tracks {
+		run.Preserved("Track.Visible", track.Visible, i < 2)
+	}
 	legacy := parseTestFixture(run.t, "testdata/gp5/colors.gp5")
 	run.Preserved("Track.Visible", legacy.Tracks[0].Visible, true)
 	slash := parseTestFixture(run.t, "testdata/gp6/slash.gpx")
@@ -307,8 +311,14 @@ func TestAlphaTabLayoutVisibility(t *testing.T) {
 				t.Fatal("track count changed")
 			}
 			for i, track := range source {
-				if song.Tracks[i].Visible != track.Visible || output[i].Visible != track.Visible {
-					t.Fatalf("track %d visibility changed", i)
+				want := track.Visible
+				if path == "testdata/gp8/faulty.gp" {
+					// The input declares only one group for six tracks.
+					// Guitar Pro reads both enabled bytes and all four hidden bytes.
+					want = i < 2
+				}
+				if song.Tracks[i].Visible != want || output[i].Visible != want {
+					t.Fatalf("track %d visibility should be %t", i, want)
 				}
 			}
 		})

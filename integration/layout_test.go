@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	gp "github.com/CaliLuke/go-guitar-pro"
@@ -210,7 +211,8 @@ func TestLayoutTrackVisibility(t *testing.T) {
 	}{
 		{"gp6/layout-configuration-multi-track-1-3.gpx", []bool{true, false, true}},
 		{"gp7/multibar-rest.gp", []bool{true, true, false}},
-		{"gp8/faulty.gp", nil},
+		{"gp7/faulty.gp", []bool{true, true, false, false, false, false}},
+		{"gp8/faulty.gp", []bool{true, true, false, false, false, false}},
 	} {
 		t.Run(test.path, func(t *testing.T) {
 			s, err := gp.ParseFile("../testdata/" + test.path)
@@ -218,11 +220,11 @@ func TestLayoutTrackVisibility(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, song := range []*gp.Song{s, boundaryParse(t, boundaryExport(t, s))} {
-				if test.visible != nil && len(song.Tracks) != len(test.visible) {
+				if len(song.Tracks) != len(test.visible) {
 					t.Fatal("wrong track count")
 				}
 				for i, tr := range song.Tracks {
-					want := test.visible == nil || test.visible[i]
+					want := test.visible[i]
 					if tr.Visible != want {
 						t.Errorf("track %d visibility=%v, want %v", i, tr.Visible, want)
 					}
@@ -314,57 +316,79 @@ func TestBinaryInstrumentLayout(t *testing.T) {
 }
 
 func TestLegacyRendererStyleRespectsEdits(t *testing.T) {
-	song, err := gp.ParseFile("../testdata/gp5/key-signatures.gp5")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for i := range 3 {
-		data := boundaryExport(t, song)
-		z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-		if e != nil {
-			t.Fatal(e)
-		}
-		found := false
-		for _, f := range z.File {
-			if f.Name == "Content/Stylesheets/score.gpss" && f.UncompressedSize64 > 0 {
-				found = true
+	song := nativeFixture(t, "gp5/key-signatures.gp5")
+	original := boundaryExport(t, song)
+	preset := legacyRendererBytes(t, original)
+	for _, tc := range []struct {
+		name  string
+		field func(*gp.ScoreStyle) **bool
+		want  bool
+	}{
+		{"dynamics", func(s *gp.ScoreStyle) **bool { return &s.HideDynamics }, false},
+		{"tuning", func(s *gp.ScoreStyle) **bool { return &s.DisplayTuning }, false},
+		{"top chords", func(s *gp.ScoreStyle) **bool { return &s.ChordDiagramsOnTop }, false},
+		{"inline chords", func(s *gp.ScoreStyle) **bool { return &s.ChordDiagramsInScore }, true},
+		{"first name", func(s *gp.ScoreStyle) **bool { return &s.FirstSystemHorizontalNames }, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := boundaryParse(t, original)
+			*tc.field(s.Style) = &tc.want
+			edited := boundaryExport(t, s)
+			renderer := legacyRendererBytes(t, edited)
+			if bytes.Equal(renderer, preset) {
+				t.Fatal("renderer ignored display edit")
 			}
-		}
-		if found != (i < 2) {
-			t.Errorf("pass %d renderer stylesheet present=%t", i, found)
-		}
-		song = boundaryParse(t, data)
-		if i == 1 {
-			hide := false
-			song.Style.HideDynamics = &hide
-		}
-	}
-	if *song.Style.HideDynamics {
-		t.Fatal("renderer defaults overrode an edit")
+			s = boundaryParse(t, edited)
+			if **tc.field(s.Style) != tc.want || !bytes.Equal(renderer, legacyRendererBytes(t, boundaryExport(t, s))) {
+				t.Fatal("display edit changed on reimport")
+			}
+			*tc.field(s.Style) = new(bool)
+			**tc.field(s.Style) = !tc.want
+			if !bytes.Equal(preset, legacyRendererBytes(t, boundaryExport(t, s))) {
+				t.Fatal("reverting the edit changed unrelated engraving")
+			}
+		})
 	}
 }
 
-func TestLegacyRendererHeaderEdit(t *testing.T) {
-	song, err := gp.ParseFile("../testdata/gp5/header-footer.gp5")
+func legacyRendererBytes(t *testing.T, data []byte) []byte {
+	t.Helper()
+	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		t.Fatal(err)
+	}
+	file, err := z.Open("Content/Stylesheets/score.gpss")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	raw, err := io.ReadAll(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestLegacyRendererHeaderEdit(t *testing.T) {
+	song := nativeFixture(t, "gp5/header-footer.gp5")
+	want := legacyRendererBytes(t, boundaryExport(t, nativeFixture(t, "gp5/beaming-mode.gp5")))
+	for range 2 {
+		data := boundaryExport(t, song)
+		if !bytes.Equal(legacyRendererBytes(t, data), want) {
+			t.Error("unchanged GP5 templates overrode the native renderer defaults")
+		}
+		song = boundaryParse(t, data)
+		if *song.Style.HeaderFooter.Copyright2.Template != "Copyright2" {
+			t.Fatal("lost the editable GP5 footer")
+		}
 	}
 	title := "New title Ω"
 	song.Style.HeaderFooter.Title.Template = &title
 	for range 2 {
 		data := boundaryExport(t, song)
-		z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-		if e != nil {
-			t.Fatal(e)
-		}
-		file, e := z.Open("Content/Stylesheets/score.gpss")
-		if e != nil {
-			t.Fatal(e)
-		}
-		raw, e := io.ReadAll(file)
-		file.Close()
-		if e != nil || !bytes.Contains(raw, []byte(title)) || !bytes.Contains(raw, []byte("Copyright2")) {
-			t.Fatal("lost renderer header or footer")
+		raw := legacyRendererBytes(t, data)
+		if !bytes.Contains(raw, []byte(title)) || bytes.Contains(raw, []byte("Copyright2")) {
+			t.Fatal("title edit changed unrelated renderer fields")
 		}
 		song = boundaryParse(t, data)
 	}
@@ -381,5 +405,176 @@ func TestGP5RestSystemLayout(t *testing.T) {
 			t.Errorf("track layout %q, want %q", wire.Tracks[0].Systems, want)
 		}
 		s.SystemLayout = &gp.SystemLayout{BarsPerSystem: []int{2, 4}}
+	}
+}
+
+func TestGP5CompactSystemLayout(t *testing.T) {
+	s := nativeFixture(t, "gp5/beaming-mode.gp5")
+	if got := publicLayoutWire(t, boundaryExport(t, s)).Tracks[0].Systems; got != "6" {
+		t.Errorf("compact system = %q, want 6", got)
+	}
+	if s.Tracks[0].SystemLayout != nil {
+		t.Fatal("export mutated track layout")
+	}
+	s.Tracks[0].SystemLayout = &gp.SystemLayout{BarsPerSystem: []int{2, 4}}
+	if got := publicLayoutWire(t, boundaryExport(t, s)).Tracks[0].Systems; got != "2 4" {
+		t.Errorf("explicit layout = %q", got)
+	}
+	s.Tracks[0].SystemLayout = nil
+	s.Tracks[0].Measures[0].Voices[0].Beats[0].Lyrics = []string{"a long line across the bar"}
+	if got := publicLayoutWire(t, boundaryExport(t, s)).Tracks[0].Systems; got != "" {
+		t.Errorf("forced layout on lyrics: %q", got)
+	}
+}
+
+func TestGP6NativeSystemCounts(t *testing.T) {
+	s := nativeFixture(t, "gp6/file-system-compressed.gpx")
+	wire := publicLayoutWire(t, boundaryExport(t, s))
+	if wire.Score.Systems != "1" || wire.Tracks[0].Systems != "1" {
+		t.Errorf("single bar score %q, part %q", wire.Score.Systems, wire.Tracks[0].Systems)
+	}
+	if !reflect.DeepEqual(s.SystemLayout.BarsPerSystem, []int{4}) || !reflect.DeepEqual(s.Tracks[0].SystemLayout.BarsPerSystem, []int{4, -3}) {
+		t.Fatal("export changed legacy source counts")
+	}
+
+	s = nativeFixture(t, "gp6/score-info.gpx")
+	wire = publicLayoutWire(t, boundaryExport(t, s))
+	if wire.Score.Systems != "3 2" || wire.Tracks[0].Systems != "4 1" || wire.Tracks[1].Systems != "3 2" {
+		t.Errorf("five-bar layout %+v", wire)
+	}
+	s.Tracks[0].SystemLayout.BarsPerSystem[0] = 1
+	s.SystemLayout.BarsPerSystem = []int{2}
+	s.Tracks[1].SystemLayout.DefaultBarsPerSystem = 4
+	wire = publicLayoutWire(t, boundaryExport(t, s))
+	if wire.Score.Systems != "2" || wire.Tracks[0].Systems != "1 1" || wire.Tracks[1].Systems != "" || wire.Tracks[1].Default != "4" {
+		t.Errorf("overwrote edited layout %+v", wire)
+	}
+}
+
+func TestLegacySparseSystems(t *testing.T) {
+	for _, tc := range []struct{ path, want string }{
+		{"gp3/Chords.gp3", "8"},
+		{"gp4/Chords.gp4", "8"},
+		{"gp3/Duration.gp3", "5 1"},
+		{"gp4/Repeat.gp4", "7 1"},
+		{"gp5/Unknown.gp5", "3 1 1"},
+		{"gp5/beat-text-lyrics.gp5", "5 3"},
+		{"gp5/Demo v5.gp5", "4 4 4 4 4 4 4 4 4 4 4 4 1"},
+		{"gp5/serenade.gp5", "4 4 4 4 3 4 5 6 5 5 4 4 5 5 6 5 5"},
+		{"gp5/Directions.gp5", "8 8 3"},
+		{"gp5/Repeat.gp5", "7 1"},
+		{"gp5/time-signatures.gp5", "6"},
+		{"gp5/tremolo.gp5", "5"},
+		{"gp5/repeat-close-alternate-endings.gp5", "5"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			s := nativeFixture(t, tc.path)
+			if got := publicLayoutWire(t, boundaryExport(t, s)).Tracks[0].Systems; got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestLegacyVariableSystemWidths(t *testing.T) {
+	for _, path := range []string{"gp3/Effects.gp3", "gp4/Effects.gp4", "gp5/Effects.gp5"} {
+		t.Run(path, func(t *testing.T) {
+			song := nativeFixture(t, path)
+			wire := publicLayoutWire(t, boundaryExport(t, song))
+			if wire.Score.Default != "4" || wire.Tracks[0].Systems != "5 8 6 5 5 3" {
+				t.Errorf("default %s, part %q", wire.Score.Default, wire.Tracks[0].Systems)
+			}
+			song.MeasureHeaders[0].DisplayScale = new(float64)
+			*song.MeasureHeaders[0].DisplayScale = 1.5
+			if got := publicLayoutWire(t, boundaryExport(t, song)).Tracks[0].Systems; got != "" {
+				t.Errorf("imposed layout with authored bar width: %s", got)
+			}
+		})
+	}
+	song := nativeFixture(t, "gp5/nightwish.gp5")
+	wire := publicLayoutWire(t, boundaryExport(t, song))
+	if !strings.HasPrefix(wire.Tracks[0].Systems, "7 5 5 5 5 5 4 5 5 5 7 8 5 4 ") || len(strings.Fields(wire.Tracks[0].Systems)) != 19 || wire.Tracks[1].Default != "3" || wire.Tracks[1].Systems != "" {
+		t.Errorf("opening systems %+v", wire.Tracks[:2])
+	}
+}
+
+func TestNativeEngravingLayers(t *testing.T) {
+	for _, path := range []string{"gp7/accentuations.gp", "gp8/gp6-percussion-elements.gp"} {
+		t.Run(path, func(t *testing.T) {
+			src := mustReadFixture(t, "../testdata/"+path)
+			layers := func(data []byte) map[string][]byte {
+				z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				m := map[string][]byte{}
+				for _, f := range z.File {
+					if strings.HasSuffix(f.Name, ".gpss") || f.Name == "Content/PartConfiguration" {
+						p, err := z.Open(f.Name)
+						if err != nil {
+							t.Fatal(err)
+						}
+						m[f.Name], err = io.ReadAll(p)
+						p.Close()
+						if err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				return m
+			}
+			expected := layers(src)
+			if len(expected) != 4 {
+				t.Fatal("incomplete control")
+			}
+			s := boundaryParse(t, src)
+			for range 2 {
+				data := boundaryExport(t, s)
+				got := layers(data)
+				for key, v := range expected {
+					if !bytes.Equal(got[key], v) {
+						t.Errorf("lost %s", key)
+					}
+				}
+				s = boundaryParse(t, data)
+			}
+			hide := s.Style.HideDynamics == nil || !*s.Style.HideDynamics
+			s.Style.HideDynamics = &hide
+			edited := boundaryExport(t, s)
+			if bytes.Equal(layers(edited)["Content/Stylesheets/score.gpss"], expected["Content/Stylesheets/score.gpss"]) {
+				t.Fatal("stale renderer overrides dynamics edit")
+			}
+			if got := boundaryParse(t, edited).Style.HideDynamics; got == nil || *got != hide {
+				t.Fatal("lost dynamics edit")
+			}
+		})
+	}
+}
+
+func TestRendererRevisionUpgrade(t *testing.T) {
+	// GP revision 13007 made 43.1 explicit. A native save of a 13006
+	// source adds it ahead of the existing size, exactly once.
+	s := nativeFixture(t, "gp7/chords-duplicates.gp")
+	for range 2 {
+		data := boundaryExport(t, s)
+		if bytes.Count(legacyRendererBytes(t, data), []byte{0xda, 2, 7, 8, 3, 26, 3, 8, 0xf2, 12}) != 1 {
+			t.Fatal("missing native renderer migration")
+		}
+		s = boundaryParse(t, data)
+	}
+}
+
+func TestMalformedScoreViewIDs(t *testing.T) {
+	source := boundaryGPIF(t, mustReadFixture(t, "../testdata/gp8/gp6-percussion-elements.gp"))
+	for _, id := range []string{"-1", "1", "2147483648"} {
+		t.Run(id, func(t *testing.T) {
+			invalid := strings.Replace(source, `<ScoreView id="2"`, `<ScoreView id="`+id+`"`, 1)
+			if invalid == source {
+				t.Fatal("missing view ID in control")
+			}
+			if _, err := gp.Parse(boundaryArchive(t, invalid)); err == nil {
+				t.Fatalf("accepted invalid view ID %s", id)
+			}
+		})
 	}
 }

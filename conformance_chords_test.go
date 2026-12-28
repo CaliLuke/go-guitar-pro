@@ -419,6 +419,15 @@ func TestConformanceChordScopeAndIsolation(t *testing.T) {
 
 func runConformanceChordScopeAndIsolation(run *conformanceRun) {
 	t := run.t
+	palette := parseTestFixture(t, "testdata/gp7/timer.gp").Tracks[0].Staves[0].diagramLibrary
+	if palette == nil || len(palette.Items) != 1 {
+		t.Fatal("missing unreferenced diagram")
+	}
+	run.Dispatch("gpifDiagramLibrary:p.Name", palette.Items[0].Name, "c")
+	bad := gpifTrack{Properties: []gpifStaffProperty{{Name: "DiagramWorkingSet", Items: &gpifItems{Items: []gpifItem{{Diagram: &gpifDiagram{StringCount: 1, Frets: []gpifDiagramFret{{String: 2}}}}}}}}}
+	if _, err := gpifDiagramLibrary(bad, 0); err == nil {
+		t.Fatal("invalid palette string accepted")
+	}
 	for _, name := range []string{"DiagramCollection", "ChordCollection"} {
 		definitions := make(map[string]Chord)
 		err := gpifReadChordProperties([]gpifStaffProperty{{Name: name, Items: &gpifItems{Items: []gpifItem{{ID: "definition", Name: name}}}}}, definitions)
@@ -840,7 +849,7 @@ func TestAlphaTabLegacyChordPositions(t *testing.T) {
 		frets     []int
 	}{
 		{"testdata/gp3/mix-table-events.gp3", 3, 0, nil},
-		{"testdata/gp3/Chords.gp3", 1, 1, []int{5}},
+		{"testdata/gp3/Chords.gp3", 1, 1, []int{}},
 		// AlphaTab ignores the native Ring token for fret 3.
 		{"testdata/gp4/Chords.gp4", 7, 0, []int{1, 2}},
 	} {
@@ -875,5 +884,20 @@ func TestAlphaTabSharedChordStaffWidth(t *testing.T) {
 	}
 	if widths[0] != 6 || widths[1] != 7 {
 		t.Fatalf("consumer diagram widths: %v", widths)
+	}
+}
+
+func TestAlphaTabChordWorkingSet(t *testing.T) {
+	requireAlphaTabConformance(t)
+	for _, path := range []string{"testdata/gp7/timer.gp", "testdata/gp7/chords-duplicates.gp"} {
+		t.Run(path, func(t *testing.T) {
+			var before, after []conformanceAlphaTabChordDiagramFact
+			readAlphaTabOracleFacts(t, "--chord-diagrams", path, &before)
+			s := parseTestFixture(t, path)
+			readAlphaTabOracleFacts(t, "--chord-diagrams", writeConformanceFixture(t, mustStringNumberExport(t, s)), &after)
+			if !reflect.DeepEqual(before, after) {
+				t.Fatalf("working set changed beat references: %#v vs %#v", before, after)
+			}
+		})
 	}
 }

@@ -90,20 +90,17 @@ func ExportWithReport(song *Song, target ExportFormat, options ExportOptions) ([
 	if plan == nil {
 		return nil, report, fmt.Errorf("exporting Guitar Pro file: conversion plan is unavailable")
 	}
+	style := buildGP8BinaryStylesheet(song)
 	entries := []gp8ArchiveEntry{
 		{name: "VERSION", method: zip.Store, data: []byte(gp8ContainerVersion)},
 		{name: "meta.json", method: zip.Store, data: []byte("{\n}\n")},
 		{name: "Content/", method: zip.Store},
-		{name: "Content/BinaryStylesheet", method: zip.Store, data: buildGP8BinaryStylesheet(song)},
+		{name: "Content/BinaryStylesheet", method: zip.Store, data: style},
 		{name: "Content/PartConfiguration", method: zip.Store, data: buildGP8PartConfiguration(song)},
 		{name: "Content/LayoutConfiguration", method: zip.Store, data: buildGP8LayoutConfiguration(song)},
 		{name: "Content/score.gpif", method: zip.Store, data: plan.gpif},
 	}
-	if song.binaryImport() || song.Style != nil && song.Style.legacyRenderer {
-		if renderer := legacyRendererData(gp8StyleRecords(song)); renderer != nil {
-			entries = append(entries, gp8ArchiveEntry{name: gp8RendererMember, method: zip.Store, data: renderer})
-		}
-	}
+	entries = song.appendRenderers(entries, style)
 	if plan.backingTrackAsset != nil {
 		entries = append(entries, gp8ArchiveEntry{
 			name:   plan.backingTrackAsset.name,
@@ -190,7 +187,12 @@ func buildGP8PartConfiguration(song *Song) []byte {
 	for index := range song.Tracks {
 		writeGP8OptionalBool(&output, song.Tracks[index].MultiRest)
 		writeBigEndianInt32(&output, 1)
-		output.WriteByte(gp8TrackViewFlags(&song.Tracks[index]))
+		track := &song.Tracks[index]
+		flags := gp8TrackViewFlags(track)
+		if flags == track.partNotation[0] {
+			flags = track.partNotation[1]
+		}
+		output.WriteByte(flags)
 	}
 
 	active := 1
@@ -364,7 +366,7 @@ func validateGP8BackingTrack(backingTrack *BackingTrack) error {
 }
 
 func gp8ReservedArchiveMember(name string) bool {
-	if name == gp8RendererMember || !fs.ValidPath(name) || name == "." || strings.ContainsAny(name, "\\:\x00") || len(name) > 65535 {
+	if isRendererMember(name) || !fs.ValidPath(name) || name == "." || strings.ContainsAny(name, "\\:\x00") || len(name) > 65535 {
 		return true
 	}
 	switch path.Base(name) {

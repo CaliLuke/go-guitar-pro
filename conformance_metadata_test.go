@@ -49,6 +49,15 @@ func runConformanceMetadataCorpus(run *conformanceRun) {
 			run.Preserved("Song.Author", song.Author, test.author)
 			run.Omitted("Song.Writer", song.Writer, test.writer)
 			run.Preserved("Song.Transcriber", song.Transcriber, test.transcriber)
+			if test.writer != "" {
+				score := conformanceWireDocument(t, mustStringNumberExport(t, song)).Score
+				run.Wire("gpifScore.Tabber", score.Tabber, test.writer)
+				joint := ""
+				if test.words == test.author {
+					joint = test.author
+				}
+				run.Wire("gpifScore.WordsAndMusic", score.WordsAndMusic, joint)
+			}
 			run.Preserved("Song.Copyright", song.Copyright, "Copyright")
 			run.Preserved("Song.Instructions", song.Instructions, "Instructions")
 			run.Normalized("Song.Notice", song.Notice, []string{"Notice1", "Notice2"})

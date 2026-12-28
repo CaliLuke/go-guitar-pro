@@ -1341,7 +1341,7 @@ export function loadNoteOrnamentFacts(fixture) {
  return facts;
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   if(args[0] === "--note-ornaments" && args.length===2){process.stdout.write(JSON.stringify(loadNoteOrnamentFacts(args[1])));return;}
   if (args[0] === "--harmonics" && args.length === 2) { process.stdout.write(JSON.stringify(loadHarmonicFacts(args[1]))); return; }
@@ -1381,6 +1381,16 @@ function main() {
   }
   if (args[0] === '--curve-grace' && args.length === 2) {
     process.stdout.write(`${JSON.stringify(loadCurveGraceFacts(args[1]), null, 2)}\n`);
+    return;
+  }
+  if (args[0] === '--playback' && args.length === 2) {
+    const current = await import('alphatab-current');
+    const score = current.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(fs.readFileSync(args[1])));
+    const notes = score.tracks[0].staves[0].bars[0].voices[0].beats.flatMap(b => b.notes);
+    process.stdout.write(JSON.stringify(notes.map(n => ({
+      start: n.playbackStartOffset, end: n.playbackEndOffset, velocity: n.playbackVelocity,
+      gain: n.playbackVelocityGain, duration: n.durationPercent, trill: n.trillSpeed
+    }))));
     return;
   }
   if (args[0] === '--note-duration-trill' && args.length === 2) {
@@ -1538,7 +1548,7 @@ function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  await main();
 }
 
 export function loadSyncPointFacts(fixture) {

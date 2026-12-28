@@ -139,6 +139,12 @@ func (song *Song) importLegacyHeaderFooter(copy1, copy2 string) {
 	song.Style.HeaderFooter = &settings
 	song.pageCompatibility = song.PageSetup
 	song.pageCompatibilitySet = true
+	// Guitar Pro imports GP5 page metadata but renders its own page
+	// defaults. Keep the original leaves so edits can override them singly.
+	song.rendererDefaults = make(map[string]string)
+	for _, record := range headerFooterRecords(song) {
+		song.rendererDefaults[record.key] = string(record.value)
+	}
 }
 func (song *Song) projectHeaderFooterCompatibility() {
 	if song.Style == nil || song.Style.HeaderFooter == nil {

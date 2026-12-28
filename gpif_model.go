@@ -39,6 +39,9 @@ func gpifApplyPendingGrace(target *Beat, pending []gpifPendingGrace, percussion 
 			effect.automaticStem = pendingBeat.beat.automaticStem
 			targetIndex := gpifGraceTarget(target, &graceNote, percussion)
 			if targetIndex >= 0 {
+				if percussion {
+					effect.percussionString = graceNote.String
+				}
 				target.Notes[targetIndex].Effect.Graces = append(target.Notes[targetIndex].Effect.Graces, effect)
 				continue
 			}
@@ -86,7 +89,7 @@ func gpifRetainGraceGroup(target *Beat, pending []gpifPendingGrace, percussion b
 // the source beat for independent curves, articulations and technique marks.
 func graceNeedsNote(n *Note) bool {
 	e := &n.Effect
-	return n.unassignedPercussion || n.Ornament != NoteOrnamentNone || n.ShowStringNumber || n.TieOrigin || n.Kind == NoteTypeTie ||
+	return n.DurationPercent != 1 || n.unassignedPercussion || n.Ornament != NoteOrnamentNone || n.ShowStringNumber || n.TieOrigin || n.Kind == NoteTypeTie ||
 		e.Bend != nil || e.Trill != nil || e.TremoloPicking != nil || e.Harmonic != nil ||
 		e.LetRing || e.PalmMute || e.HasLeftHandFinger || e.HasRightHandFinger ||
 		e.Accent != NoteAccentNone || e.Staccato || e.GhostNote || e.HammerDestination ||
@@ -151,6 +154,8 @@ func gpifGraceEffect(note *Note, duration *Duration, onBeat bool, sequence int) 
 		}
 	}
 	return GraceEffect{
+		numberedPosition:           note.numberedPosition,
+		Playback:                   note.Playback,
 		AccidentalMode:             note.AccidentalMode,
 		accidentalSource:           note.accidentalSource,
 		percussionPitchPlaceholder: note.percussionPitchPlaceholder,
@@ -260,6 +265,7 @@ func cloneChordOccurrence(source Chord) Chord {
 	clone.Show = cloneSemanticPointer(source.Show)
 	clone.Strings = slices.Clone(source.Strings)
 	clone.Barres = slices.Clone(source.Barres)
+	clone.gp3Barres = slices.Clone(source.gp3Barres)
 	clone.Omissions = slices.Clone(source.Omissions)
 	clone.Fingerings = slices.Clone(source.Fingerings)
 	return clone
@@ -296,57 +302,65 @@ func gpifReadChordProperties(properties []gpifStaffProperty, chords map[string]C
 			if item.ID == "" {
 				continue
 			}
-			chord := Chord{Name: item.Name, sourceName: item.Name, definition: item.Chord}
-			gpifReadChordDisplay(&chord, item.Diagram)
-			if item.Diagram != nil {
-				if item.Diagram.StringCount < 0 || item.Diagram.StringCount > math.MaxUint8 {
-					return fmt.Errorf("diagram %q string count %d is outside 0..255", item.ID, item.Diagram.StringCount)
-				}
-				if item.Diagram.BaseFret < 0 || item.Diagram.BaseFret >= math.MaxUint8 {
-					return fmt.Errorf("diagram %q base fret %d cannot map to a one-based chord fret", item.ID, item.Diagram.BaseFret)
-				}
-				firstFret := uint8(item.Diagram.BaseFret + 1)
-				chord.FirstFret = &firstFret
-				chord.Length = uint8(item.Diagram.StringCount)
-				chord.Strings = make([]int8, item.Diagram.StringCount)
-				for index := range chord.Strings {
-					chord.Strings[index] = -1
-				}
-				seenStrings := make(map[int]struct{}, len(item.Diagram.Frets))
-				for _, fret := range item.Diagram.Frets {
-					if fret.String < 0 || fret.String >= item.Diagram.StringCount {
-						return fmt.Errorf("diagram %q string %d is outside 0..%d", item.ID, fret.String, item.Diagram.StringCount-1)
-					}
-					if _, exists := seenStrings[fret.String]; exists {
-						return fmt.Errorf("diagram %q repeats string %d", item.ID, fret.String)
-					}
-					seenStrings[fret.String] = struct{}{}
-					if fret.Fret > math.MaxInt-item.Diagram.BaseFret {
-						return fmt.Errorf("diagram %q fret %d plus base fret %d overflows int", item.ID, fret.Fret, item.Diagram.BaseFret)
-					}
-					absoluteFret := item.Diagram.BaseFret + fret.Fret
-					if fret.Fret == 0 {
-						absoluteFret = 0
-					}
-					if absoluteFret < 0 || absoluteFret > math.MaxInt8 {
-						return fmt.Errorf("diagram %q fret %d plus base fret %d is outside 0..%d", item.ID, fret.Fret, item.Diagram.BaseFret, math.MaxInt8)
-					}
-					index := item.Diagram.StringCount - fret.String - 1
-					chord.Strings[index] = int8(absoluteFret)
-				}
-				if item.Diagram.Fingering != nil {
-					fingerings, barres, err := gpifChordFingerings(item.ID, item.Diagram, chord.Strings)
-					if err != nil {
-						return err
-					}
-					chord.Fingerings = fingerings
-					chord.Barres = barres
-				}
+			chord, err := gpifReadChordItem(item)
+			if err != nil {
+				return err
 			}
 			chords[item.ID] = chord
 		}
 	}
 	return nil
+}
+
+func gpifReadChordItem(item gpifItem) (Chord, error) {
+	chord := Chord{Name: item.Name, sourceName: item.Name, definition: item.Chord}
+	gpifReadChordDisplay(&chord, item.Diagram)
+	if item.Diagram != nil {
+		if item.Diagram.StringCount < 0 || item.Diagram.StringCount > math.MaxUint8 {
+			return Chord{}, fmt.Errorf("diagram %q string count %d is outside 0..255", item.ID, item.Diagram.StringCount)
+		}
+		if item.Diagram.BaseFret < 0 || item.Diagram.BaseFret >= math.MaxUint8 {
+			return Chord{}, fmt.Errorf("diagram %q base fret %d cannot map to a one-based chord fret", item.ID, item.Diagram.BaseFret)
+		}
+		firstFret := uint8(item.Diagram.BaseFret + 1)
+		chord.FirstFret = &firstFret
+		chord.Length = uint8(item.Diagram.StringCount)
+		chord.Strings = make([]int8, item.Diagram.StringCount)
+		for index := range chord.Strings {
+			chord.Strings[index] = -1
+		}
+		seenStrings := make(map[int]struct{}, len(item.Diagram.Frets))
+		for _, fret := range item.Diagram.Frets {
+			if fret.String < 0 || fret.String >= item.Diagram.StringCount {
+				return Chord{}, fmt.Errorf("diagram %q string %d is outside 0..%d", item.ID, fret.String, item.Diagram.StringCount-1)
+			}
+			if _, exists := seenStrings[fret.String]; exists {
+				return Chord{}, fmt.Errorf("diagram %q repeats string %d", item.ID, fret.String)
+			}
+			seenStrings[fret.String] = struct{}{}
+			if fret.Fret > math.MaxInt-item.Diagram.BaseFret {
+				return Chord{}, fmt.Errorf("diagram %q fret %d plus base fret %d overflows int", item.ID, fret.Fret, item.Diagram.BaseFret)
+			}
+			absoluteFret := item.Diagram.BaseFret + fret.Fret
+			if fret.Fret == 0 {
+				absoluteFret = 0
+			}
+			if absoluteFret < 0 || absoluteFret > math.MaxInt8 {
+				return Chord{}, fmt.Errorf("diagram %q fret %d plus base fret %d is outside 0..%d", item.ID, fret.Fret, item.Diagram.BaseFret, math.MaxInt8)
+			}
+			index := item.Diagram.StringCount - fret.String - 1
+			chord.Strings[index] = int8(absoluteFret)
+		}
+		if item.Diagram.Fingering != nil {
+			fingerings, barres, err := gpifChordFingerings(item.ID, item.Diagram, chord.Strings)
+			if err != nil {
+				return Chord{}, err
+			}
+			chord.Fingerings = fingerings
+			chord.Barres = barres
+		}
+	}
+	return chord, nil
 }
 
 type gpifChordBarreKey struct {
@@ -451,4 +465,32 @@ func gpifReadChordDisplay(chord *Chord, diagram *gpifDiagram) {
 		}
 	}
 	chord.ShowName, chord.ShowDiagram, chord.ShowFingering = &showName, &showDiagram, &showFingering
+}
+
+// GP6 stores its editable diagrams on the track. A staff-local
+// collection, even an empty one, takes precedence. Palette entries
+// have no beat IDs and never participate in chord lookup.
+func gpifDiagramLibrary(track gpifTrack, staff int) (*gpifItems, error) {
+	properties := track.Properties
+	if staff < len(track.Staves.Staff) {
+		local := track.Staves.Staff[staff].Properties
+		if slices.ContainsFunc(local, func(p gpifStaffProperty) bool { return p.Name == "DiagramWorkingSet" }) {
+			properties = local
+		}
+	}
+	for _, p := range properties {
+		if p.Name != "DiagramWorkingSet" || p.Items == nil || len(p.Items.Items) == 0 {
+			continue
+		}
+		for i, item := range p.Items.Items {
+			if item.Diagram == nil {
+				return nil, fmt.Errorf("shape %d has no diagram", i)
+			}
+			if _, err := gpifReadChordItem(item); err != nil {
+				return nil, fmt.Errorf("shape %d: %w", i, err)
+			}
+		}
+		return p.Items, nil
+	}
+	return nil, nil
 }

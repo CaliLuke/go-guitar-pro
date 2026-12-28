@@ -424,8 +424,8 @@ func TestExportGP8RealPercussionFixture(t *testing.T) {
 					if len(note.Effect.Graces) > 0 {
 						graceCount += len(note.Effect.Graces)
 						for _, grace := range note.Effect.Graces {
-							if note.Value != 38 || grace.Fret != 38 {
-								t.Errorf("grace articulation = note %d grace %d, want 38", note.Value, grace.Fret)
+							if note.Value != 38 || grace.Fret != 0 || grace.HasPercussionArticulation {
+								t.Errorf("grace articulation = note %d grace %d, want snare 38 and unassigned grace 0", note.Value, grace.Fret)
 							}
 						}
 					}

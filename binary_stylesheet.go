@@ -138,6 +138,9 @@ func applyBinaryStylesheet(song *Song, data []byte) error {
 			style.BarNumbers = &policy
 		}
 	}
+	if song.Style != nil {
+		style.MultiRest = song.Style.MultiRest
+	}
 	song.Style = style
 	song.projectHeaderFooterCompatibility()
 	return nil
@@ -187,7 +190,7 @@ func gp8ScoreStyle(song *Song) *ScoreStyle {
 			return request
 		}
 		var first bool
-		found, edited := false, false
+		found, edited, mixed := false, false, false
 		for i := range song.Tracks {
 			track := &song.Tracks[i]
 			if pitchedOnly && track.PercussionTrack {
@@ -198,11 +201,14 @@ func gp8ScoreStyle(song *Song) *ScoreStyle {
 			if !found {
 				first, found = v, true
 			} else if v != first {
-				return nil
+				mixed = true
 			}
 		}
 		if !edited {
 			return &fallback
+		}
+		if mixed {
+			return nil
 		}
 		return &first
 	}

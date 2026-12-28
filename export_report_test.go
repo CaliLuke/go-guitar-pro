@@ -151,7 +151,7 @@ func TestGP8StrictExportReportsUnsupportedBeatAndNoteEffects(t *testing.T) {
 			note.Effect.Bend = &BendEffect{Points: []BendPoint{{Vibrato: true}, {Position: 12, Value: 2}}}
 		}},
 		{name: "trill duration", code: "gp8.normalize.trill-duration", set: func(_ *Beat, note *Note) {
-			note.Effect.Trill = &TrillEffect{Fret: 3, Duration: defaultDuration()}
+			note.Effect.Trill = &TrillEffect{Fret: 3, Duration: Duration{Value: 32, TupletEnters: 7, TupletTimes: 4}}
 		}},
 		{name: "harmonic pitch", code: "gp8.omit.harmonic-pitch", set: func(_ *Beat, note *Note) {
 			pitch := PitchClass{Note: "C"}
@@ -381,6 +381,7 @@ func TestGP8StrictExportCoversInspectedSemanticFields(t *testing.T) {
 	}{
 		{name: "note duration percent", code: "gp8.omit.note-duration-percent", set: func(song *Song) {
 			song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent = 0.5
+			song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.LetRing = true
 		}},
 		{name: "zero note duration percent", code: "gp8.omit.note-duration-percent", set: func(song *Song) {
 			song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent = 0

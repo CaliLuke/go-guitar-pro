@@ -20,7 +20,7 @@ func gp8MasterBar(header *MeasureHeader, bars string) gpifMasterBar {
 		Time: fmt.Sprintf("%d/%d", header.TimeSignature.Numerator, header.TimeSignature.Denominator.Value),
 		Bars: bars,
 	}
-	result.XProperties = gp8DisplayScale(gp8BeamingRules(header.BeamingRules), gpifMasterScaleID, header.DisplayScale)
+	result.XProperties = gp8DisplayScale(gp8BeamingRules(header.BeamingRules, header.beamingSlots), gpifMasterScaleID, header.DisplayScale)
 	if header.FreeTime {
 		result.FreeTime = &struct{}{}
 	}
@@ -55,6 +55,7 @@ func gp8MasterBar(header *MeasureHeader, bars string) gpifMasterBar {
 	}
 	if header.RepeatStart {
 		result.Repeat.Start = "true"
+		result.Repeat.Count = int(header.openingRepeatCount)
 	}
 	if header.RepeatCount > 0 {
 		result.Repeat.End = "true"
@@ -126,10 +127,7 @@ type gp8GraceGroup struct {
 
 func graceBeatIdentity(grace *GraceEffect) graceBeatKey {
 	duration := defaultDuration()
-	duration.Value = uint16(grace.Duration)
-	if _, supported := gp8NoteValue(duration.Value); !supported {
-		duration.Value = uint16(DurationThirtySecond)
-	}
+	duration.Value = grace.gp8Duration()
 	velocity := grace.playbackVelocity()
 	if velocity == 0 {
 		velocity = DefaultVelocity
@@ -200,6 +198,11 @@ func (builder *gp8Builder) graceGroups(trackIndex int, beat *Beat, sequence uint
 			if builder.song.Tracks[trackIndex].PercussionTrack {
 				percussionGrace := gp8PercussionGraceNote(note, grace)
 				graceNote.Value = percussionGrace.Value
+				if grace.percussionString > 0 {
+					graceNote.String = grace.percussionString
+				} else if builder.song.binaryImport() && grace.RawFret != nil {
+					graceNote.String = legacyDrumGraceString(graceNote.Value, len(builder.song.Tracks[trackIndex].Strings))
+				}
 				graceNote.percussionPitchPlaceholder = grace.percussionPitchPlaceholder
 				graceNote.percussionStaffPosition = grace.percussionStaffPosition
 				graceNote.PercussionArticulation = percussionGrace.PercussionArticulation
@@ -429,7 +432,7 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 	if track.PercussionTrack && note.isUnassignedDrum() {
 		properties = nil
 	} else if !track.PercussionTrack && note.String == 0 {
-		if pos := note.numberedPosition; pos != nil && pos.midi == note.Value && int(pos.str) <= len(staffStrings) && int(staffStrings[pos.str-1].Value)+pos.fret == midi {
+		if pos := note.numberedPosition; pos.matches(staffStrings) && pos.midi == note.Value && int(pos.midi) == midi {
 			fret = pos.fret
 			raw := float64(len(staffStrings) - int(pos.str))
 			properties = append(properties, gpifProperty{Name: "String", String: &raw})
@@ -470,9 +473,13 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 	}
 
 	articulation := 0
-	result := gpifNote{Ornament: gp8NoteOrnament(note.Ornament), ID: noteID, InstrumentArticulation: &articulation, Properties: gpifProperties{Properties: properties}}
+	result := gpifNote{
+		Ornament: gp8NoteOrnament(note.Ornament), ID: noteID, InstrumentArticulation: &articulation,
+		Properties: gpifProperties{Properties: properties},
+		Offset:     note.Playback.Offset, Velocity: note.Playback.Velocity, RelativeVelocity: note.Playback.RelativeVelocity,
+	}
 	result.Properties.Properties = append(result.Properties.Properties, builder.convertBend(note).properties...)
-	if note.Effect.Harmonic != nil {
+	if note.Effect.Harmonic != nil && !note.hasInactiveHarmonic() {
 		harmonicType := gp8HarmonicType(note.Effect.Harmonic.Kind)
 		if harmonicType != "" {
 			result.Properties.Properties = append(result.Properties.Properties, gpifProperty{Name: "HarmonicType", HType: &harmonicType})
@@ -517,7 +524,7 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 			result.AntiAccent = "Normal"
 		}
 	}
-	if note.Effect.LetRing {
+	if note.gp8LetRing() {
 		value := ""
 		result.LetRing = &value
 	}
@@ -574,7 +581,9 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 		result.RightFingering = &value
 	}
 	if note.Effect.Trill != nil {
-		result.Trill = &gpifTrill{Fret: int(note.Effect.Trill.Fret)}
+		if !note.inactiveGP6Trill() {
+			result.Trill = &gpifTrill{Fret: int(note.Effect.Trill.Fret)}
+		}
 		if ticks := nativeTrillTicks(note.Effect.Trill.Duration); ticks > 0 {
 			result.XProperties = &gpifXProperties{Properties: []gpifXProperty{gp8IntXProperty(nativeTrillPeriodID, ticks)}}
 		}
@@ -588,7 +597,7 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 	accentFlags, _ := gp8ResolveNoteAccent(note.Effect)
 	result.Accent |= accentFlags
 	// Guitar Pro treats let ring and a custom playback length as exclusive.
-	if duration := note.playbackDuration(); duration > 0 && duration != 1 && !note.Effect.LetRing {
+	if duration := note.playbackDuration(); duration > 0 && duration != 1 && !note.gp8LetRing() {
 		result.Duration = &duration
 	}
 	builder.doc.Notes.Notes = append(builder.doc.Notes.Notes, result)

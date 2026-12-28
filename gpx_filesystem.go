@@ -266,17 +266,21 @@ func parseGPXWithContext(data []byte, context *parseContext) (*Song, error) {
 			context.gp6WrittenKey = r.value[0] == 0
 		}
 	}
+	if context == nil {
+		context = &parseContext{format: "GP6"}
+	}
+	context.part, context.layout = files["PartConfiguration"], files["LayoutConfiguration"]
 	song, err := parseGPIFWithContext(gpifData, context)
 	if err != nil {
 		return nil, err
 	}
 	if styled.Style != nil {
+		if song.Style != nil {
+			styled.Style.MultiRest = song.Style.MultiRest
+		}
 		song.Style = styled.Style
 		upgradeGP6Style(song.Style)
 		song.projectHeaderFooterCompatibility()
-	}
-	if err = applyPartConfiguration(song, files["PartConfiguration"], files["LayoutConfiguration"]); err != nil {
-		return nil, err
 	}
 	return song, nil
 }

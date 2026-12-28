@@ -136,6 +136,13 @@ func TestAlphaTabPreservesMIDIBanks(t *testing.T) {
 		for index := range song.Tracks {
 			got[index] = song.Channels[song.Tracks[index].ChannelIndex].Bank
 		}
+		if test.path == "guitarpro5/bank.gp5" {
+			var facts []conformanceAlphaTabMIDIBankTrack
+			readAlphaTabOracleFacts(t, "--midi-bank", writeConformanceFixture(t, mustStringNumberExport(t, song)), &facts)
+			if len(facts) != 2 || facts[1].Bank != 0 || facts[1].Program != 25 {
+				t.Fatalf("GP5 default bank: %+v", facts)
+			}
+		}
 		if !slices.Equal(got, test.wantBanks) {
 			t.Fatalf("%s banks = %v, want %v", test.path, got, test.wantBanks)
 		}

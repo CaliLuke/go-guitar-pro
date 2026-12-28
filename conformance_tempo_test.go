@@ -143,7 +143,7 @@ func TestAlphaTabPreservesOpeningTempoVisibility(t *testing.T) {
 	if legacy.TempoName != "" {
 		t.Fatalf("expected empty GP5 tempo label, got %q", legacy.TempoName)
 	}
-	assertOpeningTempoConsumer(t, legacy, float64(legacy.InitialTempo.Value), legacy.TempoName, true)
+	assertOpeningTempoConsumer(t, legacy, float64(legacy.InitialTempo.Value), legacy.TempoName, false)
 }
 
 func assertOpeningTempoConsumer(t *testing.T, song *Song, bpm float64, text string, hidden bool) {

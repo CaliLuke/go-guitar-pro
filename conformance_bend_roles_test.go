@@ -281,6 +281,7 @@ func TestAlphaTabLegacyRepeatedBends(t *testing.T) {
 		{0, 90, []retainedBendControl{{0, 0}, {3, 4}}},
 		{0, 117, []retainedBendControl{{0, 0}, {17, 4}, {49, 4}, {8, 0}}},
 		{3, 117, []retainedBendControl{{0, 0}, {10, 2}}},
+		{0, 183, []retainedBendControl{{0, 0}, {30, 4}, {30, 4}, {60, 0}}},
 		{0, 196, []retainedBendControl{{0, 0}, {30, 4}}},
 		{5, 189, []retainedBendControl{{0, 0}, {60, 7}}},
 		{5, 190, []retainedBendControl{{0, 7}, {60, 6}}},
@@ -483,5 +484,32 @@ func TestAlphaTabLegacyBendStart(t *testing.T) {
 		if !slices.Equal(facts[0].Bend, test.want) {
 			t.Errorf("GP3 start %d middle %d got %+v", test.start, test.middle, facts[0].Bend)
 		}
+	}
+}
+
+func TestAlphaTabGP5BendVibratoIntoHammer(t *testing.T) {
+	requireAlphaTabConformance(t)
+	s := parseTestFixture(t, "testdata/gp5/motherload-percussion-grace.gp5")
+	path := writeConformanceFixture(t, mustStringNumberExport(t, s))
+	var notes []accidentalFact
+	readAlphaTabOracleFacts(t, "--accidental-facts", path, &notes)
+	if !slices.ContainsFunc(notes, func(n accidentalFact) bool {
+		return n.Track == 0 && n.Bar == 113 && n.Voice == 0 && n.Beat == 3 && n.Note == 1 && n.Fret == 5 && n.MIDI == 62 && n.String == 5
+	}) {
+		t.Error("missing ringing unison before the two tie destinations")
+	}
+	score := readAlphaTabScore(t, path)
+	want := map[string]bool{
+		"/tracks/2/staves/0/bars/147/voices/0/beats/9/notes/0/effects/vibrato": true,
+		"/tracks/2/staves/0/bars/148/voices/0/beats/0/notes/0/effects/vibrato": true,
+	}
+	for _, raw := range collectConformanceFacts(score, map[string]bool{"vibrato": true}, nil) {
+		fact := raw.(map[string]any)
+		if fact["value"] == "slight" {
+			delete(want, fact["path"].(string))
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing slight vibrato at %v", want)
 	}
 }

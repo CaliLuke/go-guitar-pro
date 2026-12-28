@@ -250,7 +250,7 @@ func gpifAuditDiagnostics(doc gpifDocument, context *parseContext) {
 			context.add(diagnosticSource("GPIF.Track.Lyrics.Undispatched", "score-core", ParseDiagnosticLossyProjection), ParseDiagnostic{
 				SourcePath: path + "/Lyrics/@dispatched", ObjectID: track.ID,
 				Location: ParseLocation{TrackID: track.ID}, Feature: "score-core",
-				Reason: "the public lyric model does not retain the source dispatch state",
+				Reason: "public lyric lines do not expose dispatch state, which is retained on export for unchanged lines",
 			})
 		}
 		gpifAuditTrackTransposition(context, track, path)
@@ -550,7 +550,7 @@ func gpifAuditOwnedStaffProperty(
 				Reason: owner + " tuning property has no pitches",
 			})
 		}
-	case "DiagramCollection", "ChordCollection", "TuningFlat":
+	case "DiagramCollection", "ChordCollection", "DiagramWorkingSet", "TuningFlat":
 		return
 	case "PartialCapoFret", "PartialCapoStringFlags":
 		// The staff reader validates the paired payload and selected-string order.
@@ -771,8 +771,8 @@ func gpifAuditNoteProperty(context *parseContext, noteID, path string, property 
 			gpifAuditPropertyPayload(context, diagnosticSource("GPIF.Note.Property.HarmonicType.MissingPayload", "harmonics", ParseDiagnosticInvalidData), false, propertyPath, noteID, "harmonics", "HType")
 			return
 		}
-		switch *property.HType {
-		case "NoHarmonic", "Natural", "Artificial", "Pinch", "Tap", "Semi", "Feedback":
+		switch strings.ToLower(*property.HType) {
+		case "noharmonic", "natural", "artificial", "pinch", "tap", "semi", "feedback":
 			return
 		default:
 			context.add(diagnosticSource("GPIF.Note.Property.HarmonicType.Unsupported", "harmonics", ParseDiagnosticUnsupportedFeature), ParseDiagnostic{

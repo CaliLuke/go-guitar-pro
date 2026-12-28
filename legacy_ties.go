@@ -57,7 +57,7 @@ func legacyHammerDestination(prior []Note, n *Note) bool {
 func inheritLegacySustain(dst, src *NoteEffect) {
 	dst.PalmMute = dst.PalmMute || src.PalmMute
 	dst.LetRing = dst.LetRing || src.LetRing
-	if !dst.Vibrato && src.Vibrato {
+	if !dst.Vibrato && src.Vibrato && src.Bend == nil && dst.Bend == nil {
 		dst.Vibrato, dst.VibratoStrength = true, src.VibratoStrength
 	}
 }
@@ -74,11 +74,19 @@ func sustainLegacyNote(track *Track, headers []MeasureHeader, v int, src, dest l
 		return
 	}
 	origin.TieOrigin = true
+	// A GP5 tie into a hammer-on or pull-off keeps the preceding
+	// bend's note-level vibrato on both sides of the tie.
+	if origin.legacyBendVibrato && target.Effect.Hammer && target.Effect.Bend == nil {
+		origin.Effect.Vibrato, origin.Effect.VibratoStrength = true, NoteVibratoSlight
+		target.Effect.Vibrato, target.Effect.VibratoStrength = true, NoteVibratoSlight
+	}
 	inheritLegacySustain(&target.Effect, &origin.Effect)
 	if target.Effect.Harmonic == nil {
 		target.Effect.Harmonic = cloneLegacyHarmonic(origin.Effect.Harmonic)
+		target.inactiveHarmonic = cloneSemanticPointer(origin.inactiveHarmonic)
 	}
 	held := defaultNote()
+	held.legacyTieFill = true
 	held.Kind, held.TieOrigin, held.String, held.Value = NoteTypeTie, true, origin.String, origin.Value
 	held.Velocity = origin.Velocity
 	inheritLegacySustain(&held.Effect, &origin.Effect)
@@ -96,6 +104,7 @@ func sustainLegacyNote(track *Track, headers []MeasureHeader, v int, src, dest l
 				continue
 			}
 			held.Effect.Harmonic = cloneLegacyHarmonic(origin.Effect.Harmonic)
+			held.inactiveHarmonic = cloneSemanticPointer(origin.inactiveHarmonic)
 			b.Notes = append(b.Notes, held)
 			b.Status = BeatStatusNormal
 		}

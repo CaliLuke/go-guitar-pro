@@ -23,6 +23,7 @@ var (
 )
 
 type gpifDocument struct {
+	ScoreViews   *nativeScoreViews `xml:"ScoreViews,omitempty"`
 	XMLName      xml.Name          `xml:"GPIF"`
 	GPVersion    string            `xml:"GPVersion,omitempty"`
 	GPRevision   gpifRevision      `xml:"GPRevision"`
@@ -55,19 +56,23 @@ type gpifScore struct {
 	Zoom       string `xml:"ScoreZoom,omitempty"`
 	MultiVoice string `xml:"MultiVoice,omitempty"`
 
-	SystemDefault *string `xml:"ScoreSystemsDefaultLayout,omitempty"`
-	SystemLayout  *string `xml:"ScoreSystemsLayout,omitempty"`
-	Title         string  `xml:"Title"`
-	SubTitle      string  `xml:"SubTitle"`
-	Artist        string  `xml:"Artist"`
-	Album         string  `xml:"Album"`
-	Words         string  `xml:"Words"`
-	Music         string  `xml:"Music"`
-	WordsAndMusic string  `xml:"WordsAndMusic"`
-	Copyright     string  `xml:"Copyright"`
-	Tabber        string  `xml:"Tabber"`
-	Instructions  string  `xml:"Instructions"`
-	Notices       string  `xml:"Notices"`
+	SystemDefault   *string    `xml:"ScoreSystemsDefaultLayout,omitempty"`
+	SystemLayout    *string    `xml:"ScoreSystemsLayout,omitempty"`
+	Title           string     `xml:"Title"`
+	SubTitle        string     `xml:"SubTitle"`
+	Artist          string     `xml:"Artist"`
+	Album           string     `xml:"Album"`
+	Words           string     `xml:"Words"`
+	Music           string     `xml:"Music"`
+	WordsAndMusic   string     `xml:"WordsAndMusic"`
+	Copyright       string     `xml:"Copyright"`
+	Tabber          string     `xml:"Tabber"`
+	Instructions    string     `xml:"Instructions"`
+	Notices         string     `xml:"Notices"`
+	FirstPageHeader *gpifCDATA `xml:"FirstPageHeader,omitempty"`
+	FirstPageFooter *gpifCDATA `xml:"FirstPageFooter,omitempty"`
+	PageHeader      *gpifCDATA `xml:"PageHeader,omitempty"`
+	PageFooter      *gpifCDATA `xml:"PageFooter,omitempty"`
 }
 
 type gpifMasterTrack struct {
@@ -174,6 +179,7 @@ type gpifLyricLine struct {
 }
 
 type gpifTrackRSE struct {
+	Pickups      *gp6PickupSet      `xml:"Pickups,omitempty"`
 	Changes      []nativeBankChange `xml:"BankChanges>BankChange,omitempty"`
 	Bank         string             `xml:"Bank,omitempty"`
 	Chains       []nativeChain      `xml:"EffectChains>EffectChain,omitempty"`
@@ -212,16 +218,17 @@ type gpifStaff struct {
 }
 
 type gpifStaffProperty struct {
-	Flat       *struct{}  `xml:"Flat,omitempty"`
-	Enable     *struct{}  `xml:"Enable,omitempty"`
-	Instrument string     `xml:"Instrument,omitempty"`
-	Flags      *string    `xml:"Flags,omitempty"`
-	Bitset     *string    `xml:"Bitset,omitempty"`
-	Name       string     `xml:"name,attr"`
-	Pitches    string     `xml:"Pitches,omitempty"`
-	Label      *string    `xml:"Label,omitempty"`
-	Fret       *int       `xml:"Fret,omitempty"`
-	Items      *gpifItems `xml:"Items,omitempty"`
+	LabelVisible *bool      `xml:"LabelVisible,omitempty"`
+	Flat         *struct{}  `xml:"Flat,omitempty"`
+	Enable       *struct{}  `xml:"Enable,omitempty"`
+	Instrument   string     `xml:"Instrument,omitempty"`
+	Flags        *string    `xml:"Flags,omitempty"`
+	Bitset       *string    `xml:"Bitset,omitempty"`
+	Name         string     `xml:"name,attr"`
+	Pitches      string     `xml:"Pitches,omitempty"`
+	Label        *string    `xml:"Label,omitempty"`
+	Fret         *int       `xml:"Fret,omitempty"`
+	Items        *gpifItems `xml:"Items,omitempty"`
 }
 
 type gpifItems struct {
@@ -511,12 +518,13 @@ type gpifBeat struct {
 	Variation int     `xml:"Variation,omitempty"`
 	Timer     *string `xml:"Timer,omitempty"`
 	ID        string  `xml:"id,attr"`
+	// Guitar Pro clears relative velocities if Dynamic follows Notes.
+	Dynamic string `xml:"Dynamic,omitempty"`
 	// Guitar Pro resets the duration on GraceNotes. It must precede Rhythm.
 	GraceNotes                                string           `xml:"GraceNotes,omitempty"`
 	Rhythm                                    gpifRhythmRef    `xml:"Rhythm"`
 	Notes                                     string           `xml:"Notes,omitempty"`
 	Chord                                     string           `xml:"Chord,omitempty"`
-	Dynamic                                   string           `xml:"Dynamic,omitempty"`
 	Fadding                                   string           `xml:"Fadding,omitempty"`
 	Tremolo                                   string           `xml:"Tremolo,omitempty"`
 	Arpeggio                                  string           `xml:"Arpeggio,omitempty"`
@@ -606,6 +614,9 @@ type gpifNotes struct {
 }
 
 type gpifNote struct {
+	RelativeVelocity       int32            `xml:"RelativeVelocity,omitempty"`
+	Velocity               uint8            `xml:"Velocity,omitempty"`
+	Offset                 int32            `xml:"Offset,omitempty"`
 	XProperties            *gpifXProperties `xml:"XProperties,omitempty"`
 	Accidental             *string          `xml:"Accidental,omitempty"`
 	Ornament               string           `xml:"Ornament,omitempty"`

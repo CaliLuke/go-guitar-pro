@@ -87,7 +87,7 @@ func TestGP8NativeSoundPositionUnits(t *testing.T) {
 	if err := xml.Unmarshal(textContractGPIF(t, data), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Events) != 2 || doc.Events[0].Type != "Sound" || doc.Events[0].Position != 1 {
+	if len(doc.Events) != 3 || doc.Events[0].Type != "Sound" || doc.Events[0].Position != 0 || doc.Events[1].Type != "Sound" || doc.Events[1].Position != 1 {
 		t.Fatalf("sound position must be one quarter note (native tick 481): %#v", doc.Events)
 	}
 }
@@ -103,7 +103,7 @@ func TestGuitarProNativeSoundNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw := string(textContractGPIF(t, data))
-	for _, text := range []string{"<Name><![CDATA[Legacy program 73 bank 0]]></Name>", "<Label><![CDATA[Flute <&> Ω]]></Label>", "<Name><![CDATA[Track 1]]></Name>"} {
+	for _, text := range []string{"<Name><![CDATA[Flute]]></Name>", "<Label><![CDATA[Flute <&> Ω]]></Label>", "<Name><![CDATA[Track 1]]></Name>"} {
 		if !strings.Contains(raw, text) {
 			t.Fatalf("Guitar Pro requires text as CDATA: missing %s", text)
 		}
@@ -525,5 +525,71 @@ func TestGP5EmptyBeamGroups(t *testing.T) {
 		if group == nil || group.Duration != 8 || len(group.Groups) != 1 || group.Groups[0] != 5 {
 			t.Fatalf("20/32 meter with no GP5 groups on bar %d: %+v", i, group)
 		}
+	}
+}
+
+func TestGP6AbsoluteStringPositions(t *testing.T) {
+	s := nativeFixture(t, "gp6/full-song.gpx")
+	data := boundaryExport(t, s)
+	var doc struct {
+		Notes []struct {
+			Props []struct {
+				Name                 string `xml:"name,attr"`
+				Fret, String, Number int
+			} `xml:"Properties>Property"`
+		} `xml:"Notes>Note"`
+	}
+	if err := xml.Unmarshal([]byte(boundaryGPIF(t, data)), &doc); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	tuning := [...]int{40, 45, 50, 55, 59, 64}
+	for i, n := range doc.Notes {
+		var absolute, hasString bool
+		var str, fret, midi int
+		for _, p := range n.Props {
+			switch p.Name {
+			case "String":
+				str, hasString = p.String, true
+			case "Fret":
+				fret = p.Fret
+			case "Midi":
+				midi = p.Number
+			case "Tone":
+				absolute = true
+			}
+		}
+		if !absolute {
+			continue
+		}
+		if !hasString || str < 0 || str >= len(tuning) || tuning[str]+fret != midi {
+			t.Fatalf("absolute note %d has string %d (present %t), fret %d for MIDI %d", i, str, hasString, fret, midi)
+		}
+		count++
+	}
+	if count != 1487 {
+		t.Fatalf("got %d absolute pitches", count)
+	}
+	after := boundaryParse(t, data)
+	for _, track := range []int{0, 1, 2, 5, 8, 9} {
+		for m, bar := range s.Tracks[track].Measures {
+			for v, voice := range bar.Voices {
+				for b, beat := range voice.Beats {
+					for i, n := range beat.Notes {
+						got := after.Tracks[track].Measures[m].Voices[v].Beats[b].Notes[i]
+						if got.String != 0 || got.Value != n.Value || got.TieOrigin != n.TieOrigin || got.Kind != n.Kind {
+							t.Fatalf("track %d bar %d beat %d note %d changed pitch or tie", track, m, b, i)
+						}
+					}
+				}
+			}
+		}
+	}
+	note := &after.Tracks[0].Measures[5].Voices[0].Beats[1].Notes[0]
+	note.Value = 70
+	note.AccidentalMode = gp.NoteAccidentalDefault
+	got := boundaryParse(t, boundaryExport(t, after)).Tracks[0].Measures[5].Voices[0].Beats[1].Notes[0]
+	if got.String != 0 || got.Value != 70 {
+		t.Errorf("lost edited absolute pitch, got %d/%d", got.String, got.Value)
 	}
 }

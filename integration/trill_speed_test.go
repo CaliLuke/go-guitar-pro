@@ -20,11 +20,7 @@ func TestGP8TrillSpeedPolicy(t *testing.T) {
 		note.Effect.Trill = &gp.TrillEffect{Fret: 7, Duration: gp.Duration{Value: speed, TupletEnters: 1, TupletTimes: 1}}
 		note.Effect.PalmMute = true
 		note.Effect.Staccato = true
-		code := "gp8.normalize.trill-duration"
-		if speed == 16 {
-			code = ""
-		}
-		parsed := assertNoteTargetPolicy(t, s, code, gp.ExportDispositionNormalized)
+		parsed := assertNoteTargetPolicy(t, s, "", gp.ExportDispositionNormalized)
 		got := parsed.Tracks[0].Measures[0].Voices[0].Beats[1]
 		want := s.Tracks[0].Measures[0].Voices[0].Beats[1]
 		n := got.Notes[0]
@@ -54,11 +50,11 @@ func TestGP8TrillPeriodRoundTrip(t *testing.T) {
 			s := noteTargetPolicySong(t)
 			note := &s.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
 			note.Effect.Trill = &gp.TrillEffect{Fret: 127, Duration: tc.duration}
-			data, report, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+			data, report, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{LossPolicy: gp.ExportLossPolicy{RequirePreservation: true}})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if slices.Contains(textReportCodes(report), "gp8.normalize.trill-duration") != (tc.ticks != "120") {
+			if slices.Contains(textReportCodes(report), "gp8.normalize.trill-duration") {
 				t.Errorf("unexpected trill policy: %v", report)
 			}
 			if match := trillProperty.FindStringSubmatch(boundaryGPIF(t, data)); match == nil || match[1] != tc.ticks {
@@ -116,5 +112,31 @@ func TestTrillValueBoundaries(t *testing.T) {
 	s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Trill.Fret = -1
 	if data, err := gp.Export(s, gp.ExportFormatGP8); err == nil || len(data) != 0 {
 		t.Fatal("exported a negative trill pitch")
+	}
+}
+
+func TestGP6TrillPlayback(t *testing.T) {
+	s := nativeFixture(t, "gp6/trills.gpx")
+	trill := func(song *gp.Song) *gp.TrillEffect {
+		return song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Trill
+	}
+	n := trill(s)
+	if n == nil || n.Fret != 61 || n.Duration.Value != 16 {
+		t.Fatalf("GP6 trill source %+v", n)
+	}
+	data, report, err := gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(textReportCodes(report), "gp8.omit.gp6-trill-target") || trill(boundaryParse(t, data)) != nil || !strings.Contains(trillProperty.FindString(boundaryGPIF(t, data)), "<Int>120</Int>") {
+		t.Error("GP6 unedited trill must retain only its period in GP8")
+	}
+	n.Fret = 64
+	data, report, err = gp.ExportWithReport(s, gp.ExportFormatGP8, gp.ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := trill(boundaryParse(t, data)); got == nil || *got != *n || slices.Contains(textReportCodes(report), "gp8.omit.gp6-trill-target") {
+		t.Errorf("edited trill: %+v", got)
 	}
 }

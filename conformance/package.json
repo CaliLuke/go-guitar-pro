@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@coderline/alphatab": "1.9.0"
+    "@coderline/alphatab": "1.9.0",
+    "alphatab-current": "npm:@coderline/alphatab@1.10.0"
   }
 }

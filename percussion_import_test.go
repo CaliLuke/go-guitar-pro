@@ -24,7 +24,7 @@ func TestPercussionUsesTrackChannel(t *testing.T) {
 	}
 }
 
-func TestGP5PercussionGraceUsesDrumArticulation(t *testing.T) {
+func TestGP5PercussionGraceRetainsUnassignedInput(t *testing.T) {
 	song := parseTestFixture(t, "testdata/gp5/motherload-percussion-grace.gp5")
 	var track *Track
 	for index := range song.Tracks {
@@ -53,8 +53,8 @@ func TestGP5PercussionGraceUsesDrumArticulation(t *testing.T) {
 					}
 					for _, grace := range note.Effect.Graces {
 						graceBars = append(graceBars, measureIndex+1)
-						if grace.Fret != 38 {
-							t.Errorf("bar %d grace articulation = %d, want 38", measureIndex+1, grace.Fret)
+						if grace.Fret != 0 {
+							t.Errorf("bar %d grace articulation = %d, want unassigned input 0", measureIndex+1, grace.Fret)
 						}
 						if grace.RawFret == nil || *grace.RawFret != 0 {
 							t.Errorf("bar %d raw grace fret = %v, want 0", measureIndex+1, grace.RawFret)

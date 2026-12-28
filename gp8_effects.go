@@ -8,9 +8,9 @@ import (
 )
 
 type nativeWhammySource struct {
-	legacy bool
-	points []BendPoint
-	curve  gpifWhammy
+	binaryVersion byte
+	points        []BendPoint
+	curve         gpifWhammy
 }
 
 func cloneCurvePoints(p []BendPoint) []BendPoint {
@@ -24,7 +24,12 @@ func cloneCurvePoints(p []BendPoint) []BendPoint {
 func (builder *gp8Builder) convertWhammy(beat *Beat) gp8WhammyConversion {
 	bend := beat.Effect.TremoloBar
 	if s := beat.whammySource; s != nil && bend != nil && sameBendPoints(s.points, bend.Points) {
-		if s.legacy {
+		// The GP3 scalar dip is inactive in Guitar Pro 8. Edited
+		// points use the regular GPIF curve conversion below.
+		if s.binaryVersion == 3 {
+			return gp8WhammyConversion{inactiveGP3: true}
+		}
+		if s.binaryVersion >= 4 {
 			return legacyWhammyConversion(bend, builder.whammyStart)
 		}
 		curve := s.curve
@@ -34,9 +39,10 @@ func (builder *gp8Builder) convertWhammy(beat *Beat) gp8WhammyConversion {
 }
 
 type gp8WhammyConversion struct {
-	whammy     *gpifWhammy
-	omitted    bool
-	normalized bool
+	inactiveGP3 bool
+	whammy      *gpifWhammy
+	omitted     bool
+	normalized  bool
 }
 
 func gp8PitchControls(bend *BendEffect) []BendPoint {

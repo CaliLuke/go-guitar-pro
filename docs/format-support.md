@@ -202,7 +202,7 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.Track.Automation.SustainPedal.Position.Invalid` | `sustain-pedal` | `invalid-data` | A sustain-pedal position must be finite and within 0 through 1. |
 | `GPIF.Track.Automation.SustainPedal.Value.Invalid` | `sustain-pedal` | `invalid-data` | A sustain-pedal value must use reference 1 for down or 3 for release. |
 | `GPIF.Track.Automation.Type.Unknown` | `score-core` | `unknown-syntax` | The track automation type is not recognized. |
-| `GPIF.Track.Lyrics.Undispatched` | `score-core` | `lossy-projection` | The public lyric model keeps the lines but not the source dispatch state. |
+| `GPIF.Track.Lyrics.Undispatched` | `score-core` | `lossy-projection` | The dispatch flag survives unchanged lines on export but is absent from the public lyric fields. |
 | `GPIF.Track.PartSounding.NominalKey.Conflict` | `transposition` | `lossy-projection` | The PartSounding nominal key conflicts with the authoritative Transpose key offset. |
 | `GPIF.Track.PartSounding.NominalKey.InvalidValue` | `transposition` | `unsupported-feature` | The PartSounding nominal key is neither Neutral nor one of the twelve recognized GPIF spellings. |
 | `GPIF.Track.Transposition.ConflictingValues` | `transposition` | `lossy-projection` | Transpose is authoritative when it conflicts with the legacy PartSounding pitch. |
@@ -248,7 +248,7 @@ The inventory starts at `Song`. Unlisted roles are authored values. Compatibilit
 | `Clipboard` | `score-core` | 7 authored, 0 compatibility, 0 derived, 0 out-of-scope | The binary clipboard range is authored source data. |
 | `BackingTrack` | `score-core` | 9 authored, 0 compatibility, 0 derived, 0 out-of-scope | The backing-track record and embedded asset are authored source data. |
 | `SyncPoint` | `timing` | 6 authored, 2 compatibility, 3 derived, 0 out-of-scope | The sync point preserves source values and checked timing views. |
-| `VolumeAutomation` | `score-core` | 5 authored, 0 compatibility, 0 derived, 0 out-of-scope | The volume point is authored playback data. |
+| `VolumeAutomation` | `score-core` | 6 authored, 0 compatibility, 0 derived, 0 out-of-scope | The volume point is authored playback data. |
 | `TempoAutomation` | `tempo-automations` | 6 authored, 0 compatibility, 0 derived, 0 out-of-scope | The tempo point preserves authored timing, interpolation, annotation, and visibility data. |
 | `Lyrics` | `score-core` | 2 authored, 0 compatibility, 0 derived, 0 out-of-scope | The score lyrics are authored text data. |
 | `LyricLine` | `score-core` | 2 authored, 0 compatibility, 0 derived, 0 out-of-scope | The lyric line is authored text data. |
@@ -280,7 +280,7 @@ The inventory starts at `Song`. Unlisted roles are authored values. Compatibilit
 | `NoteEffect` | `note-and-beat-semantics` | 24 authored, 0 compatibility, 0 derived, 0 out-of-scope | The note effect record contains authored note techniques and explicit fingering presence. |
 | `BendEffect` | `note-and-beat-semantics` | 3 authored, 0 compatibility, 0 derived, 0 out-of-scope | The bend effect contains authored bend data. |
 | `BendPoint` | `note-and-beat-semantics` | 3 authored, 1 compatibility, 0 derived, 0 out-of-scope | The bend point preserves authored curve data. Position is the legacy note-offset view when ExactOffset is present. |
-| `GraceEffect` | `grace-relationships` | 13 authored, 1 compatibility, 0 derived, 0 out-of-scope | The grace effect contains authored occurrence data. Fret is a legacy view of ExactFret. |
+| `GraceEffect` | `grace-relationships` | 14 authored, 1 compatibility, 0 derived, 0 out-of-scope | The grace effect contains authored occurrence data. Fret is a legacy view of ExactFret. |
 | `HarmonicEffect` | `harmonics` | 4 authored, 1 compatibility, 0 derived, 0 out-of-scope | The harmonic effect preserves authored kind and pitch data. Fret is a legacy view. |
 | `TremoloPickingEffect` | `tremolo-picking` | 2 authored, 0 compatibility, 0 derived, 0 out-of-scope | The effect preserves the authored tremolo subdivision and independently classifies its notation style. |
 | `TrillEffect` | `note-and-beat-semantics` | 2 authored, 0 compatibility, 0 derived, 0 out-of-scope | The trill effect contains authored fret and duration data. |
@@ -294,9 +294,10 @@ The inventory starts at `Song`. Unlisted roles are authored values. Compatibilit
 | `BarPosition` | `timing` | 0 authored, 0 compatibility, 0 derived, 0 out-of-scope | The private reduced terms provide a checked authored bar position. |
 | `PitchClass` | `note-and-beat-semantics` | 5 authored, 0 compatibility, 0 derived, 0 out-of-scope | The pitch class contains authored spelling data. |
 | `Barre` | `note-and-beat-semantics` | 3 authored, 0 compatibility, 0 derived, 0 out-of-scope | The barre contains authored chord fingering data. |
-| `PanAutomation` | `score-core` | 5 authored, 0 compatibility, 0 derived, 0 out-of-scope | Authored normalized pan points are independent from initial channel balance. |
+| `PanAutomation` | `score-core` | 6 authored, 0 compatibility, 0 derived, 0 out-of-scope | Authored normalized pan points are independent from initial channel balance. |
 | `Song` | `score-core` | 34 authored, 1 compatibility, 0 derived, 0 out-of-scope | The root contains authored score data. Tempo is the legacy view of InitialTempo. |
-| `Note` | `note-and-beat-semantics` | 13 authored, 0 compatibility, 0 derived, 0 out-of-scope | The note contains authored pitch, articulation, duration, and effect values. |
+| `NotePlayback` | `note-and-beat-semantics` | 3 authored, 0 compatibility, 0 derived, 0 out-of-scope | Each note or grace owns its independent playback shifts and velocity settings. |
+| `Note` | `note-and-beat-semantics` | 14 authored, 0 compatibility, 0 derived, 0 out-of-scope | The note contains authored pitch, articulation, duration, and effect values. |
 | `BeatEffects` | `note-and-beat-semantics` | 17 authored, 2 compatibility, 0 derived, 0 out-of-scope | Fade is the authored authority. FadeIn is its legacy compatibility view. The remaining fields contain authored notation and playback effects. Tap/slap/pop are independent; the imported legacy enum uses Pop, Slap, Tap priority and edits reconcile explicitly. WahPedal is a beat event with explicit reconciliation against legacy mix-table wah values. |
 | `Chord` | `note-and-beat-semantics` | 22 authored, 0 compatibility, 0 derived, 0 out-of-scope | The chord contains authored identity, pitch, fingering, and diagram data. |
 | `Beat` | `note-and-beat-semantics` | 18 authored, 0 compatibility, 2 derived, 0 out-of-scope | The beat contains authored values and finalized starts. BeamingMode controls the connection to the next beat; inversion and preferred direction are independent authored stem overrides. Beat-level barre fields, dead-slap marks, legato endpoints, and ordered lyric lines are independent authored values. |
@@ -312,7 +313,7 @@ Every field also has one target conversion disposition. The gate compares this p
 
 | Target disposition | Fields |
 | --- | --- |
-| `preserved` | 296 |
+| `preserved` | 303 |
 | `normalized` | 70 |
 | `omitted` | 91 |
 | `rejected` | 0 |
@@ -323,7 +324,7 @@ Each public field has disposition-bearing runtime evidence in the semantic matri
 
 ## Semantic matrix obligations
 
-The matrix traces formats, stages, value shapes, evidence roles, and typed evidence sources. Structural schema evidence cannot satisfy a semantic leaf or behavior obligation. The current ledger has 151 behavior cases, 1 structural cases, 30 justified structural wire wrappers, and 214 discovered public enum members.
+The matrix traces formats, stages, value shapes, evidence roles, and typed evidence sources. Structural schema evidence cannot satisfy a semantic leaf or behavior obligation. The current ledger has 152 behavior cases, 1 structural cases, 30 justified structural wire wrappers, and 214 discovered public enum members.
 
 ## Wire inventory
 
@@ -331,7 +332,7 @@ The schema inventory records every decoded GPIF field and each explicitly tagged
 
 | Wire role | Fields |
 | --- | --- |
-| `schema` | 308 |
+| `schema` | 318 |
 
 ## Source dispatch inventory
 
@@ -340,7 +341,7 @@ The gate compares these cases with the source switches. Each default has an expl
 | Dispatch | Feature | Cases | Evidence | Default | Reason |
 | --- | --- | --- | --- | --- | --- |
 | `buildTrack:track.Name` | `score-core` | 1 | `section-track-names` | `unsupported-feature` | An authored empty short name remains empty in the final consumer only when the full name is also empty; a nonempty full name produces a scoped consumer-loss report. |
-| `gpifAuditOwnedStaffProperty:property.Name` | `staff-ownership` | 7 | `tuning-label-preservation` | `unknown-syntax` | The audit classifies each track and staff property before import. |
+| `gpifAuditOwnedStaffProperty:property.Name` | `staff-ownership` | 8 | `tuning-label-preservation` | `unknown-syntax` | The audit classifies each track and staff property before import. |
 | `gpifAuditBeatProperty:property.Name` | `note-and-beat-semantics` | 19 | `gpif-property-dispatch` | `unknown-syntax` | The audit classifies each named beat property before import. |
 | `gpifBeatWhammyProperties:property.Name` | `note-and-beat-semantics` | 8 | `gpif-property-dispatch` | `delegated-to-audit` | The GP6 importer reconstructs the authored whammy curve after the audit validates each named property. |
 | `gpifApplyBeatEffects:p.Strength` | `note-and-beat-semantics` | 2 | `beat-vibrato-preservation` | `delegated-to-audit` | The importer preserves each audited GPIF beat-vibrato strength. |
@@ -373,6 +374,7 @@ The gate compares these cases with the source switches. Each default has an expl
 | `readTuningPresentation:prop.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The instrument identifies the native tuning family independently of the label. |
 | `gpifReadTuningName:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | The importer maps the classified tuning label independently from pitch values. |
 | `gpifAuditChordIDs:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The audit checks IDs in both supported chord collection spellings. |
+| `gpifDiagramLibrary:p.Name` | `note-and-beat-semantics` | 1 | `chord-occurrence-isolation` | `delegated-to-audit` | Keep the staff editor palette separate from beat IDs, including duplicates and unreferenced shapes. |
 | `gpifReadChordProperties:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The importer maps both supported chord collection spellings. |
 | `isPercussionTrack:t.InstrumentSet.Type` | `percussion-articulations` | 3 | `percussion-identity` | `delegated-to-audit` | Known instrument-set spellings map to one percussion-track value. |
 | `gpifUnmappedDrumInput:p.Name` | `percussion-articulations` | 2 | `native-percussion-fallbacks` | `delegated-to-audit` | The native unassigned marker requires a matching raw fret and MIDI input. |
@@ -511,7 +513,7 @@ Each represented feature has a public-API test and pinned independent-consumer e
 | `staff-notation` | `score-core` | `TestConformanceStaffNotation` | `TestAlphaTabStaffNotation` | yes | Exact public fields, part bytes, separate staff/beat flags, final consumer evidence and scoped later-staff loss policy. |
 | `pitch-spelling-context-limits` | `note-and-beat-semantics` | `TestPitchSpellingContextPolicies` | `TestAlphaTabPitchSpellingContexts` | no | Each contextual omission requires its exact policy allowance, preserves the authored model and independently records the exact consumer mode and numeric pitch for each limited context. |
 | `pitch-spelling-preservation` | `note-and-beat-semantics` | `TestConformancePitchSpelling` | `TestAlphaTabPitchSpelling` | no | Non-default natural, sharp, flat and double accidental modes survive exact GPIF and pinned consumer import without changing sounding pitch; automatic spelling resolves to native-required concrete records without changing numeric pitch. |
-| `system-layout-and-scales` | `score-core` | `TestConformanceSystemLayout` | `TestAlphaTabSystemLayout` | no | Exact original fixtures and direct edits preserve arrays and positive scales without changing notes. Unspecified track scopes inherit score counts with an explicit target normalization. An explicit empty scope emits an empty array with a precise normalization; two raw consumer exports retain track precedence. |
+| `system-layout-and-scales` | `score-core` | `TestConformanceSystemLayout` | `TestAlphaTabSystemLayout` | no | GP6 imports resolve automatic rows and terminal corrections for GP8. Direct edits and authored GP7 arrays retain exact counts and positive scales. Unspecified track scopes inherit score counts with an explicit target normalization. An explicit empty scope emits an empty array with a precise normalization; two raw consumer exports retain track precedence. |
 | `score-barlines` | `score-core` | `TestConformanceScoreBarlines` | `TestAlphaTabScoreBarlines` | no | Global flags and numbering values retain exact typed records, defaults and other consumer styles; malformed sources and undefined authored enums are rejected. |
 | `multi-rest` | `score-core` | `TestConformanceMultiRest` | `TestAlphaTabMultiRest` | no | Separate global and individual view preferences preserve false and true; absence defaults to false without changing measures or notation. |
 | `pitch-source-context-preservation` | `note-and-beat-semantics` | `TestConformancePitchSourceContext` | `TestAlphaTabPitchSpellingSourceContexts` | no | Retain original source coordinate records without changing numeric pitch; edits invalidate the private receipt and restore checked derivation. |

@@ -21,8 +21,13 @@ type TrackSettings struct {
 
 // Staff represents one notation staff owned by a track.
 type Staff struct {
-	tuningInstrument string
-	tuningFlat       bool
+	// The editor palette is independent of beat references. This private
+	// source table is immutable, including duplicate and unused shapes.
+	diagramLibrary    *gpifItems
+	gp6ImplicitTuning bool
+	tuningInstrument  string
+	tuningFlat        bool
+	tuningLabelHidden bool
 	// PartialCapo owns the selected-string offset. Nil means no authored partial capo;
 	// an explicit zero offset or all-false selection remains independently editable.
 	PartialCapo *PartialCapo
@@ -56,8 +61,12 @@ type Staff struct {
 
 // Track represents a track.
 type Track struct {
-	playback      nativePlayback
-	notationPatch *nativeDrumPatch
+	partView           *nativeScoreView
+	partNotation       [2]byte // Original score and part flags when the two differ.
+	undispatchedLyrics []TrackLyricLine
+	playback           nativePlayback
+	notationPatch      *nativeDrumPatch
+	gp6Layout          *SystemLayout
 	// SystemLayout preserves authored system counts. Nil leaves this scope unspecified.
 	SystemLayout *SystemLayout
 	// MultiRest requests combined rests when this track is viewed alone. Nil

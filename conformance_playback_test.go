@@ -49,8 +49,9 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 		t.Fatal(multiErr)
 	}
 	tracks := conformanceWireDocument(t, multiData).Tracks.Tracks
+	run.Wire("gpifTrackRSE.Pickups", tracks[4].Sounds.Sounds[0].RSE.Pickups.Position, "2")
 	run.Wire("gpifTrackRSE.Changes", tracks[5].Sounds.Sounds[1].RSE.Bank, "Vibraphone-Tuned")
-	run.Wire("gpifBeat.Variation", multi.Tracks[7].SoundAutomations[0].Bar, 29)
+	run.Wire("gpifBeat.Variation", multi.Tracks[7].SoundAutomations[1].Bar, 29)
 	for i, icon := range map[int]string{3: "1", 4: "4", 8: "15"} {
 		run.Dispatch("applyPlayback:track.playback.instrument", tracks[i].Icon, icon)
 	}
@@ -68,7 +69,7 @@ func runConformancePlaybackRouting(run *conformanceRun) {
 	run.Wire("gpifTrack.Icon", nativeTrack.Icon, "1")
 	run.Wire("gpifTrack.PerString", nativeTrack.PerString != nil, true)
 	run.Wire("gpifStaffProperty.Instrument", conformanceTuningProperty(t, nativeTrack.Staves.Staff[0]).Instrument, "Guitar")
-	instrument, _ := readTuningPresentation(nativeTrack, 0)
+	instrument, _, _ := readTuningPresentation(nativeTrack, 0)
 	run.Dispatch("readTuningPresentation:prop.Name", instrument, "Guitar")
 	binaryData, binaryErr := Export(parseTestFixture(t, "testdata/gp3/bends.gp3"), ExportFormatGP8)
 	if binaryErr != nil {
@@ -311,5 +312,25 @@ func TestAlphaTabLegacyChannelBindings(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestGP6PickupSwitch(t *testing.T) {
+	for _, tc := range []struct{ a, b, want string }{{"0", "-1", "0"}, {"0", "1", "1"}, {"1", "-1", "2"}, {"1", "2", "3"}, {"2", "-1", "4"}, {"2", "1", "0"}} {
+		t.Run(tc.a+"/"+tc.b, func(t *testing.T) {
+			var set gp6PickupSet
+			if err := xml.Unmarshal([]byte(`<Pickups><Pickup id="`+tc.a+`" volume=".6" tone="0"/><Pickup id="`+tc.b+`" volume="1" tone=".8"/></Pickups>`), &set); err != nil {
+				t.Fatal(err)
+			}
+			if got := set.patch(); *got != (nativePickups{tc.want, "0.6 1", "0 0.8"}) {
+				t.Errorf("wrong pickups: %+v", got)
+			}
+		})
+	}
+	for _, v := range []string{"NaN", "Inf", "-1", "1.01", "x"} {
+		var set gp6PickupSet
+		if err := xml.Unmarshal([]byte(`<Pickups><Pickup id="1" volume="`+v+`"/></Pickups>`), &set); err == nil {
+			t.Errorf("accepted level %q", v)
+		}
 	}
 }

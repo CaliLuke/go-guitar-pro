@@ -414,6 +414,10 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 	note := defaultNote()
 	note.Kind = NoteTypeNormal
 	note.Ornament = gpifNoteOrnament(*n)
+	if n.Velocity > 127 {
+		return Note{}, fmt.Errorf("GPIF note %s velocity %d outside 0..127", n.ID, n.Velocity)
+	}
+	note.Playback = NotePlayback{Offset: n.Offset, Velocity: n.Velocity, RelativeVelocity: n.RelativeVelocity}
 	if n.Duration != nil {
 		if *n.Duration <= 0 {
 			return Note{}, fmt.Errorf("GPIF note %s duration must be positive", n.ID)
@@ -555,18 +559,18 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 			note.Effect.LeftHandTapped = true
 		case "HarmonicType":
 			if p.HType != nil {
-				switch *p.HType {
-				case "Natural":
+				switch strings.ToLower(*p.HType) {
+				case "natural":
 					note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeNatural}
-				case "Artificial":
+				case "artificial":
 					note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeArtificial}
-				case "Pinch":
+				case "pinch":
 					note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypePinch}
-				case "Tap":
+				case "tap":
 					note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeTapped}
-				case "Semi":
+				case "semi":
 					note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeSemi}
-				case "Feedback":
+				case "feedback":
 					note.Effect.Harmonic = &HarmonicEffect{Kind: HarmonicTypeFeedback}
 				}
 			}
@@ -643,6 +647,10 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 	}
 	if note.numberedPosition != nil {
 		note.numberedPosition.midi = note.Value
+	} else if !percussion && note.String > 0 && hasFret && sourceMIDI != nil && octave != nil && tone != nil && *sourceMIDI == 12*(*octave)+*tone && *sourceMIDI <= 127 {
+		// Only standard-only parts can interpret a complete redundant
+		// pitch tuple as a hidden position. The owning staff decides.
+		note.numberedPosition = &nativeNumberedPosition{fret: int(note.Value), str: note.String, midi: int16(*sourceMIDI)}
 	}
 	if harmonicFret != nil && note.Effect.Harmonic != nil {
 		fret := int8(*harmonicFret)

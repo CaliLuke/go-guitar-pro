@@ -205,32 +205,45 @@ func (s *Song) readMeasureV5(c *cursor, measure *Measure, trackIndex int) error 
 	return nil
 }
 
+func gp5BareVoice(raw []byte) bool {
+	// Only status, dot and tuplet flags are allowed. The three bytes after
+	// the duration contain the string mask and the two GP5 display bytes.
+	if len(raw) < 6 || raw[0]&^0x21 != 0x40 || raw[1] != 0 {
+		return false
+	}
+	mask := 3
+	if raw[0]&0x20 != 0 {
+		mask += 4
+	}
+	return len(raw) >= mask+3 && raw[mask] == 0 && raw[mask+1]&^0x40 == 0 && raw[mask+2] == 0
+}
+
 func (s *Song) readVoice(c *cursor, voice *Voice, start *int64, trackIndex, header int) error {
 	beatCount, err := c.readCount(2, "beat count")
 	if err != nil {
 		return err
 	}
 
-	// GP5 uses one bare empty beat as a secondary voice placeholder.
-	// The unused slot can carry a stale 15ma flag (0x0040) with no notes.
-	// Do not turn it into a timed GPIF rest. Other records need a full read.
-	if c.voice > 0 && beatCount == 1 && c.remaining() >= 6 {
-		raw := c.data[c.pos : c.pos+6]
-		if raw[0] == 0x40 && raw[1] == 0 && raw[2] <= 5 && raw[3] == 0 && (raw[4] == 0 || raw[4] == 0x40) && raw[5] == 0 {
-			// A full-measure placeholder is displayed as a rest in GP8.
-			if header >= 0 && header < len(s.MeasureHeaders) {
-				d := defaultDuration()
-				d.Value <<= raw[2]
-				if int64(d.time()) == s.MeasureHeaders[header].length() {
-					track := &s.Tracks[trackIndex]
-					if track.legacySecondaryRests == nil {
-						track.legacySecondaryRests = make(map[int]Duration)
-					}
-					track.legacySecondaryRests[header] = d
-				}
-			}
-			return c.skip(6)
+	// An unused GP5 second voice carries an arbitrary rhythm and sometimes
+	// a stale 15ma flag. Decode the rhythm normally so malformed input and
+	// decorated beats still get all the usual checks.
+	if c.voice > 0 && beatCount == 1 && gp5BareVoice(c.data[c.pos:]) {
+		flags := c.data[c.pos]
+		if skipErr := c.skip(2); skipErr != nil {
+			return skipErr
 		}
+		d, rhythmErr := readDuration(c, flags)
+		if rhythmErr != nil {
+			return fmt.Errorf("read GP5 placeholder rhythm: %w", rhythmErr)
+		}
+		if header >= 0 && header < len(s.MeasureHeaders) && int64(d.time()) == s.MeasureHeaders[header].length() {
+			track := &s.Tracks[trackIndex]
+			if track.legacySecondaryRests == nil {
+				track.legacySecondaryRests = make(map[int]Duration)
+			}
+			track.legacySecondaryRests[header] = d
+		}
+		return c.skip(3)
 	}
 	for i := 0; i < beatCount; i++ {
 		position := c.pos

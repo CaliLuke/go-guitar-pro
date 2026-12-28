@@ -74,6 +74,7 @@ func (e *StrictParseError) Error() string {
 }
 
 type parseContext struct {
+	part, layout  []byte
 	gp6WrittenKey bool
 	format        string
 	diagnostics   []ParseDiagnostic

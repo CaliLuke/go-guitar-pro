@@ -2,8 +2,11 @@
 
 package goguitarpro
 
-func buildGP8PartialCapo(target *gpifStaff, staff *Staff) {
+func buildGP8PartialCapo(target *gpifStaff, staff *Staff, legacy bool) {
 	partial := staff.PartialCapo
+	if partial == nil && legacy && len(staff.Strings) > 0 {
+		partial = &PartialCapo{Strings: make([]bool, len(staff.Strings))}
+	}
 	if partial == nil {
 		return
 	}

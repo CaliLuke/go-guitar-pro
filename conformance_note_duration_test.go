@@ -24,6 +24,14 @@ func TestConformanceNoteDurationPercentLoss(t *testing.T) {
 }
 func runConformanceNoteDurationPercentLoss(run *conformanceRun) {
 	t := run.t
+	legacy := parseTestFixture(t, "testdata/gp5/other-effects.gp5")
+	n := &legacy.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
+	run.Preserved("Note.DurationPercent", n.DurationPercent, float32(.75))
+	converted, err := Parse(mustStringNumberExport(t, legacy))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Field("Note.DurationPercent", converted.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent, float32(1))
 	for _, value := range []float32{.5, .75, 1} {
 		song := conformanceDurationPercentSong(t, value)
 		source := song.Tracks[0].Measures[0].Voices[0].Beats
@@ -53,6 +61,7 @@ func runConformanceNoteDurationPercentLoss(run *conformanceRun) {
 		}
 		assertNoteTargetRhythmWire(run, data)
 		source[1].Notes[0].Effect.LetRing = false
+		codes = []string{}
 		data, report = assertConsumerLossPolicy(t, song, codes)
 		run.Report("M09-DURATION-PERCENT-LOSS", reportCodes(report), codes)
 		doc := conformanceWireDocument(t, data)
@@ -205,5 +214,20 @@ func TestPlaybackDurationPrecision(t *testing.T) {
 			t.Fatal(err)
 		}
 		note = &song.Tracks[0].Measures[0].Voices[0].Beats[1].Notes[0]
+	}
+}
+
+func TestAlphaTabLegacyDurationPlayback(t *testing.T) {
+	requireAlphaTabConformance(t)
+	s := parseTestFixture(t, "testdata/gp5/other-effects.gp5")
+	for _, want := range []float64{1, .625} {
+		if want != 1 {
+			s.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent = float32(want)
+		}
+		var facts []playbackFact
+		readAlphaTabOracleFacts(t, "--playback", writeConformanceFixture(t, mustStringNumberExport(t, s)), &facts)
+		if len(facts) != 4 || facts[0].Duration != want || facts[1].Duration != 1 {
+			t.Fatalf("expected first duration %g and full second duration: %+v", want, facts)
+		}
 	}
 }

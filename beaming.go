@@ -205,9 +205,9 @@ func gpifXPropertyGroupIndex(id string) (int, bool) {
 	return int(numeric - gpifMasterBarBeamingGroupBase), true
 }
 
-func gpifParseBeamingRules(properties *gpifXProperties) *BeamingRules {
+func gpifParseBeamingRules(properties *gpifXProperties) (*BeamingRules, int) {
 	if properties == nil {
-		return nil
+		return nil, 0
 	}
 	var duration NoteValue
 	durationSet := false
@@ -217,11 +217,11 @@ func gpifParseBeamingRules(properties *gpifXProperties) *BeamingRules {
 		if property.ID == gpifMasterBarBeamingDurationID {
 			value, ok := gpifXPropertyInt(property)
 			if !ok {
-				return nil
+				return nil, 0
 			}
 			duration, ok = gpifBeamingDuration(value)
 			if !ok || durationSet {
-				return nil
+				return nil, 0
 			}
 			durationSet = true
 			continue
@@ -232,32 +232,36 @@ func gpifParseBeamingRules(properties *gpifXProperties) *BeamingRules {
 		}
 		value, valid := gpifXPropertyInt(property)
 		if !valid || value < 0 || value > math.MaxInt32 {
-			return nil
+			return nil, 0
 		}
 		if _, duplicate := groups[index]; duplicate {
-			return nil
+			return nil, 0
 		}
 		groups[index] = int(value)
 		maxIndex = max(maxIndex, index)
 	}
 	if !durationSet || maxIndex < 0 {
-		return nil
+		return nil, 0
+	}
+	slots := maxIndex + 1
+	if len(groups) != slots {
+		return nil, 0
 	}
 	for maxIndex >= 0 && groups[maxIndex] == 0 {
 		maxIndex--
 	}
 	if maxIndex < 0 {
-		return nil
+		return nil, 0
 	}
 	result := &BeamingRules{Duration: duration, Groups: make([]int, maxIndex+1)}
 	for index := range result.Groups {
 		value, ok := groups[index]
 		if !ok || value <= 0 {
-			return nil
+			return nil, 0
 		}
 		result.Groups[index] = value
 	}
-	return result
+	return result, slots
 }
 
 func gpifApplyBeaming(b *gpifBeat, beat *Beat) {
@@ -272,6 +276,7 @@ func gpifApplyBeaming(b *gpifBeat, beat *Beat) {
 			}
 			switch property.ID {
 			case gpifBeatBeamingModeID:
+				beat.zeroBeamMode = value == 0
 				switch value {
 				case 1:
 					beat.BeamingMode = BeatBeamingForceMerge
@@ -283,6 +288,7 @@ func gpifApplyBeaming(b *gpifBeat, beat *Beat) {
 					beat.BeamingMode = BeatBeamingForceSplitSecondary
 				}
 			case gpifBeatBeamDirectionInvertID:
+				beat.zeroBeamInvert = value == 0
 				beat.InvertBeamDirection = value == 1
 			}
 		}
@@ -313,12 +319,16 @@ func gpifStemDirection(value string) VoiceDirection {
 	}
 }
 
-func gp8BeamingRules(rules *BeamingRules) *gpifXProperties {
+func gp8BeamingRules(rules *BeamingRules, slots int) *gpifXProperties {
 	if rules == nil {
 		return nil
 	}
 	properties := []gpifXProperty{gp8IntXProperty(gpifMasterBarBeamingDurationID, int64(rules.Duration))}
-	for index, group := range rules.Groups {
+	for index := range max(len(rules.Groups), slots) {
+		group := 0
+		if index < len(rules.Groups) {
+			group = rules.Groups[index]
+		}
 		properties = append(properties, gp8IntXProperty(strconv.FormatInt(gpifMasterBarBeamingGroupBase+int64(index), 10), int64(group)))
 	}
 	return &gpifXProperties{Properties: properties}
@@ -347,8 +357,13 @@ func gp8BeatBeaming(beat *Beat, target *gpifBeat) {
 	case BeatBeamingForceSplitSecondary:
 		properties = append(properties, gp8IntXProperty(gpifBeatSecondarySplitID, 1))
 	}
+	if beat.zeroBeamMode && (beat.BeamingMode == BeatBeamingAuto || beat.BeamingMode == BeatBeamingForceSplitSecondary) {
+		properties = append(properties, gp8IntXProperty(gpifBeatBeamingModeID, 0))
+	}
 	if beat.InvertBeamDirection {
 		properties = append(properties, gp8IntXProperty(gpifBeatBeamDirectionInvertID, 1))
+	} else if beat.zeroBeamInvert {
+		properties = append(properties, gp8IntXProperty(gpifBeatBeamDirectionInvertID, 0))
 	}
 	if len(properties) > 0 {
 		if target.XProperties == nil {

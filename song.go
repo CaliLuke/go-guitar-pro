@@ -9,7 +9,13 @@ const GPIFBackingTrackSampleRate = 44100
 
 // Song is the root data structure for a parsed Guitar Pro file.
 type Song struct {
-	nativeMaster *nativeMaster
+	sourceRevision   int32
+	renderer         *nativeRenderer
+	scoreView        *nativeScoreView
+	rendererDefaults map[string]string
+	nativeMaster     *nativeMaster
+	originalCredit   *gpifCredit
+	gp6Layout        *SystemLayout
 	// SystemLayout preserves authored system counts. Nil leaves this scope unspecified.
 	SystemLayout *SystemLayout
 
@@ -18,29 +24,32 @@ type Song struct {
 	importedMixTableAutomations bool
 	binarySource                bool
 	importedTempoRamps          map[ScoreLocation]bool
+	importedLevelRamps          map[ScoreLocation]levelRampFlags
 
 	Clipboard                    *Clipboard
 	currentTrack                 *int
 	activePart                   *uint32
 	layoutHeader                 *[6]byte
 	zoomPolicy, zoom, multiVoice string
-	Name                         string
-	Artist                       string
-	Writer                       string
-	Album                        string
-	Words                        string
-	Author                       string
-	Date                         string
-	Copyright                    string
-	TempoName                    string
-	Transcriber                  string
-	Subtitle                     string
-	Comments                     string
-	Instructions                 string
-	Version                      Version
-	Notice                       []string
-	Channels                     []MidiChannel
-	MeasureHeaders               []MeasureHeader
+	// Native rich text keeps absent and explicitly empty blocks distinct.
+	firstPageHeader, firstPageFooter, pageHeader, pageFooter *gpifCDATA
+	Name                                                     string
+	Artist                                                   string
+	Writer                                                   string
+	Album                                                    string
+	Words                                                    string
+	Author                                                   string
+	Date                                                     string
+	Copyright                                                string
+	TempoName                                                string
+	Transcriber                                              string
+	Subtitle                                                 string
+	Comments                                                 string
+	Instructions                                             string
+	Version                                                  Version
+	Notice                                                   []string
+	Channels                                                 []MidiChannel
+	MeasureHeaders                                           []MeasureHeader
 	// Anacrusis reports whether the first measure is a pickup measure.
 	Anacrusis bool
 	Tracks    []Track
@@ -55,7 +64,7 @@ type Song struct {
 	// values converted to native Guitar Pro channel-strip gain. Edits and clearing
 	// control export after import.
 	VolumeAutomations []VolumeAutomation
-	// PanAutomations owns track pan events independently from initial channel balance.
+	// PanAutomations owns track and master pan events independently from initial channel balance.
 	PanAutomations       []PanAutomation
 	Lyrics               Lyrics
 	MasterEffect         RseMasterEffect
@@ -64,13 +73,16 @@ type Song struct {
 	pageCompatibilitySet bool
 	// InitialTempo preserves the authored opening BPM, including fractions. Tempo
 	// remains the rounded legacy compatibility projection.
-	InitialTempo         SourceValue[BPM]
-	importedOpeningTempo BPM
-	Tempo                int16
-	Key                  KeySignature
+	InitialTempo          SourceValue[BPM]
+	importedOpeningTempo  BPM
+	importedHiddenOpening bool
+	Tempo                 int16
+	Key                   KeySignature
 	// HideTempo controls synthesized opening tempo visibility. An explicit opening
 	// TempoAutomation.Hidden takes precedence; export reports disagreement. GPIF
 	// import initializes this compatibility value from the first opening event.
+	// GP5.1 exposes its raw flag. To hide the opening of a GP5.1 import,
+	// supply an explicit opening automation with Hidden set.
 	HideTempo   bool
 	TripletFeel TripletFeel
 }
@@ -115,9 +127,11 @@ type SyncPoint struct {
 	Visible       bool
 }
 
-// VolumeAutomation describes one track gain point in a GPIF file.
+// VolumeAutomation describes one track or master gain point in a GPIF file.
 // Points must be chronological within each track. Equal positions keep their order.
 type VolumeAutomation struct {
+	// Master targets the score-wide mixer. Track must be zero when Master is true.
+	Master bool
 	// Track is the zero-based track index.
 	Track int
 	// Bar is the zero-based bar index.
@@ -126,7 +140,7 @@ type VolumeAutomation struct {
 	Position float64
 	// Value is the normalized channel-strip volume from silent (0) to full (1).
 	Value float64
-	// Linear means the segment from the preceding point to this point is linear.
+	// Linear means interpolation to the next point is linear.
 	Linear bool
 }
 
@@ -220,6 +234,7 @@ func (s *Song) readBinary(c *cursor) error {
 	// GP5.1+: hide tempo
 	if versionGreaterThan(s.Version.Number, [3]byte{5, 0, 0}) {
 		s.HideTempo, err = c.readBool()
+		s.importedHiddenOpening = s.HideTempo
 		if err != nil {
 			return fmt.Errorf("reading hide tempo: %w", err)
 		}

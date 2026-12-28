@@ -7,14 +7,30 @@ import (
 	"math"
 )
 
+// NotePlayback holds the GPIF audio settings independent of written rhythm and dynamics.
+// Direct edits control GP8 output. Zero clears the corresponding override.
+type NotePlayback struct {
+	// Offset moves the attack and release by signed ticks at 480 ticks per quarter.
+	Offset int32
+	// Velocity overrides the dynamic with an absolute MIDI velocity from 1 to 127.
+	Velocity uint8
+	// RelativeVelocity adjusts playback gain in whole decibels.
+	RelativeVelocity int32
+}
+
 // Note represents a note.
 type Note struct {
+	// Playback applies only to this note.
+	Playback NotePlayback
 	// Ornament is the authored note ornament. Direct edits control GP8 output.
 	Ornament NoteOrnament
 	Effect   NoteEffect
 	// DurationPercent scales playback independently of the beat. One is the full duration.
+	// GP5 retains its raw ratio here. Guitar Pro plays the full duration on
+	// import, so only a change to that ratio requests a GP8 override.
 	DurationPercent float32
 	sourceDuration  float64
+	legacyDuration  float32
 	// Value retains the source fret or MIDI value. For GPIF percussion,
 	// PercussionArticulation identifies the track-local definition separately.
 	Value int16
@@ -47,7 +63,12 @@ type Note struct {
 	accentBitTwo               bool
 	accidentalSource           *noteAccidentalSource
 	bendSource                 *noteBendSource
+	inactiveHarmonic           *legacyHarmonicSource
+	gp6Trill                   *TrillEffect
 	percussionPitchPlaceholder bool
+	legacyDrumLetRing          bool
+	legacyBendVibrato          bool
+	legacyTieFill              bool
 	percussionStaffPosition    drumPosition
 	unassignedPercussion       bool
 }
@@ -60,13 +81,25 @@ func (note *Note) setPlaybackDuration(value float64) error {
 	}
 	note.DurationPercent = float32(value)
 	note.sourceDuration = 0
+	note.legacyDuration = 0
 	if float64(note.DurationPercent) != value {
 		note.sourceDuration = value
 	}
 	return nil
 }
 
+func (note *Note) gp8LetRing() bool {
+	return note.Effect.LetRing && !note.legacyDrumLetRing
+}
+
+func (note *Note) hasLegacyDuration() bool {
+	return note.legacyDuration != 0 && note.DurationPercent == note.legacyDuration
+}
+
 func (note *Note) playbackDuration() float64 {
+	if note.hasLegacyDuration() {
+		return 1
+	}
 	if note.sourceDuration != 0 && float32(note.sourceDuration) == note.DurationPercent {
 		return note.sourceDuration
 	}
@@ -133,6 +166,7 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, no
 				}
 				setLegacyHarmonicFret(note.Effect.Harmonic, fret)
 			}
+			note.legacyDrumLetRing = s.Version.Number[0] >= 4 && s.Tracks[trackIndex].PercussionTrack && note.Effect.LetRing
 			if beat.Status != BeatStatusEmpty && note.Kind != NoteTypeRest {
 				if c.frets == nil {
 					c.frets = make(map[[3]int]tiePitch)
@@ -305,6 +339,9 @@ func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trac
 		if err := note.setPlaybackDuration(dp); err != nil {
 			return err
 		}
+		if dp != 1 && s.binaryImport() {
+			note.legacyDuration = note.DurationPercent
+		}
 	}
 	// Second set of flags
 	flags2, err := c.readByte()
@@ -316,11 +353,6 @@ func (s *Song) readNoteV5(c *cursor, note *Note, guitarString GuitarString, trac
 	if (flags & 0x08) == 0x08 {
 		if effectErr := s.readNoteEffectsV4(c, note); effectErr != nil {
 			return effectErr
-		}
-	}
-	if flags&0x20 != 0 && s.Tracks[trackIndex].PercussionTrack {
-		for index := range note.Effect.Graces {
-			note.Effect.Graces[index].Fret = int8(note.Value)
 		}
 	}
 	return nil
@@ -366,17 +398,23 @@ func (s *Song) readNoteEffectsV4(c *cursor, note *Note) error {
 	note.Effect.LetRing = (flags1 & 0x08) == 0x08
 	note.Effect.Staccato = (flags2 & 0x01) == 0x01
 	note.Effect.PalmMute = (flags2 & 0x02) == 0x02
-	note.Effect.Vibrato = (flags2&0x40) == 0x40 || note.Effect.Vibrato
-	if note.Effect.Vibrato {
-		note.Effect.VibratoStrength = NoteVibratoSlight
-	}
-
+	vibrato := flags2&0x40 != 0 || note.Effect.Vibrato
 	if (flags1 & 0x01) == 0x01 {
 		bend, err := s.readNoteBendEffect(c)
 		if err != nil {
 			return err
 		}
 		note.Effect.Bend = bend
+		// A GP4/5 bend takes its vibrato from the first control point.
+		if bend != nil && len(bend.Points) != 0 {
+			note.legacyBendVibrato = s.Version.Number[0] == 5 && flags2&0x40 != 0
+			vibrato = bend.Points[0].Vibrato
+		}
+	}
+	note.Effect.Vibrato = vibrato
+	note.Effect.VibratoStrength = NoteVibratoNone
+	if vibrato {
+		note.Effect.VibratoStrength = NoteVibratoSlight
 	}
 	if (flags1 & 0x10) == 0x10 {
 		if versionGTE(s.Version.Number, [3]byte{5, 0, 0}) {
@@ -429,6 +467,7 @@ func (s *Song) readNoteEffectsV4(c *cursor, note *Note) error {
 			}
 			note.Effect.Harmonic = &h
 		}
+		note.rememberLegacyHarmonic(s.Version.Number[0])
 	}
 	if (flags2 & 0x20) == 0x20 {
 		trill, err := s.readTrill(c)
@@ -471,14 +510,14 @@ func (s *Song) readHarmonic(c *cursor, note *Note) (HarmonicEffect, error) {
 		setLegacyHarmonicFret(&he, 12)
 	case 15:
 		he.Kind = HarmonicTypeArtificial
-		setLegacyHarmonicFret(&he, 5)
+		setLegacyHarmonicFret(&he, 12)
 		pitch := pitchClassFrom(int8((note.Value+7)%12), nil, nil)
 		he.Pitch = &pitch
 		oct := OctaveOttava
 		he.Octave = &oct
 	case 17:
 		he.Kind = HarmonicTypeArtificial
-		setLegacyHarmonicFret(&he, 7)
+		setLegacyHarmonicFret(&he, 12)
 		if s.currentTrack != nil {
 			rv := s.realNoteValue(note, *s.currentTrack)
 			pitch := pitchClassFrom(int8(rv%12), nil, nil)

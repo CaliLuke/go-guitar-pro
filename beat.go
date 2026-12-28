@@ -128,11 +128,12 @@ type BeatEffects struct {
 
 // Beat contains multiple notes.
 type Beat struct {
-	placeholderRest bool
-	whammySource    *nativeWhammySource
-	automaticStem   VoiceDirection
-	strokeTiming    *nativeStrokeTiming
-	gp6Variation    int
+	placeholderRest              bool
+	whammySource                 *nativeWhammySource
+	automaticStem                VoiceDirection
+	zeroBeamMode, zeroBeamInvert bool // Explicit GPIF resets are distinct from absent properties.
+	strokeTiming                 *nativeStrokeTiming
+	gp6Variation                 int
 	// Timer owns this beat's timer request. Nil means no timer; a present record
 	// with nil Milliseconds requests a derived timer. Direct edits control export.
 	Timer *BeatTimer
@@ -269,8 +270,8 @@ func (s *Song) readBeat(c *cursor, voice *Voice, start int64, trackIndex int) (i
 		return 0, fmt.Errorf("readBeat notes at %d (flags=0x%02x): %w", c.pos, flags, err)
 	}
 	beat.promoteLegacyTremoloPicking()
-	if whammy := beat.Effect.TremoloBar; whammy != nil && s.Version.Number[0] >= 4 && len(whammy.Points) >= 3 {
-		beat.whammySource = &nativeWhammySource{legacy: true, points: cloneCurvePoints(whammy.Points)}
+	if whammy := beat.Effect.TremoloBar; whammy != nil && len(whammy.Points) >= 3 {
+		beat.whammySource = &nativeWhammySource{binaryVersion: s.Version.Number[0], points: cloneCurvePoints(whammy.Points)}
 	}
 	beat.Effect.rememberRasgueado()
 	beat.importLegacyTechniques()
@@ -322,7 +323,9 @@ func (s *Song) readBeatV5(c *cursor, voice *Voice, start *int64, trackIndex int)
 	if (flags2 & 0x0008) == 0x0008 {
 		voice.Beats[b].Display.BeamDirection = VoiceDirectionUp
 	}
-	voice.Beats[b].PreferredBeamDirection = voice.Beats[b].Display.BeamDirection
+	// Guitar Pro 8 imports the two flags together as inversion. Either
+	// flag alone only describes legacy layout, not an authored override.
+	voice.Beats[b].InvertBeamDirection = flags2&0x000a == 0x000a
 	if (flags2 & 0x0200) == 0x0200 {
 		voice.Beats[b].Display.TupletBracket = TupletBracketStart
 	}
@@ -336,15 +339,13 @@ func (s *Song) readBeatV5(c *cursor, voice *Voice, start *int64, trackIndex int)
 		}
 		voice.Beats[b].Display.BreakSecondary = bs
 	}
-	if b > 0 {
+	// The break bit enables an override on the preceding beat. The
+	// force bit selects merge. Secondary grouping stays in Display.
+	if b > 0 && voice.Beats[b].Display.BreakBeam {
 		previous := &voice.Beats[b-1]
-		switch {
-		case voice.Beats[b].Display.BreakSecondary != 0:
-			previous.BeamingMode = BeatBeamingForceSplitSecondary
-		case voice.Beats[b].Display.ForceBeam:
+		previous.BeamingMode = BeatBeamingForceSplit
+		if voice.Beats[b].Display.ForceBeam {
 			previous.BeamingMode = BeatBeamingForceMerge
-		case voice.Beats[b].Display.BreakBeam:
-			previous.BeamingMode = BeatBeamingForceSplit
 		}
 	}
 

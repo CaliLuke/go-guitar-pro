@@ -38,6 +38,12 @@ type ScoreDiagnostic struct {
 	Reason   string
 }
 
+func validatePlayback(playback NotePlayback, location ScoreLocation, diagnostics *[]ScoreDiagnostic) {
+	if playback.Velocity > 127 {
+		*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.playback-velocity", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("playback velocity %d outside 0..127", playback.Velocity)})
+	}
+}
+
 func isLegacyDeadGraceSentinel(grace GraceEffect) bool {
 	return grace.Fret == -1 && grace.IsDead && grace.ExactFret == nil
 }
@@ -488,7 +494,9 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 					*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.trill-pitch", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("trill MIDI pitch %d is outside 0..127", trill.Fret)})
 				}
 				validateNoteAccidental(staff, measure, beat, &note, percussion, noteLocation, diagnostics)
+				validatePlayback(note.Playback, noteLocation, diagnostics)
 				for _, grace := range note.Effect.Graces {
+					validatePlayback(grace.Playback, noteLocation, diagnostics)
 					if grace.AccidentalMode != NoteAccidentalDefault {
 						pitched := grace.pitchedNote(note.String)
 						validateNoteAccidental(staff, measure, &Beat{}, &pitched, percussion, noteLocation, diagnostics)
@@ -796,12 +804,15 @@ func validateMixAutomations[T PanAutomation | VolumeAutomation](song *Song, even
 	for i, item := range events {
 		a := VolumeAutomation(item)
 		location := ScoreLocation{Track: a.Track, Measure: a.Bar}
-		if a.Track < 0 || a.Track >= len(song.Tracks) || a.Bar < 0 || a.Bar >= len(song.MeasureHeaders) || !mixPointInRange(a.Position, a.Value) {
+		if a.Master && song.nativeMaster != nil && len(song.nativeMaster.Effects) > masterFader && !song.nativeMaster.Effects[masterFader].isMasterFader() {
+			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score." + kind + "-automation.value", Kind: ScoreDiagnosticValue, Location: location, Reason: "the master fader slot is occupied by a different effect"})
+		}
+		if (a.Master && a.Track != 0) || a.Track < 0 || a.Track >= len(song.Tracks) || a.Bar < 0 || a.Bar >= len(song.MeasureHeaders) || !mixPointInRange(a.Position, a.Value) {
 			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score." + kind + "-automation.value", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("%s automation %d has track %d bar %d position %g value %g", kind, i, a.Track, a.Bar, a.Position, a.Value)})
 		}
-		if p, ok := previous[a.Track]; ok && (a.Bar < p.Bar || a.Bar == p.Bar && a.Position < p.Position) {
+		if p, ok := previous[a.mixerIndex()]; ok && (a.Bar < p.Bar || a.Bar == p.Bar && a.Position < p.Position) {
 			*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score." + kind + "-automation.order", Kind: ScoreDiagnosticValue, Location: location, Reason: fmt.Sprintf("%s automation %d precedes its previous track event", kind, i)})
 		}
-		previous[a.Track] = a
+		previous[a.mixerIndex()] = a
 	}
 }

@@ -398,3 +398,66 @@ func TestLegacyNativeBendTiming(t *testing.T) {
 		t.Fatalf("edited delayed bend starts at %d", points[0].Position)
 	}
 }
+
+func TestLegacyBendVibrato(t *testing.T) {
+	for _, tc := range []struct {
+		file             string
+		track, bar, beat int
+	}{
+		{"gp4/fade-to-black.gp4", 6, 188, 0},
+		{"gp5/canon.gp5", 0, 46, 0},
+		{"gp5/canon.gp5", 5, 190, 0},
+	} {
+		s := nativeFixture(t, tc.file)
+		effect := func(song *gp.Song) *gp.NoteEffect {
+			return &song.Tracks[tc.track].Measures[tc.bar].Voices[0].Beats[tc.beat].Notes[0].Effect
+		}
+		for _, song := range []*gp.Song{s, boundaryParse(t, boundaryExport(t, s))} {
+			e := effect(song)
+			if e.Bend == nil || e.Vibrato || e.VibratoStrength != gp.NoteVibratoNone {
+				t.Errorf("%s bar %d unexpected bend vibrato %v", tc.file, tc.bar+1, e.VibratoStrength)
+			}
+		}
+		effect(s).VibratoStrength = gp.NoteVibratoWide
+		if effect(boundaryParse(t, boundaryExport(t, s))).VibratoStrength != gp.NoteVibratoWide {
+			t.Error("lost edited bend vibrato")
+		}
+	}
+}
+
+func TestGP5BendVibratoIntoHammer(t *testing.T) {
+	s := nativeFixture(t, "gp5/motherload-percussion-grace.gp5")
+	for _, song := range []*gp.Song{s, boundaryParse(t, boundaryExport(t, s))} {
+		for _, track := range []int{2, 3} {
+			for _, pos := range []struct {
+				bar, beat int
+				want      bool
+			}{{147, 8, false}, {147, 9, true}, {148, 0, true}, {151, 0, false}} {
+				e := song.Tracks[track].Measures[pos.bar].Voices[0].Beats[pos.beat].Notes[0].Effect
+				if e.Vibrato != pos.want || (e.VibratoStrength == gp.NoteVibratoSlight) != pos.want {
+					t.Errorf("track %d bar %d beat %d vibrato %v, want %t", track, pos.bar, pos.beat, e.VibratoStrength, pos.want)
+				}
+			}
+		}
+	}
+}
+
+func TestGP5TiedVibratoRelease(t *testing.T) {
+	song := nativeFixture(t, "gp5/canon.gp5")
+	for _, s := range []*gp.Song{song, boundaryParse(t, boundaryExport(t, song))} {
+		beats := s.Tracks[0].Measures[183].Voices[0].Beats
+		from, to := beats[0].Notes[0].Effect, beats[1].Notes[0].Effect
+		if from.VibratoStrength != gp.NoteVibratoSlight || to.Vibrato || from.Bend == nil || to.Bend == nil {
+			t.Errorf("release vibrato %v -> %v", from.VibratoStrength, to.VibratoStrength)
+			continue
+		}
+		if p := from.Bend.Points; p[len(p)-1].Value != 0 || p[1].Value != 4 {
+			t.Errorf("release did not finish on its own beat: %v", p)
+		}
+		for _, p := range to.Bend.Points {
+			if p.Value != 0 {
+				t.Errorf("tied hold changed pitch: %v", p)
+			}
+		}
+	}
+}

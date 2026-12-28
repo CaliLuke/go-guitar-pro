@@ -387,6 +387,7 @@ func runConformanceSelectiveAllowlist(run *conformanceRun) {
 	song.Writer = "omitted writer"
 	note := &song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
 	note.DurationPercent = 0.5
+	note.Effect.LetRing = true
 	run.ClaimPrimary(claimSite("strict-policy", "model", "M22-SELECTIVE-ALLOWLIST", "omitted writer")).Field("Song.Writer", song.Writer, "omitted writer")
 	run.Field("Note.DurationPercent", note.DurationPercent, float32(0.5))
 	report := PreflightExport(song, ExportFormatGP8, ExportOptions{})
@@ -413,7 +414,7 @@ func runConformanceSelectiveAllowlist(run *conformanceRun) {
 	}
 	run.ClaimPrimary(claimSite("strict-policy", "export", "M22-SELECTIVE-ALLOWLIST", "preserved title")).Field("Song.Name", song.Name, "M22 preserved")
 	run.ClaimSerialization(claimSite("strict-policy", "export", "M22-SELECTIVE-ALLOWLIST", "preserved title")).Wire("gpifScore.Title", got.Name, "M22 preserved")
-	if got.Writer != "" || got.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent != 0.5 {
+	if got.Writer != "" || got.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].DurationPercent != 1 {
 		t.Fatalf("selective omissions round trip = %#v", got)
 	}
 }

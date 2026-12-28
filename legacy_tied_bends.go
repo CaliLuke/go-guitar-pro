@@ -62,6 +62,19 @@ func splitLegacyBend(span []tiedBendBeat) {
 	if source.Kind == BendTypePrebend || source.Kind == BendTypePrebendRelease {
 		return
 	}
+	// GP5 note vibrato on a bend-and-release finishes the gesture on
+	// the marked beat. The tie carries an unbent hold, not a second
+	// attack or more vibrato.
+	if span[0].note.legacyBendVibrato && source.Kind == BendTypeBendRelease && len(source.Points) >= 3 &&
+		source.Points[0].Value == 0 && source.Points[len(source.Points)-1].Value == 0 {
+		span[0].note.Effect.Vibrato = true
+		span[0].note.Effect.VibratoStrength = NoteVibratoSlight
+		for _, b := range span[1:] {
+			b.note.Effect.Bend = &BendEffect{Points: []BendPoint{{}, {Position: uint8(BendEffectMaxPosition)}}}
+			b.note.rememberLegacyBend()
+		}
+		return
+	}
 	points := source.PlaybackPoints()
 	if len(points) < 2 || resolvedBendOffset(points[0]) != 0 || resolvedBendOffset(points[len(points)-1]) != 100 {
 		return

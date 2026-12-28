@@ -306,6 +306,7 @@ var conformanceExecutors = map[string]func(*conformanceRun){
 	"TestConformanceBeaming":                            runConformanceBeaming,
 	"TestConformanceChordAndRestDynamics":               runConformanceChordAndRestDynamics,
 	"TestConformanceDynamicQuantization":                runConformanceDynamicQuantization,
+	"TestConformanceNotePlayback":                       runConformanceNotePlayback,
 	"TestConformanceNoteDurationPercentLoss":            runConformanceNoteDurationPercentLoss,
 	"TestConformanceTrillSixteenth":                     runConformanceTrillSixteenth,
 	"TestConformanceTrillThirtySecond":                  runConformanceTrillThirtySecond,

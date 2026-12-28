@@ -482,8 +482,8 @@ func gpifTempoReferenceFactor(parts []string) float64 {
 	return [...]float64{0, 0.5, 1, 1.5, 2, 3}[reference]
 }
 
-// Peel off only the hidden opening step paired with a subsequent change.
-// Visible points at zero, linear ramps, and standalone events are authored.
+// Guitar Pro writes static mix levels as hidden steps even on tracks without
+// changes. A visible, linear or independent opening is an authored event.
 func readMixOpening(events []gpifAutomation, kind string, controller int8, opening *mixOpening) []gpifAutomation {
 	for i, event := range events {
 		if event.Type != kind {
@@ -493,14 +493,16 @@ func readMixOpening(events []gpifAutomation, kind string, controller int8, openi
 			break
 		}
 		value, err := strconv.ParseFloat(strings.TrimSpace(event.Value.Text), 64)
-		if err != nil || !(value >= 0 && value <= 1) || (math.Round(value*127) != float64(controller) && value != legacyControllerLevel(controller, kind)) {
+		if err != nil || !(value >= 0 && value <= 1) {
 			break
 		}
-		if slices.ContainsFunc(events[i+1:], func(next gpifAutomation) bool { return next.Type == kind }) {
-			*opening = mixOpening{controller: controller, value: value, present: true}
-			return slices.Delete(slices.Clone(events), i, i+1)
+		if math.Round(value*127) != float64(controller) && value != legacyControllerLevel(controller, kind) {
+			// Keep an independent hidden point editable in the public timeline.
+			*opening = mixOpening{value: value, independent: true}
+			break
 		}
-		break
+		*opening = mixOpening{controller: controller, value: value, present: true}
+		return slices.Delete(slices.Clone(events), i, i+1)
 	}
 	return events
 }

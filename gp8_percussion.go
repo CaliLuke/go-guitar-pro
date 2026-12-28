@@ -150,11 +150,35 @@ func gp8PercussionElements(track *Track, options GP8ExportOptions, legacy bool) 
 	return elements
 }
 
+// GP3–5 graces have an input number but no independent drum tab slot.
+// Guitar Pro assigns their slots from the top of the kit, with the lowest
+// slot as the fallback for unlisted inputs and shorter drum tabs.
+func legacyDrumGraceString(input int16, strings int) int8 {
+	var fromTop int
+	switch input {
+	case 49, 51, 52, 53, 55, 56, 57, 59, 67, 71, 72:
+		fromTop = 0
+	case 42, 44, 46, 54, 68:
+		fromTop = 1
+	case 37, 38, 60, 73, 74, 76:
+		fromTop = 2
+	case 47, 48, 50, 77:
+		fromTop = 3
+	case 41, 43, 45, 62, 63, 65:
+		fromTop = 4
+	case 35, 64, 66:
+		fromTop = 5
+	default:
+		return 1
+	}
+	return int8(max(1, min(strings, 7)-fromTop))
+}
+
 func gp8PercussionGraceNote(parent *Note, grace *GraceEffect) Note {
 	value := int16(grace.Fret)
 	if grace.ExactFret != nil {
 		value = int16(*grace.ExactFret)
-	} else if grace.Fret == 0 {
+	} else if grace.Fret == 0 && grace.RawFret == nil {
 		value = parent.Value
 	}
 	return Note{
