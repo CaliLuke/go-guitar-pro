@@ -8,6 +8,12 @@ import (
 	"strings"
 )
 
+// Guitar Pro 8.1.5 writes the raw input and InstrumentArticulation=-1
+// for these drum keys when the track has no definition of its own.
+func unmappedDrumInput(value int16) bool {
+	return value >= 0 && value <= 28 || value == 32 || value >= 88 && value <= 90 || value == 121
+}
+
 func gp8DrumStaffLine(value int16) int {
 	switch value {
 	case 35:
@@ -61,7 +67,7 @@ func gp8PercussionArticulationIndex(track *Track, note *Note) (int, bool) {
 	return 0, false
 }
 
-func gp8PercussionElements(track *Track, options GP8ExportOptions) []gpifElement {
+func gp8PercussionElements(track *Track, options GP8ExportOptions, legacy bool) []gpifElement {
 	elements := make([]gpifElement, 0)
 	for _, source := range track.PercussionArticulations {
 		placement := source.TechniquePlacement
@@ -135,7 +141,13 @@ func gp8PercussionElements(track *Track, options GP8ExportOptions) []gpifElement
 		}
 	}
 	slices.Sort(values)
-	return append(elements, gp8DrumElements(values, options)...)
+	elements = append(elements, gp8DrumElements(values, options, legacy)...)
+	if len(elements) == 0 {
+		// Guitar Pro 8 rejects a drum kit with no elements. Its empty element
+		// reopens as unknown and leaves every input unassigned.
+		return []gpifElement{{Type: "unknown"}}
+	}
+	return elements
 }
 
 func gp8PercussionGraceNote(parent *Note, grace *GraceEffect) Note {
@@ -152,7 +164,7 @@ func gp8PercussionGraceNote(parent *Note, grace *GraceEffect) Note {
 	}
 }
 
-func gp8DrumElements(values []int16, options GP8ExportOptions) []gpifElement {
+func gp8DrumElements(values []int16, options GP8ExportOptions, legacy bool) []gpifElement {
 	elements := make([]gpifElement, 0, len(values))
 	type elementKey struct {
 		name          string
@@ -161,7 +173,13 @@ func gp8DrumElements(values []int16, options GP8ExportOptions) []gpifElement {
 	}
 	elementIndices := make(map[elementKey]int, len(values))
 	for _, value := range values {
+		if unmappedDrumInput(value) {
+			continue
+		}
 		element := gp8DrumElement(value, options)
+		if legacy {
+			applyLegacyDrumKit(&element, value)
+		}
 		key := elementKey{name: element.Name, kind: element.Type, soundbankName: element.SoundbankName}
 		if index, exists := elementIndices[key]; exists {
 			existing := &elements[index]
@@ -172,6 +190,29 @@ func gp8DrumElements(values []int16, options GP8ExportOptions) []gpifElement {
 		elementIndices[key] = len(elements) - 1
 	}
 	return elements
+}
+
+// Guitar Pro uses a different kit when converting GP3–5 tracks. Keep the
+// source key and any notehead override independent of the playback patch.
+func applyLegacyDrumKit(element *gpifElement, value int16) {
+	a := &element.Articulations.Articulations[0]
+	switch value {
+	case 30:
+		a.Name = "Cymbal (hit)"
+	case 33:
+		a.Name = "Snare (side stick)"
+	case 34:
+		a.Name = "Snare (hit)"
+	case 40:
+		element.Name, element.SoundbankName = "Snare", "Master-Snare"
+		a.Name, a.OutputMIDINumber = "Snare (hit)", 38
+	case 60, 104, 105:
+		a.Name = strings.Replace(a.Name, "Bongo High", "Bongo high", 1)
+	case 61, 106, 107:
+		a.Name = strings.Replace(a.Name, "Bongo Low", "Bongo low", 1)
+	case 82, 122:
+		a.OutputMIDINumber = 54
+	}
 }
 
 func gp8DrumArticulationIDs(elements []gpifElement) map[int16]int {
@@ -422,7 +463,7 @@ func gp8DrumElement(value int16, options GP8ExportOptions) gpifElement {
 	case 82:
 		setNative("Shaker", "shaker", "ShakerStudio-Percu", "Shaker (hit)", -23, black, "hand.hit.hit", 82)
 	case 83:
-		setNative("Tinkle Bell", "jingleBell", "JingleBell-Percu", "Tinkle Bell (hit)", -20, black, "stick.hit.hit", 53)
+		setNative("Jingle Bell", "jingleBell", "JingleBell-Percu", "Jingle Bell (hit)", -20, black, "stick.hit.hit", 53)
 	case 84:
 		setNative("Bell Tree", "bellTree", "BellTree-Percu", "Bell Tree (hit)", -18, black, "stick.hit.hit", 53)
 	case 85:
@@ -435,9 +476,20 @@ func gp8DrumElement(value int16, options GP8ExportOptions) gpifElement {
 		articulation.TechniqueSymbol = "noteheadParenthesis"
 	case 91:
 		setNative("Snare", "snare", "Master-Snare", "Snare (rim shot)", 3, "noteheadDiamondWhite noteheadDiamondWhite noteheadDiamondWhite", "stick.hit.rimshot", 38)
+	case 92:
+		element.Name = "Charley"
+		element.Type = "hiHat"
+		element.SoundbankName = "Master-Hihat"
+		articulation.Name = "Hi-Hat (half)"
+		articulation.Noteheads = "noteheadCircleSlash noteheadCircleSlash noteheadCircleSlash"
+		articulation.OutputMIDINumber = 46
+		articulation.OutputRSESound = "stick.hit.half"
 	case 93:
 		setNative("Ride", "ride", "Master-Ride", "Ride (edge)", 0, x, "stick.hit.edge", 51)
 		articulation.TechniquePlacement, articulation.TechniqueSymbol = "above", "pictEdgeOfCymbal"
+	case 94:
+		setNative("Ride", "ride", "Master-Ride", "Ride (choke)", 0, x, "stick.hit.choke", 51)
+		articulation.TechniqueSymbol = "articStaccatoAbove"
 	case 95:
 		setNative("Splash", "splash", "Master-Splash", "Splash (choke)", -2, x, "stick.hit.choke", 55)
 		articulation.TechniqueSymbol = "articStaccatoAbove"
@@ -451,20 +503,6 @@ func gp8DrumElement(value int16, options GP8ExportOptions) gpifElement {
 			setNative("Crash Medium", "crash", "Master-Crash01", "Crash medium (choke)", -1, heavy, "stick.hit.choke", 57)
 		}
 		articulation.TechniqueSymbol = "articStaccatoAbove"
-	case 100:
-		setNative("Cowbell Low", "cowbell", "CowbellBig-Percu", "Cowbell low (tip)", 1, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
-	case 103:
-		setNative("Cowbell High", "cowbell", "CowbellSmall-Percu", "Cowbell high (tip)", -1, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
-	case 127:
-		setNative("Ride Cymbal 2", "ride", "Ride-Percu", "Ride (bell)", 2, "noteheadDiamondWhite noteheadDiamondWhite noteheadDiamondWhite", "stick.hit.bell", 59)
-	case 92:
-		element.Name = "Charley"
-		element.Type = "hiHat"
-		element.SoundbankName = "Master-Hihat"
-		articulation.Name = "Hi-Hat (half)"
-		articulation.Noteheads = "noteheadCircleSlash noteheadCircleSlash noteheadCircleSlash"
-		articulation.OutputMIDINumber = 46
-		articulation.OutputRSESound = "stick.hit.half"
 	case 99:
 		element.Name = "Cowbell Low"
 		element.Type = "cowbell"
@@ -474,6 +512,10 @@ func gp8DrumElement(value int16, options GP8ExportOptions) gpifElement {
 		articulation.Noteheads = "noteheadTriangleUpBlack noteheadTriangleUpHalf noteheadTriangleUpWhole"
 		articulation.OutputMIDINumber = 56
 		articulation.OutputRSESound = "stick.hit.hit"
+	case 100:
+		setNative("Cowbell Low", "cowbell", "CowbellBig-Percu", "Cowbell low (tip)", 1, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
+	case 101:
+		setNative("Cowbell Medium", "cowbell", "CowbellMid-Percu", "Cowbell medium (tip)", 0, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
 	case 102:
 		element.Name = "Cowbell High"
 		element.Type = "cowbell"
@@ -483,6 +525,73 @@ func gp8DrumElement(value int16, options GP8ExportOptions) gpifElement {
 		articulation.Noteheads = "noteheadTriangleUpBlack noteheadTriangleUpHalf noteheadTriangleUpWhole"
 		articulation.OutputMIDINumber = 56
 		articulation.OutputRSESound = "stick.hit.hit"
+	case 103:
+		setNative("Cowbell High", "cowbell", "CowbellSmall-Percu", "Cowbell high (tip)", -1, "noteheadXBlack noteheadXHalf noteheadXWhole", "stick.hit.tip", 56)
+	case 104:
+		setNative("Bongo High", "bongo", "BongoHigh-Percu", "Bongo High (mute)", -5, black, "hand.hit.mute", 60)
+		articulation.TechniquePlacement = "inside"
+		articulation.TechniqueSymbol = "noteheadParenthesis"
+	case 105:
+		setNative("Bongo High", "bongo", "BongoHigh-Percu", "Bongo High (slap)", -6, x, "hand.hit.slap", 60)
+	case 106:
+		setNative("Bongo Low", "bongo", "BongoLow-Percu", "Bongo Low (mute)", -8, black, "hand.hit.mute", 61)
+		articulation.TechniquePlacement = "inside"
+		articulation.TechniqueSymbol = "noteheadParenthesis"
+	case 107:
+		setNative("Bongo Low", "bongo", "BongoLow-Percu", "Bongo Low (slap)", -16, x, "hand.hit.slap", 61)
+	case 108:
+		setNative("Conga Low", "conga", "CongaLow-Percu", "Conga low (slap)", 16, x, "hand.hit.slap", 64)
+	case 109:
+		setNative("Conga Low", "conga", "CongaLow-Percu", "Conga low (mute)", 15, black, "hand.hit.mute", 64)
+		articulation.TechniquePlacement = "inside"
+		articulation.TechniqueSymbol = "noteheadParenthesis"
+	case 110:
+		setNative("Conga High", "conga", "CongaHigh-Percu", "Conga high (slap)", 13, x, "hand.hit.slap", 63)
+	case 111:
+		setNative("Tambourine", "tambourine", "Tambourine-Percu", "Tambourine (return)", 2, triangle, "hand.hit.return", 54)
+		articulation.TechniquePlacement = "above"
+		articulation.TechniqueSymbol = "stringsUpBow"
+	case 112:
+		setNative("Tambourine", "tambourine", "Tambourine-Percu", "Tambourine (roll)", 1, triangle, "hand.hit.roll", 54)
+		articulation.TechniquePlacement = "above"
+		articulation.TechniqueSymbol = "stringsDownBow"
+	case 113:
+		setNative("Tambourine", "tambourine", "Tambourine-Percu", "Tambourine (hand)", -7, x, "hand.hit.handhit", 54)
+	case 114:
+		setNative("Grancassa", "grancassa", "Grancassa-Percu", "Grancassa (hit)", 25, black, "mallet.hit.hit", 43)
+	case 115:
+		setNative("Piatti", "piatti", "Piatti-Percu", "Piatti (hit)", 18, black, "hand.hit.hit", 49)
+	case 116:
+		setNative("Piatti", "piatti", "Piatti-Percu", "Piatti (hand)", 24, x, "hand.hit.hit", 49)
+	case 117:
+		setNative("Cabasa", "cabasa", "Cabasa-Percu", "Cabasa (return)", 22, black, "hand.hit.return", 69)
+		articulation.TechniqueSymbol = "stringsUpBow"
+	case 118:
+		setNative("Left Maraca", "maraca", "Maracas-Percu", "Left Maraca (return)", -13, black, "hand.hit.return", 70)
+		articulation.TechniqueSymbol = "stringsUpBow"
+	case 119:
+		setNative("Right Maraca", "maraca", "Maracas-Percu", "Right Maraca (hit)", -14, black, "hand.hit.hit", 70)
+	case 120:
+		setNative("Right Maraca", "maraca", "Maracas-Percu", "Right Maraca (return)", -15, black, "hand.hit.return", 70)
+		articulation.TechniqueSymbol = "stringsUpBow"
+	case 122:
+		setNative("Shaker", "shaker", "ShakerStudio-Percu", "Shaker (return)", -24, black, "hand.hit.return", 82)
+		articulation.TechniqueSymbol = "stringsUpBow"
+	case 123:
+		setNative("Bell Tree", "bellTree", "BellTree-Percu", "Bell Tree (return)", -19, black, "stick.hit.return", 53)
+		articulation.TechniqueSymbol = "stringsUpBow"
+	case 124:
+		setNative("Golpe", "unpitched", "Golpe-Percu", "Golpe (thumb)", -21, "noteheadNull noteheadNull noteheadNull", "thumb.hit.body", 62)
+		articulation.TechniquePlacement = "below"
+		articulation.TechniqueSymbol = "guitarGolpe"
+	case 125:
+		setNative("Golpe", "unpitched", "Golpe-Percu", "Golpe (finger)", -22, "noteheadNull noteheadNull noteheadNull", "finger4.hit.body", 62)
+		articulation.TechniquePlacement = "above"
+		articulation.TechniqueSymbol = "guitarGolpe"
+	case 126:
+		setNative("Ride Cymbal 2", "ride", "Ride-Percu", "Ride (middle)", 2, x, "stick.hit.mid", 59)
+	case 127:
+		setNative("Ride Cymbal 2", "ride", "Ride-Percu", "Ride (bell)", 2, "noteheadDiamondWhite noteheadDiamondWhite noteheadDiamondWhite", "stick.hit.bell", 59)
 	}
 	if notehead := options.PercussionNoteheads[value]; notehead != GP8PercussionNoteheadDefault {
 		articulation.Noteheads = gp8PercussionNoteheads(notehead)

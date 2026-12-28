@@ -1061,11 +1061,22 @@ Percussion articulations retain separate notation and playback identities even
 when two definitions use the same output MIDI value. GP8 also creates builtin
 fallback definitions for identity-free main and grace notes. Import and public
 validation reject invalid articulation identities and MIDI ranges. Notehead
-options change only the requested output notation. The builtin table uses exact
-native Guitar Pro definitions for inputs 29-31, 33-34, 39-40, 54, 56, and
-58-87, including distinct input and output MIDI values and notation metadata.
-Inputs 27, 28, and 32 remain rejected because the pinned native table has no
-matching definition; a nearby convenience alias is not treated as equivalent.
+options change only the requested output notation. The built-in kit covers 94 distinct
+inputs. For inputs 0–28, 32, 88–90 and 121, Guitar Pro 8.1.5 retains matching
+`Fret` and `Midi` values with `InstrumentArticulation` set to `-1`. These
+notes have no assigned sound. A track definition for that input takes
+precedence. If the kit would be empty, GP8 requires an element, so the writer
+emits an empty `unknown` element without an articulation. A requested notehead
+override on an unassigned input produces an omission report.
+
+For GP3–5 songs, the fallback kit preserves source input 40 while assigning
+Guitar Pro’s standard snare (output 38). Shaker inputs 82 and 122 use output
+54. Explicit track definitions take precedence over legacy playback defaults.
+New GP8 scores retain the electric snare and native shaker definitions.
+Drum tabs use one-based GPIF slot order in `Note.String`. The GP3–5 reader
+reverses the binary slot order before resolving ties. GP8 writes the resulting
+slot minus one and the paired C-1 pitch placeholders used by Guitar Pro.
+
 An explicit percussion grace `ExactFret` is its input identity, including
 values outside the native table. Only a legacy zero sentinel without an exact
 value inherits the parent note identity.

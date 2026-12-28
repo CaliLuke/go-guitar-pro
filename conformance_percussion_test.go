@@ -264,12 +264,6 @@ func runConformanceSourceAndValidation(run *conformanceRun) {
 		t.Fatal("builtin fallback collided with the custom definition")
 	}
 
-	unsupported := semanticValidGP8Song(t)
-	unsupported.Tracks[0].PercussionArticulations = nil
-	unsupported.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Value = 27
-	unsupported.Tracks[0].Staves[0].Measures = unsupported.Tracks[0].Measures
-	report := PreflightExport(unsupported, ExportFormatGP8, ExportOptions{})
-	run.Dispatch("validateGP8Staff:element.Type", slices.ContainsFunc(report.Entries, func(entry ExportReportEntry) bool { return entry.Disposition == ExportDispositionRejected }), true)
 }
 
 func TestConformanceNativePercussionFallbacks(t *testing.T) {
@@ -278,7 +272,15 @@ func TestConformanceNativePercussionFallbacks(t *testing.T) {
 
 func runConformanceNativePercussionFallbacks(run *conformanceRun) {
 	assertGP6DrumPair(run)
+	assertLegacyDrumKit(run)
 	assertDrumStaffPosition(run)
+	sentinel, raw, other := -1, 27, 28
+	slot := gpifNote{InstrumentArticulation: &sentinel, Properties: gpifProperties{Properties: []gpifProperty{
+		{Name: "Fret", Fret: &raw}, {Name: "Midi", Number: &raw},
+	}}}
+	run.Dispatch("gpifUnmappedDrumInput:p.Name", gpifUnmappedDrumInput(&slot), true)
+	slot.Properties.Properties[0].Fret = &other
+	run.Dispatch("gpifUnmappedDrumInput:p.Name", gpifUnmappedDrumInput(&slot), false)
 	t := run.t
 	for _, test := range conformanceNativePercussionCases() {
 		t.Run(test.name, func(t *testing.T) {
@@ -341,49 +343,63 @@ func runConformanceNativePercussionFallbacks(run *conformanceRun) {
 		})
 	}
 
-	for _, midi := range []int16{27, 28, 32} {
-		t.Run("unsupported "+strconv.Itoa(int(midi)), func(t *testing.T) {
-			song := conformancePercussionBuiltinPercussionSong(t, midi)
-			_, err := Export(song, ExportFormatGP8)
-			want := "percussion MIDI value " + strconv.Itoa(int(midi)) + " without a native Guitar Pro drum-kit articulation"
-			if err == nil || !strings.Contains(err.Error(), want) {
-				t.Fatalf("unsupported main-note export = %v, want %q", err, want)
+	// The native kit is an independent inventory of which inputs have
+	// definitions. Check every gap, including explicit MIDI 0 on a grace.
+	kit := parseTestFixture(t, "testdata/gp8/gp6-percussion-elements.gp")
+	assigned := make(map[int]bool)
+	for _, art := range kit.Tracks[0].PercussionArticulations {
+		for _, input := range art.InputMIDINumbers {
+			assigned[input] = true
+		}
+	}
+	if len(assigned) != 94 {
+		t.Fatalf("native kit has %d distinct inputs", len(assigned))
+	}
+	for key := range 128 {
+		if assigned[key] {
+			continue
+		}
+		t.Run("raw "+strconv.Itoa(key), func(t *testing.T) {
+			song := conformancePercussionBuiltinPercussionSong(t, int16(key))
+			exact := Fret(key)
+			song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces = []GraceEffect{{Fret: int8(key), ExactFret: &exact, Duration: DurationThirtySecond, Velocity: Forte}}
+			data, report, err := ExportWithReport(song, ExportFormatGP8, ExportOptions{LossPolicy: ExportLossPolicy{RequirePreservation: true}})
+			if err != nil || len(report.Entries) != 0 {
+				t.Fatalf("raw input %d: %v, %#v", key, err, report)
 			}
-
-			graceSong := conformancePercussionBuiltinPercussionSong(t, 38)
-			exact, newErr := NewFret(int64(midi))
-			if newErr != nil {
-				t.Fatal(newErr)
+			wire := extractPercussionWire(t, data)
+			elements := wire.tracks[0].InstrumentSet.Elements
+			if len(elements) != 1 || len(flattenPercussionWireArticulations(elements)) != 0 {
+				t.Fatal("Guitar Pro requires an empty kit element with no assigned sound")
 			}
-			graceSong.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces = []GraceEffect{{Fret: int8(midi), ExactFret: &exact, Duration: DurationThirtySecond, Velocity: Forte}}
-			graceSong.Tracks[0].Staves[0].Measures = graceSong.Tracks[0].Measures
-			_, err = Export(graceSong, ExportFormatGP8)
-			if err == nil || !strings.Contains(err.Error(), "grace 0 uses "+want) {
-				t.Fatalf("unsupported grace export = %v, want grace-scoped %q", err, want)
+			run.Wire("gpifElement.Type", elements[0].Type, "unknown")
+			run.Wire("gpifNote.Properties", conformancePercussionWireNoteMIDIs(wire.notes), []int{key, key})
+			for _, n := range wire.notes {
+				if n.InstrumentArticulation == nil {
+					t.Fatal("missing native unassigned marker")
+				}
+				run.Wire("gpifNote.InstrumentArticulation", *n.InstrumentArticulation, -1)
 			}
+			decoded, err := ParseWithOptions(data, ParseOptions{Strict: true, StrictKinds: []ParseDiagnosticKind{ParseDiagnosticInvalidData}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := decoded.Song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
+			if n.HasPercussionArticulation || len(n.Effect.Graces) != 1 || n.Effect.Graces[0].HasPercussionArticulation || n.Effect.Graces[0].ExactFret == nil {
+				t.Fatalf("raw note or grace replaced: %#v", n)
+			}
+			run.Preserved("Note.Value", n.Value, int16(key))
+			run.Preserved("GraceEffect.ExactFret", *n.Effect.Graces[0].ExactFret, exact)
 		})
 	}
-
-	for _, test := range []struct {
-		name  string
-		exact Fret
-		want  string
-	}{
-		{name: "exact below native table", exact: 26, want: "grace 0 uses percussion MIDI value 26 without a native Guitar Pro drum-kit articulation"},
-		{name: "exact above native table", exact: 88, want: "grace 0 uses percussion MIDI value 88 without a native Guitar Pro drum-kit articulation"},
-		{name: "exact above MIDI range", exact: 128, want: "grace 0 has MIDI value 128 outside 0..127"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			song := conformancePercussionBuiltinPercussionSong(t, 38)
-			song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces = []GraceEffect{{
-				Fret: 0, ExactFret: &test.exact, Duration: DurationThirtySecond, Velocity: Forte,
-			}}
-			song.Tracks[0].Staves[0].Measures = song.Tracks[0].Measures
-			if _, err := Export(song, ExportFormatGP8); err == nil || !strings.Contains(err.Error(), test.want) {
-				t.Fatalf("unsupported exact grace export = %v, want %q", err, test.want)
-			}
-		})
-	}
+	t.Run("grace above MIDI range", func(t *testing.T) {
+		song := conformancePercussionBuiltinPercussionSong(t, 38)
+		exact := Fret(128)
+		song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Effect.Graces = []GraceEffect{{ExactFret: &exact, Duration: DurationThirtySecond, Velocity: Forte}}
+		if _, err := Export(song, ExportFormatGP8); err == nil || !strings.Contains(err.Error(), "grace 0 has MIDI value 128 outside 0..127") {
+			t.Fatalf("out of range grace: %v", err)
+		}
+	})
 
 	t.Run("custom exact grace input remains authoritative", func(t *testing.T) {
 		song := conformancePercussionBuiltinPercussionSong(t, 38)
@@ -409,6 +425,73 @@ func runConformanceNativePercussionFallbacks(run *conformanceRun) {
 			t.Fatalf("custom exact grace definitions = %#v", got)
 		}
 	})
+}
+
+func assertLegacyDrumKit(run *conformanceRun) {
+	t := run.t
+	source, err := Parse(pinnedAlphaTabFixture(t, "guitarpro5/percussion-all.gp5"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	beats := source.Tracks[0].Measures[0].Voices[0].Beats
+	// Check both ends of the drum tablature, including a raw input.
+	run.Preserved("Note.String", beats[0].Notes[0].String, int8(6))
+	beats[1].Notes[0].String = 1
+	note := &beats[0].Notes[0]
+	note.Effect.Graces = []GraceEffect{{Fret: 122, Duration: DurationThirtySecond, Velocity: Forte}}
+	data, err := Export(source, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := extractGPIFLeafText(t, data)
+	run.Wire("gpifProperty.String", strings.HasPrefix(values["GPIF/Notes/Note/Properties/Property/String"], "5505"), true)
+	run.Wire("gpifProperty.Pitch", strings.HasPrefix(values["GPIF/Notes/Note/Properties/Property/Pitch/Octave"], "-1-1-1-1"), true)
+	reopened, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := reopened.Tracks[0].Measures[0].Voices[0].Beats
+	run.Preserved("Note.String", out[0].Notes[0].String, int8(6))
+	run.Preserved("Note.String", out[1].Notes[0].String, int8(1))
+	wire := extractPercussionWire(t, data)
+	arts := flattenPercussionWireArticulations(wire.tracks[0].InstrumentSet.Elements)
+	for _, key := range []int{40, 82, 122} {
+		i := slices.IndexFunc(arts, func(a conformancePercussionWireArticulation) bool { return a.InputMIDINumbers == strconv.Itoa(key) })
+		if i < 0 {
+			t.Fatalf("missing legacy input %d", key)
+		}
+		want := 54
+		if key == 40 {
+			want = 38
+			run.Wire("gpifArticulation.Name", arts[i].Name, "Snare (hit)")
+		}
+		run.Wire("gpifArticulation.OutputMIDINumber", arts[i].OutputMIDINumber, want)
+	}
+}
+
+func TestUnassignedArticulationRequiresDrumStaff(t *testing.T) {
+	data, err := Export(semanticValidPitchedGP8Song(t), ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = rewriteConformanceGPIF(t, data, func(gpif string) string {
+		start := strings.Index(gpif, "<Note id=")
+		end := strings.Index(gpif[start:], "</Note>")
+		body := strings.Index(gpif[start:], ">") + 1
+		return gpif[:start+body] + `<InstrumentArticulation>-1</InstrumentArticulation><Properties>
+<Property name="Fret"><Fret>27</Fret></Property><Property name="Midi"><Number>27</Number></Property>
+</Properties>` + gpif[start+end:]
+	})
+	result, err := ParseWithOptions(data, ParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range result.Diagnostics {
+		if d.Code == "GPIF.Note.InstrumentArticulation.Invalid" {
+			return
+		}
+	}
+	t.Fatal("unassigned drum marker accepted on a pitched staff")
 }
 
 func TestGP5NativePercussionFallbackFixtures(t *testing.T) {
@@ -446,8 +529,24 @@ func TestGP5NativePercussionFallbackFixtures(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("upstream percussion values = %v, want %v", got, want)
 	}
-	if _, err := Export(song, ExportFormatGP8); err == nil || !strings.Contains(err.Error(), "percussion MIDI value 27 without a native Guitar Pro drum-kit articulation") {
-		t.Fatalf("upstream unsupported-value rejection = %v", err)
+	data, err := Export(song, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := extractPercussionWire(t, data)
+	if len(wire.notes) != len(want) {
+		t.Fatalf("got %d notes, want %d", len(wire.notes), len(want))
+	}
+	for i, key := range conformancePercussionWireNoteMIDIs(wire.notes) {
+		idx := wire.notes[i].InstrumentArticulation
+		raw := key == 27 || key == 28 || key == 32
+		if key != int(want[i]) || idx == nil || raw && *idx != -1 || !raw && *idx < 0 {
+			t.Fatalf("unexpected input %d at note %d with articulation %v", key, i, idx)
+		}
+	}
+	roundTrip, err := Parse(data)
+	if err != nil || !slices.Equal(conformancePercussionValues(roundTrip), want) {
+		t.Fatalf("percussion inputs changed on round trip: %v", err)
 	}
 }
 
@@ -530,7 +629,7 @@ func conformanceNativePercussionCases() []conformanceNativePercussionCase {
 		makeCase(80, "Triangle", "triangle", "Triangle-Percu", "Triangle (mute)", 26, x, "stick.hit.mute"),
 		makeCase(81, "Triangle", "triangle", "Triangle-Percu", "Triangle (hit)", 27, black, "stick.hit.hit"),
 		makeCase(82, "Shaker", "shaker", "ShakerStudio-Percu", "Shaker (hit)", -23, black, "hand.hit.hit"),
-		makeCase(83, "Tinkle Bell", "jingleBell", "JingleBell-Percu", "Tinkle Bell (hit)", -20, black, "stick.hit.hit"),
+		makeCase(83, "Jingle Bell", "jingleBell", "JingleBell-Percu", "Jingle Bell (hit)", -20, black, "stick.hit.hit"),
 		makeCase(84, "Bell Tree", "bellTree", "BellTree-Percu", "Bell Tree (hit)", -18, black, "stick.hit.hit"),
 		makeCase(85, "Castanets", "castanets", "Castanets-Percu", "Castanets (hit)", 21, black, "hand.hit.hit"),
 		makeCase(86, "Surdo", "surdo", "Surdo-Percu", "Surdo (hit)", 36, black, "brush.hit.hit"),
@@ -595,6 +694,26 @@ func runConformanceNoteheadOptions(run *conformanceRun) {
 			run.Enum("GP8PercussionNotehead."+test.member, flat[0].Noteheads, test.want)
 		})
 	}
+
+	run.t.Run("unassigned notehead", func(t *testing.T) {
+		song := conformancePercussionBuiltinPercussionSong(t, 27)
+		note := &song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0]
+		note.Effect.Graces = []GraceEffect{{Fret: 28, Duration: DurationThirtySecond, Velocity: Forte}}
+		opts := ExportOptions{GP8: GP8ExportOptions{PercussionNoteheads: map[int16]GP8PercussionNotehead{27: GP8PercussionNoteheadX, 28: GP8PercussionNoteheadFilled}}}
+		data, report, err := ExportWithReport(song, ExportFormatGP8, opts)
+		if err != nil || len(data) == 0 || len(report.Entries) != 2 {
+			t.Fatalf("unassigned overrides: %v, %#v", err, report)
+		}
+		for _, entry := range report.Entries {
+			if entry.Code != "gp8.omit.unassigned-notehead" || entry.Disposition != ExportDispositionOmitted {
+				t.Fatalf("unexpected loss: %#v", entry)
+			}
+		}
+		opts.LossPolicy.RequirePreservation = true
+		if _, err := ExportWithOptions(song, ExportFormatGP8, opts); err == nil {
+			t.Fatal("strict export silently dropped notehead overrides")
+		}
+	})
 
 	invalid := conformancePercussionBuiltinPercussionSong(run.t, 46)
 	for _, options := range []GP8ExportOptions{

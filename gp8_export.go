@@ -403,12 +403,6 @@ func validateGP8Staff(track *Track, trackIndex, staffIndex int, staff *Staff) er
 							if graceNote.Value < 0 || graceNote.Value > 127 {
 								return fmt.Errorf("track %d staff %d measure %d voice %d beat %d note %d grace %d has MIDI value %d outside 0..127", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, noteIndex, graceIndex, graceNote.Value)
 							}
-							if _, ok := gp8PercussionArticulationIndex(track, &graceNote); !ok {
-								element := gp8DrumElement(graceNote.Value, GP8ExportOptions{})
-								if element.Type == "percussion" {
-									return fmt.Errorf("track %d staff %d measure %d voice %d beat %d note %d grace %d uses percussion MIDI value %d without a native Guitar Pro drum-kit articulation", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, noteIndex, graceIndex, graceNote.Value)
-								}
-							}
 						}
 					} else {
 						for graceIndex, grace := range note.Effect.Graces {
@@ -437,14 +431,6 @@ func validateGP8Staff(track *Track, trackIndex, staffIndex int, staff *Staff) er
 					}
 					if midi < 0 || midi > 127 {
 						return fmt.Errorf("track %d staff %d measure %d voice %d beat %d note %d has exported MIDI value %d outside 0..127", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, noteIndex, midi)
-					}
-					if track.PercussionTrack {
-						if _, ok := gp8PercussionArticulationIndex(track, &note); !ok && !note.isUnassignedDrum() {
-							element := gp8DrumElement(note.Value, GP8ExportOptions{})
-							if element.Type == "percussion" {
-								return fmt.Errorf("track %d staff %d measure %d voice %d beat %d note %d uses percussion MIDI value %d without a native Guitar Pro drum-kit articulation", trackIndex, staffIndex, measureIndex, voiceIndex, beatIndex, noteIndex, note.Value)
-							}
-						}
 					}
 				}
 			}

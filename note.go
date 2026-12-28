@@ -90,6 +90,12 @@ func (s *Song) readNotes(c *cursor, trackIndex int, beat *Beat, voice *Voice, no
 	for i := 0; i < len(s.Tracks[trackIndex].Strings); i++ {
 		str := s.Tracks[trackIndex].Strings[i]
 		if (flags & (1 << (7 - str.Number))) > 0 {
+			// GP3–5 encode drum slots from the highest bit down. Convert the
+			// local copy before resolving ties so every drum format exposes
+			// the same one-based slot as GPIF. Binary tracks have at most 7.
+			if s.Tracks[trackIndex].PercussionTrack {
+				str.Number = int8(len(s.Tracks[trackIndex].Strings) - i)
+			}
 			noteFlags, readErr := c.readByte()
 			if readErr != nil {
 				return readErr

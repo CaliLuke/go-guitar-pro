@@ -27,61 +27,61 @@ Raw consumer differences require review. Default-only cases do not prove feature
 
 | Capability | Non-default source | Default-only | Differences | Source blocked | Target blocked |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Stylesheet, brackets and track-name policies | 377 | 9 | 150 | 3 | 1 |
-| Track short names | 386 | 0 | 114 | 3 | 1 |
-| Authored pitch spelling and accidentals | 168 | 136 | 81 | 3 | 1 |
-| Beam grouping, direction and stem overrides | 211 | 115 | 65 | 3 | 1 |
-| Double bar lines | 32 | 353 | 12 | 3 | 1 |
-| Extended barline and bar-number controls | 32 | 353 | 12 | 3 | 1 |
-| MIDI bank selection and bank changes | 8 | 365 | 12 | 3 | 1 |
-| Bend curves and styles | 27 | 358 | 10 | 3 | 1 |
-| Volume automation events | 9 | 376 | 9 | 3 | 1 |
-| Chord diagrams, barres and fingering | 35 | 350 | 7 | 3 | 1 |
-| Note vibrato strength | 21 | 362 | 7 | 3 | 1 |
-| Whammy-bar vibrato strength | 17 | 368 | 7 | 3 | 1 |
-| Authored note duration percentage | 6 | 379 | 6 | 3 | 1 |
-| System layout and forced line breaks | 262 | 119 | 4 | 3 | 1 |
-| Concert and display transposition | 350 | 35 | 2 | 3 | 1 |
-| Pan and balance automation events | 2 | 383 | 2 | 3 | 1 |
-| Alternate endings | 16 | 369 | 1 | 3 | 1 |
-| Chord name, diagram and fingering visibility | 4 | 380 | 1 | 3 | 1 |
-| Key signatures and key mode spelling | 44 | 340 | 1 | 3 | 1 |
-| Wah pedal state | 11 | 374 | 1 | 3 | 1 |
-| Authored timer marks | 5 | 380 | 0 | 3 | 1 |
-| Beat barre fret and shape | 2 | 383 | 0 | 3 | 1 |
-| Beat octave shifts | 10 | 375 | 0 | 3 | 1 |
-| Brush and arpeggio timing | 21 | 364 | 0 | 3 | 1 |
-| Common and per-staff capo | 3 | 382 | 0 | 3 | 1 |
-| Common-time and cut-time notation | 0 | 385 | 0 | 3 | 1 |
-| Dead-slapped beats | 2 | 383 | 0 | 3 | 1 |
-| Explicit note string-number display | 2 | 383 | 0 | 3 | 1 |
-| Fade in | 18 | 367 | 0 | 3 | 1 |
-| Fade out and volume swell | 1 | 384 | 0 | 3 | 1 |
-| Fermata placement, kind and length | 4 | 381 | 0 | 3 | 1 |
-| Free-time bars | 1 | 384 | 0 | 3 | 1 |
-| Golpe thumb and finger marks | 2 | 383 | 0 | 3 | 1 |
-| Left and right hand fingering | 13 | 372 | 0 | 3 | 1 |
-| Left-hand tapping identity | 1 | 384 | 0 | 3 | 1 |
-| Legato and authored slurs | 2 | 383 | 0 | 3 | 1 |
-| Lyrics authored directly on a beat | 3 | 382 | 0 | 3 | 1 |
-| Multiple-bar rest preferences | 6 | 379 | 0 | 3 | 1 |
-| Navigation targets and jumps | 8 | 377 | 0 | 3 | 1 |
-| Note visibility and notehead overrides | 0 | 385 | 0 | 3 | 1 |
-| Numbered staff notation | 5 | 380 | 0 | 3 | 1 |
-| Octave shifts attached to clefs | 2 | 383 | 0 | 3 | 1 |
-| One-bar and two-bar simile marks | 4 | 381 | 0 | 3 | 1 |
-| Pick stroke direction | 11 | 374 | 0 | 3 | 1 |
-| Rasgueado patterns | 1 | 384 | 0 | 3 | 1 |
-| Repeat starts and displayed pass counts | 28 | 357 | 0 | 3 | 1 |
-| Separate section marker and text | 32 | 353 | 0 | 3 | 1 |
-| Slashed beats and slash staff notation | 10 | 375 | 0 | 3 | 1 |
-| String tuning and tuning labels | 374 | 11 | 0 | 3 | 1 |
-| Sustain pedal markers | 1 | 384 | 0 | 3 | 1 |
-| Tap, slap and pop distinctions | 14 | 371 | 0 | 3 | 1 |
-| Tenuto accent | 1 | 384 | 0 | 3 | 1 |
-| Track visibility and standard/tab flags | 74 | 311 | 0 | 3 | 1 |
-| Tremolo picking and stroke styles | 14 | 371 | 0 | 3 | 1 |
-| Turns and mordents | 1 | 384 | 0 | 3 | 1 |
+| Stylesheet, brackets and track-name policies | 377 | 9 | 151 | 3 | 0 |
+| Track short names | 386 | 0 | 115 | 3 | 0 |
+| Authored pitch spelling and accidentals | 168 | 134 | 84 | 3 | 0 |
+| Beam grouping, direction and stem overrides | 211 | 115 | 66 | 3 | 0 |
+| Double bar lines | 32 | 354 | 12 | 3 | 0 |
+| Extended barline and bar-number controls | 32 | 354 | 12 | 3 | 0 |
+| MIDI bank selection and bank changes | 8 | 366 | 12 | 3 | 0 |
+| Bend curves and styles | 27 | 359 | 10 | 3 | 0 |
+| Volume automation events | 9 | 377 | 9 | 3 | 0 |
+| Chord diagrams, barres and fingering | 35 | 351 | 7 | 3 | 0 |
+| Note vibrato strength | 21 | 363 | 7 | 3 | 0 |
+| Whammy-bar vibrato strength | 17 | 369 | 7 | 3 | 0 |
+| Authored note duration percentage | 6 | 380 | 6 | 3 | 0 |
+| System layout and forced line breaks | 262 | 120 | 4 | 3 | 0 |
+| Concert and display transposition | 350 | 36 | 2 | 3 | 0 |
+| Pan and balance automation events | 2 | 384 | 2 | 3 | 0 |
+| Alternate endings | 16 | 370 | 1 | 3 | 0 |
+| Chord name, diagram and fingering visibility | 4 | 381 | 1 | 3 | 0 |
+| Key signatures and key mode spelling | 44 | 341 | 1 | 3 | 0 |
+| Wah pedal state | 11 | 375 | 1 | 3 | 0 |
+| Authored timer marks | 5 | 381 | 0 | 3 | 0 |
+| Beat barre fret and shape | 2 | 384 | 0 | 3 | 0 |
+| Beat octave shifts | 10 | 376 | 0 | 3 | 0 |
+| Brush and arpeggio timing | 21 | 365 | 0 | 3 | 0 |
+| Common and per-staff capo | 3 | 383 | 0 | 3 | 0 |
+| Common-time and cut-time notation | 0 | 386 | 0 | 3 | 0 |
+| Dead-slapped beats | 2 | 384 | 0 | 3 | 0 |
+| Explicit note string-number display | 2 | 384 | 0 | 3 | 0 |
+| Fade in | 18 | 368 | 0 | 3 | 0 |
+| Fade out and volume swell | 1 | 385 | 0 | 3 | 0 |
+| Fermata placement, kind and length | 4 | 382 | 0 | 3 | 0 |
+| Free-time bars | 1 | 385 | 0 | 3 | 0 |
+| Golpe thumb and finger marks | 2 | 384 | 0 | 3 | 0 |
+| Left and right hand fingering | 13 | 373 | 0 | 3 | 0 |
+| Left-hand tapping identity | 1 | 385 | 0 | 3 | 0 |
+| Legato and authored slurs | 2 | 384 | 0 | 3 | 0 |
+| Lyrics authored directly on a beat | 3 | 383 | 0 | 3 | 0 |
+| Multiple-bar rest preferences | 6 | 380 | 0 | 3 | 0 |
+| Navigation targets and jumps | 8 | 378 | 0 | 3 | 0 |
+| Note visibility and notehead overrides | 0 | 386 | 0 | 3 | 0 |
+| Numbered staff notation | 5 | 381 | 0 | 3 | 0 |
+| Octave shifts attached to clefs | 2 | 384 | 0 | 3 | 0 |
+| One-bar and two-bar simile marks | 4 | 382 | 0 | 3 | 0 |
+| Pick stroke direction | 11 | 375 | 0 | 3 | 0 |
+| Rasgueado patterns | 1 | 385 | 0 | 3 | 0 |
+| Repeat starts and displayed pass counts | 28 | 358 | 0 | 3 | 0 |
+| Separate section marker and text | 32 | 354 | 0 | 3 | 0 |
+| Slashed beats and slash staff notation | 10 | 376 | 0 | 3 | 0 |
+| String tuning and tuning labels | 374 | 12 | 0 | 3 | 0 |
+| Sustain pedal markers | 1 | 385 | 0 | 3 | 0 |
+| Tap, slap and pop distinctions | 14 | 372 | 0 | 3 | 0 |
+| Tenuto accent | 1 | 385 | 0 | 3 | 0 |
+| Track visibility and standard/tab flags | 74 | 312 | 0 | 3 | 0 |
+| Tremolo picking and stroke styles | 14 | 372 | 0 | 3 | 0 |
+| Turns and mordents | 1 | 385 | 0 | 3 | 0 |
 
 ## Reviewed capabilities
 
@@ -437,7 +437,7 @@ Instrument. Priority 1. Formats: gp3, gp4, gp5, gp6, gp7, gp8. Scope: guitar-pro
 
 Import: **supported**. Model: **supported**. GP8 export: **partial**.
 
-Separate articulation identities and MIDI output survive. GP8 export now supplies exact native definitions for identity-free inputs 29-31, 33-34, 39-40, 54, 56 and 58-87; inputs 27, 28 and 32 remain precisely rejected because Guitar Pro has no matching native definition. Some notation resources and conflicting staff line counts retain explicit target limits.
+Separate articulation identities and MIDI output survive. GP8 export uses the 94 native drum inputs and preserves the other 34 with Guitar Pro’s unassigned marker. Some notation resources and conflicting staff line counts retain explicit target limits.
 
 Completion criterion: Resolve the remaining notation-resource and staff-line-count target limits with independent representability evidence.
 

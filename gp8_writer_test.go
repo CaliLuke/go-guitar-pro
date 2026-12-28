@@ -528,7 +528,7 @@ func TestGP8HiHatArticulationMetadata(t *testing.T) {
 			t.Errorf("MIDI %d routing = %#v", test.midi, articulation)
 		}
 	}
-	elements := gp8DrumElements([]int16{36, 38, 42, 44, 46, 48, 49}, GP8ExportOptions{})
+	elements := gp8DrumElements([]int16{36, 38, 42, 44, 46, 48, 49}, GP8ExportOptions{}, false)
 	if len(elements) != 5 {
 		t.Fatalf("grouped drum elements = %#v", elements)
 	}
@@ -542,7 +542,7 @@ func TestGP8HiHatArticulationMetadata(t *testing.T) {
 		}
 	}
 
-	interleaved := gp8DrumElements([]int16{42, 43, 44, 45, 46}, GP8ExportOptions{})
+	interleaved := gp8DrumElements([]int16{42, 43, 44, 45, 46}, GP8ExportOptions{}, false)
 	if len(interleaved) != 3 || len(interleaved[0].Articulations.Articulations) != 3 {
 		t.Fatalf("interleaved hi-hat elements = %#v", interleaved)
 	}
@@ -641,7 +641,7 @@ func TestGP8NativeDrumKitMetadata(t *testing.T) {
 		}
 	}
 
-	snares := gp8DrumElements([]int16{37, 38}, GP8ExportOptions{})
+	snares := gp8DrumElements([]int16{37, 38}, GP8ExportOptions{}, false)
 	if len(snares) != 1 || len(snares[0].Articulations.Articulations) != 2 {
 		t.Fatalf("grouped snare elements = %#v", snares)
 	}
@@ -651,7 +651,7 @@ func TestGP8NativeDrumKitMetadata(t *testing.T) {
 		}
 	}
 
-	hiHats := gp8DrumElements([]int16{42, 44, 46, 92}, GP8ExportOptions{})
+	hiHats := gp8DrumElements([]int16{42, 44, 46, 92}, GP8ExportOptions{}, false)
 	ids := gp8DrumArticulationIDs(hiHats)
 	if ids[92] != 3 {
 		t.Errorf("MIDI 92 articulation ID = %d, want 3", ids[92])
@@ -1116,13 +1116,6 @@ func TestExportRejectsUnsupportedInput(t *testing.T) {
 	song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Value = 128
 	if _, err := Export(song, ExportFormatGP8); err == nil {
 		t.Fatal("Export accepted an out-of-range percussion MIDI value")
-	}
-	song = syntheticGP8Song()
-	song.Tracks[0].Measures[0].Voices[0].Beats[0].Notes[0].Value = 27
-	if _, err := Export(song, ExportFormatGP8); err == nil {
-		t.Fatal("Export accepted percussion without native Guitar Pro drum-kit metadata")
-	} else if !strings.Contains(err.Error(), "percussion MIDI value 27 without a native Guitar Pro drum-kit articulation") {
-		t.Fatalf("unsupported percussion error = %v", err)
 	}
 	song = syntheticGP8Song()
 	song.Tracks[0].PercussionTrack = false

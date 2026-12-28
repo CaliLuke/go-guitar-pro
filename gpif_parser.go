@@ -568,6 +568,9 @@ func parseGPIFWithContext(data []byte, context *parseContext) (*Song, error) {
 											continue
 										}
 										if n, ok := noteMap[noteID]; ok {
+											if !staff.PercussionTrack && gpifUnmappedDrumInput(n) {
+												gpifInvalidArticulation(context, n)
+											}
 											note, noteErr := gpifNoteForStaff(n, staff, track)
 											if noteErr != nil {
 												return nil, fmt.Errorf("note %q: %w", n.ID, noteErr)

@@ -264,7 +264,7 @@ func (builder *gp8Builder) prepareTrack(trackIndex int) {
 	track := &builder.song.Tracks[trackIndex]
 	articulationIDs := make(map[int16]int)
 	if track.PercussionTrack {
-		elements := gp8PercussionElements(track, builder.options)
+		elements := gp8PercussionElements(track, builder.options, builder.song.binaryImport())
 		builder.percussionElements[trackIndex] = elements
 		articulationIDs = gp8DrumArticulationIDs(elements)
 	}
@@ -1071,7 +1071,24 @@ func (builder *gp8Builder) reportBeatConversion(beat *Beat, location ScoreLocati
 	}
 }
 
+func (builder *gp8Builder) reportUnassignedNotehead(note *Note, location ScoreLocation) {
+	if !unmappedDrumInput(note.Value) || note.isUnassignedDrum() || builder.options.PercussionNoteheads[note.Value] == GP8PercussionNoteheadDefault {
+		return
+	}
+	if _, ok := gp8PercussionArticulationIndex(&builder.song.Tracks[location.Track], note); !ok {
+		builder.addReport("gp8.omit.unassigned-notehead", "percussion-articulations", ExportDispositionOmitted, location,
+			fmt.Sprintf("percussion input %d has no articulation on which to set a notehead", note.Value))
+	}
+}
+
 func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocation) {
+	if len(builder.options.PercussionNoteheads) != 0 && builder.song.Tracks[location.Track].PercussionTrack {
+		builder.reportUnassignedNotehead(note, location)
+		for i := range note.Effect.Graces {
+			grace := gp8PercussionGraceNote(note, &note.Effect.Graces[i])
+			builder.reportUnassignedNotehead(&grace, location)
+		}
+	}
 	if note.AccidentalMode != NoteAccidentalDefault && builder.spellingStaff != nil {
 		if reason := accidentalContextLimit(builder.spellingStaff, note); reason != "" {
 			builder.addReport("gp8.omit.note-accidental-context", "note-and-beat-semantics", ExportDispositionOmitted, location, reason)

@@ -376,6 +376,44 @@ func TestAlphaTabPreservesSimileMarks(t *testing.T) {
 	conformanceIndependentClaim(t, "field:Measure.SimileMark", claimSite("simile", "import", "M07-MASTER-BARS", "all simile marks"), claimSite("simile", "model", "M07-MASTER-BARS", "all simile marks"), claimSite("simile", "export", "M07-MASTER-BARS", "all simile marks"))
 }
 
+func TestAlphaTabUnassignedDrumInputs(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song, err := Parse(pinnedAlphaTabFixture(t, "guitarpro5/percussion-all.gp5"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := Export(song, ExportFormatGP8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	score := readAlphaTabScore(t, writeConformanceFixture(t, data)).(map[string]any)
+	track := score["tracks"].([]any)[0].(map[string]any)
+	staff := track["staves"].([]any)[0].(map[string]any)
+	input := 27
+	for _, item := range staff["bars"].([]any) {
+		voice := item.(map[string]any)["voices"].([]any)[0].(map[string]any)
+		for _, b := range voice["beats"].([]any) {
+			for _, value := range b.(map[string]any)["notes"].([]any) {
+				note := value.(map[string]any)
+				if input == 27 || input == 28 || input == 32 {
+					if note["percussionArticulation"] != nil || note["percussionInput"] != nil {
+						t.Errorf("raw input %d acquired an articulation: %v", input, note)
+					}
+				} else if note["percussionInput"] != float64(input) {
+					t.Errorf("expected input %d, got %v", input, note["percussionInput"])
+				}
+				if (input == 40 && note["midi"] != float64(38)) || (input == 82 && note["midi"] != float64(54)) {
+					t.Errorf("legacy input %d has wrong playback MIDI %v", input, note["midi"])
+				}
+				input++
+			}
+		}
+	}
+	if input != 88 {
+		t.Fatalf("got %d hits, want 61", input-27)
+	}
+}
+
 func TestAlphaTabPreservesNativePercussionFallbacks(t *testing.T) {
 	requireAlphaTabConformance(t)
 	source := conformanceNativePercussionSong(t)

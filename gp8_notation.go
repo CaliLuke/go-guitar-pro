@@ -463,7 +463,7 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 		} else {
 			properties = append(pitches, properties...)
 		}
-	} else if track.PercussionTrack && note.percussionPitchPlaceholder {
+	} else if track.PercussionTrack && (note.percussionPitchPlaceholder || (builder.song.binaryImport() && note.String > 0)) {
 		empty := ""
 		pitch := gpifPitch{Step: "C", Accidental: &empty, Octave: -1}
 		properties = append([]gpifProperty{{Name: "ConcertPitch", Pitch: &pitch}, {Name: "TransposedPitch", Pitch: &pitch}}, properties...)
@@ -491,6 +491,8 @@ func (builder *gp8Builder) addNote(trackIndex int, staffStrings []GuitarString, 
 				position := note.percussionStaffPosition.atLine(track.PercussionArticulations[index].StaffLine)
 				result.Properties.Properties = append(result.Properties.Properties, gpifProperty{Name: "String", String: &position})
 			}
+		} else if unmappedDrumInput(note.Value) {
+			articulation = -1
 		} else {
 			var ok bool
 			articulation, ok = builder.articulationIDs[trackIndex][note.Value]

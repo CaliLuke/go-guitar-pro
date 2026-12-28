@@ -165,7 +165,7 @@ Each diagnostic receipt names one source construct. Its feature value uses an ID
 | `GPIF.MasterTrack.Tracks.Reference` | `staff-ownership` | `invalid-data` | The source reference must resolve to an object of the requested type. |
 | `GPIF.Note.DuplicateID` | `note-and-beat-semantics` | `invalid-data` | The source object ID must be unique within its collection. |
 | `GPIF.Note.EmptyID` | `note-and-beat-semantics` | `invalid-data` | The source object must have a non-empty ID. |
-| `GPIF.Note.InstrumentArticulation.Invalid` | `percussion-articulations` | `invalid-data` | A percussion articulation identity must be non-negative before conversion. |
+| `GPIF.Note.InstrumentArticulation.Invalid` | `percussion-articulations` | `invalid-data` | Negative identities are invalid except for the native -1 marker on matching unassigned numeric inputs. |
 | `GPIF.Note.Property.BendDestinationOffset.MissingPayload` | `note-and-beat-semantics` | `invalid-data` | The property must contain its required typed payload. |
 | `GPIF.Note.Property.BendDestinationValue.MissingPayload` | `note-and-beat-semantics` | `invalid-data` | The property must contain its required typed payload. |
 | `GPIF.Note.Property.BendMiddleOffset1.MissingPayload` | `note-and-beat-semantics` | `invalid-data` | The property must contain its required typed payload. |
@@ -375,6 +375,7 @@ The gate compares these cases with the source switches. Each default has an expl
 | `gpifAuditChordIDs:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The audit checks IDs in both supported chord collection spellings. |
 | `gpifReadChordProperties:property.Name` | `note-and-beat-semantics` | 2 | `chord-occurrence-isolation` | `delegated-to-audit` | The importer maps both supported chord collection spellings. |
 | `isPercussionTrack:t.InstrumentSet.Type` | `percussion-articulations` | 3 | `percussion-identity` | `delegated-to-audit` | Known instrument-set spellings map to one percussion-track value. |
+| `gpifUnmappedDrumInput:p.Name` | `percussion-articulations` | 2 | `native-percussion-fallbacks` | `delegated-to-audit` | The native unassigned marker requires a matching raw fret and MIDI input. |
 | `gpifDrumPositionCandidate:p.Name` | `percussion-articulations` | 1 | `native-percussion-fallbacks` | `delegated-to-audit` | Drum staff coordinates are resolved against the track articulation and retained independently of guitar string numbering. |
 | `gpifDrumInput:p.Name` | `percussion-articulations` | 2 | `native-percussion-fallbacks` | `delegated-to-audit` | GP6 drum elements and variations select the native articulation input. |
 | `gpifNormalizePercussionArticulation:element.Type` | `percussion-articulations` | 1 | `percussion-identity` | `delegated-to-audit` | Percussion elements use their authored articulation identity. |
@@ -386,7 +387,6 @@ The gate compares these cases with the source switches. Each default has an expl
 | `parseGPIFWithContext:mb.Key.Mode` | `score-core` | 5 | `key-mode-preservation` | `delegated-to-audit` | The importer accepts the exact supported GPIF key-mode spellings after the audit reports all other values. |
 | `parseGPIFWithContext:mb.TripletFeel` | `rhythm` | 6 | `timing-finalization` | `delegated-to-audit` | The importer maps every supported master-bar triplet-feel value. |
 | `parseGPIFWithContext:bar.Ottavia` | `clef-octave` | 4 | `clef-octave-preservation` | `delegated-to-audit` | The importer maps every supported bar-level clef octave independently from beat octave notation. |
-| `validateGP8Staff:element.Type` | `percussion-articulations` | 1 | `percussion-identity` | `delegated-to-audit` | The exporter validates percussion articulation MIDI boundaries. |
 | `parseGPIFWithContext:b.GraceNotes` | `grace-relationships` | 2 | `grace-order-preservation` | `unsupported-feature` | The importer preserves supported before-beat and on-beat grace ordering. |
 | `gpifAuditDiagnostics:beat.Fadding` | `note-and-beat-semantics` | 4 | `gpif-property-dispatch` | `unsupported-feature` | The audit classifies each fading value before the importer maps it. |
 | `gpifApplyBeatEffects:b.Ottavia` | `note-and-beat-semantics` | 4 | `gpif-property-dispatch` | `delegated-to-audit` | The importer maps each supported octave-shift value. |
@@ -452,7 +452,7 @@ Each represented feature has a public-API test and pinned independent-consumer e
 | `tremolo-import` | `tremolo-picking` | `TestConformanceTremoloPicking` | `TestAlphaTabPreservesTremoloPicking` | no | Binary and GPIF marks 1 through 3 retain their exact rate on the beat and through the independent GP8 consumer. |
 | `harmonic-conversion` | `harmonics` | `TestExportGP8PreservesHarmonicsAndWhammyCurves` | `TestAlphaTabExportConformance` | no | Represented harmonic values survive GP8 conversion. |
 | `percussion-identity` | `percussion-articulations` | `TestGPIFPercussionPreservesArticulations` | `TestAlphaTabInputConformance` | no | Percussion identity and notation metadata agree with the independent consumer. |
-| `native-percussion-fallbacks` | `percussion-articulations` | `TestConformanceNativePercussionFallbacks` | `TestAlphaTabPreservesNativePercussionFallbacks` | no | Every scoped native input keeps its exact element, notation, playback, main-note, and grace-note identity; IDs without a matching native definition remain precisely rejected. |
+| `native-percussion-fallbacks` | `percussion-articulations` | `TestConformanceNativePercussionFallbacks` | `TestAlphaTabPreservesNativePercussionFallbacks` | no | Native definitions retain notation and playback identity. TestGP8DrumKitCoverage checks the kit. TestUnmappedPercussionInputs and TestAlphaTabUnassignedDrumInputs check unassigned inputs. |
 | `gpif-property-dispatch` | `note-and-beat-semantics` | `TestParseWithOptionsReportsGPIFContentLoss` | `TestAlphaTabInputConformance` | no | Named properties are preserved or produce explicit parse diagnostics. |
 | `master-bar-denominator-boundary` | `rhythm` | `TestGPIFMasterBarValuesDoNotWrapAtLegacyBoundaries` | `TestAlphaTabInputConformance` | yes | A denominator that exceeds uint16 cannot wrap to a valid value. |
 | `unclassified-semantic-selector` | `grace-relationships` | `TestSemanticContractInventory` | none | yes | A case on any selector switch must receive a source disposition. |

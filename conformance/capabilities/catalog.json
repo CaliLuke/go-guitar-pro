@@ -1729,7 +1729,7 @@
         "model": "supported",
         "export": "partial"
       },
-      "finding": "Separate articulation identities and MIDI output survive. GP8 export now supplies exact native definitions for identity-free inputs 29-31, 33-34, 39-40, 54, 56 and 58-87; inputs 27, 28 and 32 remain precisely rejected because Guitar Pro has no matching native definition. Some notation resources and conflicting staff line counts retain explicit target limits.",
+      "finding": "Separate articulation identities and MIDI output survive. GP8 export uses the 94 native drum inputs and preserves the other 34 with Guitar Pro’s unassigned marker. Some notation resources and conflicting staff line counts retain explicit target limits.",
       "acceptance": "Resolve the remaining notation-resource and staff-line-count target limits with independent representability evidence.",
       "upstream": [
         "Track.percussionArticulations",
@@ -1769,7 +1769,7 @@
         {
           "kind": "test",
           "reference": "TestConformanceNativePercussionFallbacks",
-          "detail": "Covers every newly supported native input, exact wire metadata, reimport, main and grace notes, and precise rejection of 27, 28 and 32."
+          "detail": "Checks native kit metadata and preserves unassigned main and grace inputs including 0, 27, 28 and 32 through GP8 export and reimport."
         },
         {
           "kind": "oracle",

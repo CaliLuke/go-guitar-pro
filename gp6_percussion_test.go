@@ -252,3 +252,23 @@ func TestGP6UnknownMIDITable(t *testing.T) {
 	}
 	t.Fatal("missing diagnostic for an unrecognized MIDI table", parsed.Diagnostics)
 }
+
+func TestGP8DrumKitCoverage(t *testing.T) {
+	native := parseTestFixture(t, "testdata/gp8/gp6-percussion-elements.gp")
+	// Guitar Pro picks the first matching definition for raw input 83
+	// (Jingle Bell), but an explicit track index can still select Tinkle Bell.
+	seen := map[int]bool{}
+	for _, want := range native.Tracks[0].PercussionArticulations {
+		for _, input := range want.InputMIDINumbers {
+			if seen[input] {
+				continue
+			}
+			seen[input] = true
+			elements := gp8DrumElements([]int16{int16(input)}, GP8ExportOptions{}, false)
+			got := gpifReadPercussionArticulations(&gpifInstrumentSet{Elements: gpifElements{Elements: elements}}, nil)
+			if len(got) != 1 || !gpifSamePercussionArticulation(got[0], want) {
+				t.Errorf("input %d got %+v want %+v", input, got, want)
+			}
+		}
+	}
+}

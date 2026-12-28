@@ -14,6 +14,30 @@ func (n *Note) isUnassignedDrum() bool {
 	return n.unassignedPercussion && !n.HasPercussionArticulation && n.Value == 0
 }
 
+// A negative reference is only valid for the native -1 sentinel with
+// an actual numeric drum input. Do not treat malformed identities as MIDI 0.
+func gpifUnmappedDrumInput(note *gpifNote) bool {
+	if note.InstrumentArticulation == nil || *note.InstrumentArticulation != -1 {
+		return false
+	}
+	var value, fret *int
+	for _, p := range note.Properties.Properties {
+		switch p.Name {
+		case "Fret":
+			if fret != nil || p.Fret == nil {
+				return false
+			}
+			fret = p.Fret
+		case "Midi":
+			if value != nil || p.Number == nil {
+				return false
+			}
+			value = p.Number
+		}
+	}
+	return fret != nil && value != nil && *fret == *value && *value >= 0 && *value <= 127 && unmappedDrumInput(int16(*value))
+}
+
 // Some GPIF drum kits store a half-line coordinate in String. The origin
 // varies by kit, so retain the source coordinate and move it by the change
 // in the articulation's staff line. A public string assignment overrides it.

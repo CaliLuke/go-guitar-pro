@@ -290,12 +290,8 @@ func gpifAuditDiagnostics(doc gpifDocument, context *parseContext) {
 	for _, note := range doc.Notes.Notes {
 		path := gpifObjectPath("Notes/Note", note.ID)
 		gpifAuditPropertyConflicts(context, note.Properties.Properties, path+"/Properties", note.ID, ParseLocation{NoteID: note.ID}, gpifNotePropertyConflictSource)
-		if note.InstrumentArticulation != nil && *note.InstrumentArticulation < 0 {
-			context.add(diagnosticSource("GPIF.Note.InstrumentArticulation.Invalid", "percussion-articulations", ParseDiagnosticInvalidData), ParseDiagnostic{
-				SourcePath: path + "/InstrumentArticulation", ObjectID: note.ID,
-				Location: ParseLocation{NoteID: note.ID}, Feature: "percussion-articulations",
-				Reason: fmt.Sprintf("percussion articulation identity %d must be non-negative", *note.InstrumentArticulation),
-			})
+		if note.InstrumentArticulation != nil && *note.InstrumentArticulation < 0 && !gpifUnmappedDrumInput(&note) {
+			gpifInvalidArticulation(context, &note)
 		}
 		var checkedMidpoint bool
 		for _, property := range note.Properties.Properties {
@@ -707,6 +703,14 @@ func gpifAuditBarrePair(context *parseContext, beatID, path string, properties [
 	context.add(diagnosticSource("GPIF.Beat.Property.Barre.Incomplete", "note-and-beat-semantics", ParseDiagnosticInvalidData), ParseDiagnostic{
 		SourcePath: path, ObjectID: beatID, Location: ParseLocation{BeatID: beatID},
 		Reason: fmt.Sprintf("beat-level barre is missing its %s property", missing),
+	})
+}
+
+func gpifInvalidArticulation(context *parseContext, note *gpifNote) {
+	context.add(diagnosticSource("GPIF.Note.InstrumentArticulation.Invalid", "percussion-articulations", ParseDiagnosticInvalidData), ParseDiagnostic{
+		SourcePath: gpifObjectPath("Notes/Note", note.ID) + "/InstrumentArticulation", ObjectID: note.ID,
+		Location: ParseLocation{NoteID: note.ID}, Feature: "percussion-articulations",
+		Reason: fmt.Sprintf("invalid percussion articulation %d: only unassigned drum inputs use -1", *note.InstrumentArticulation),
 	})
 }
 
