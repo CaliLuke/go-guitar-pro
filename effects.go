@@ -148,6 +148,8 @@ type TremoloPickingEffect struct {
 
 // TrillEffect represents a trill effect.
 type TrillEffect struct {
+	// Fret is the absolute target MIDI pitch (0..127), including the open
+	// string tuning when imported from a legacy tablature fret.
 	Fret     int8
 	Duration Duration
 }
@@ -616,6 +618,9 @@ func (s *Song) readTrill(c *cursor) (TrillEffect, error) {
 	period, err := c.readSignedByte()
 	if err != nil {
 		return TrillEffect{}, err
+	}
+	if fret < 0 {
+		return TrillEffect{}, fmt.Errorf("invalid legacy trill fret %d", fret)
 	}
 	t := TrillEffect{Fret: fret, Duration: defaultDuration()}
 	switch period {

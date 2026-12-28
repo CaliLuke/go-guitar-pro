@@ -2,6 +2,11 @@
 
 package goguitarpro
 
+import (
+	"fmt"
+	"math"
+)
+
 // The chord symbol and its fingering diagram are separate GPIF records.
 // Retain the authored spelling and degrees until the user renames the chord.
 type nativeChordDefinition struct {
@@ -29,36 +34,60 @@ func (c *Chord) nativeDefinition() *nativeChordDefinition {
 // Guitar Pro records half a trill cycle in 960 PPQ ticks.
 const nativeTrillPeriodID = "688062467"
 
-func nativeTrillSpeed(properties *gpifXProperties) uint16 {
+func nativeTrillDuration(properties *gpifXProperties) (Duration, error) {
+	ticks := int64(120)
 	if properties != nil {
+		found := false
 		for _, p := range properties.Properties {
-			if p.ID == nativeTrillPeriodID {
-				ticks, _ := gpifXPropertyInt(p)
-				switch ticks {
-				case 30:
-					return 64
-				case 60:
-					return 32
-				case 120:
-					return 16
-				}
+			if p.ID != nativeTrillPeriodID {
+				continue
+			}
+			if found {
+				return Duration{}, fmt.Errorf("duplicate trill period")
+			}
+			value, ok := gpifXPropertyInt(p)
+			if !ok || value <= 0 || value > math.MaxInt32 {
+				return Duration{}, fmt.Errorf("invalid trill period %q", gpifXPropertyText(p))
+			}
+			ticks, found = value, true
+		}
+	}
+	// GPIF stores time, not a written subdivision. Prefer plain or dotted
+	// values, then the simplest exact tuplet that fits the public model.
+	var best Duration
+	cost := math.MaxInt
+	for _, base := range []Duration{{}, {Dotted: true}, {DoubleDotted: true}} {
+		for base.Value = 1; base.Value <= 128; base.Value *= 2 {
+			cycle, err := base.ExactScoreTime()
+			if err != nil {
+				return Duration{}, err
+			}
+			enters, times := cycle.Numerator(), 2*ticks*cycle.Denominator()
+			divisor := greatestCommonDivisor(enters, times)
+			enters, times = enters/divisor, times/divisor
+			if enters > math.MaxUint8 || times > math.MaxUint8 || int(enters+times) >= cost {
+				continue
+			}
+			best = base
+			best.TupletEnters, best.TupletTimes = uint8(enters), uint8(times)
+			cost = int(enters + times)
+			if cost == 2 {
+				return best, nil
 			}
 		}
 	}
-	return 16
+	if best.Value == 0 {
+		return Duration{}, fmt.Errorf("trill period %d cannot be represented as a duration", ticks)
+	}
+	return best, nil
 }
 
 func nativeTrillTicks(d Duration) int64 {
-	plain := defaultDuration()
-	plain.Value = d.Value
-	if d != plain {
+	cycle, err := d.ExactScoreTime()
+	if err != nil || cycle.Denominator() != 1 || cycle.Numerator()%2 != 0 {
 		return 0
 	}
-	switch d.Value {
-	case 16, 32, 64:
-		return 2 * DurationQuarterTime / int64(d.Value)
-	}
-	return 0
+	return cycle.Numerator() / 2
 }
 
 // A numbered staff may have an absolute note below the open string.

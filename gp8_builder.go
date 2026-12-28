@@ -1112,11 +1112,9 @@ func (builder *gp8Builder) reportNoteConversion(note *Note, location ScoreLocati
 		}
 	}
 	if trill := note.Effect.Trill; trill != nil {
-		canonical := defaultDuration()
-		canonical.Value = uint16(DurationSixteenth)
-		if trill.Duration != canonical {
+		if ticks := nativeTrillTicks(trill.Duration); ticks != 120 {
 			reason := "GP8 export uses a sixteenth note for this unsupported trill duration"
-			if nativeTrillTicks(trill.Duration) > 0 {
+			if ticks > 0 {
 				reason = "Guitar Pro retains the trill period but the pinned consumer uses a sixteenth note"
 			}
 			builder.addReport("gp8.normalize.trill-duration", "note-and-beat-semantics", ExportDispositionNormalized, location, reason)

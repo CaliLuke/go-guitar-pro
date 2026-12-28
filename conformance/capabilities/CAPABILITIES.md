@@ -815,7 +815,7 @@ Notes. Priority 2. Formats: gp3, gp4, gp5, gp6, gp7, gp8. Scope: guitar-pro.
 
 Import: **supported**. Model: **supported**. GP8 export: **partial**.
 
-Guitar Pro preserves the target fret and all three supported speeds in GP8. Pinned GPIF consumption fixes speed to16. Sixteenth is loss-free;32 and64 require the exact trill-duration normalization allowance. Beat rhythm, note fret, let-ring, palm-mute and staccato remain unchanged.
+Guitar Pro preserves the target MIDI pitch and integral trill half-cycles in GP8. AlphaTab 1.9.0 reads a sixteenth for all periods (CoderLine/alphaTab#3204). Other rates require the consumer normalization allowance. Beat rhythm, note fret, let-ring, palm-mute and staccato remain unchanged.
 
 Completion criterion: Keep per-speed16/32/64 runtime and consumer regressions. Arbitrary speed remains partial unless a dedicated independently retained target field is demonstrated.
 

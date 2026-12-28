@@ -3,7 +3,7 @@
   "oracle": "@coderline/alphatab@1.9.0",
   "semanticMatrix": {
     "complete": true,
-    "obligationDigest": "9ec674bdd19f60d16a2eeb138fb2147432b384131cbdc53a05456f4b3de54235",
+    "obligationDigest": "d71ca71d971821ad59af875586b66b95e78da3a4a16413d741caae70c7d556ba",
     "families": [
       {"id":"M01","title":"Score identity, metadata, version and clipboard","reason":"Metadata fields need distinct sentinels and explicit GP8 conversion decisions."},
       {"id":"M02","title":"Page, track and beat display metadata","reason":"Display data needs true, false, enum, and target-loss checks."},
@@ -571,7 +571,7 @@
         ],
         "oracle": "Exact GPIF Trill=7, public policy and Go reparse, and TestAlphaTabTrillSpeeds raw target fret7/duration16.",
         "limitations": [
-          "GPIF stores the target and native period in ticks. Pinned AlphaTab fixes trillSpeed to16.",
+          "GPIF stores a MIDI target from 0 through 127 and an integral half-cycle period. TestGP8TrillPeriodRoundTrip covers dotted, tuplet and implicit 1:1 durations. TestTrillValueBoundaries rejects malformed values. AlphaTab 1.9.0 reads a sixteenth (CoderLine/alphaTab#3204).",
           "Non-sixteenth speeds require gp8.normalize.trill-duration; beat rhythm and other techniques cannot substitute for speed."
         ]
       },
@@ -607,7 +607,7 @@
         ],
         "oracle": "Exact GPIF Trill=7, public policy and Go reparse, and TestAlphaTabTrillSpeeds raw target fret7/duration16.",
         "limitations": [
-          "GPIF stores the target and native period in ticks. Pinned AlphaTab fixes trillSpeed to16.",
+          "GPIF stores a MIDI target from 0 through 127 and an integral half-cycle period. TestGP8TrillPeriodRoundTrip covers dotted, tuplet and implicit 1:1 durations. TestTrillValueBoundaries rejects malformed values. AlphaTab 1.9.0 reads a sixteenth (CoderLine/alphaTab#3204).",
           "Non-sixteenth speeds require gp8.normalize.trill-duration; beat rhythm and other techniques cannot substitute for speed."
         ]
       },
@@ -643,7 +643,7 @@
         ],
         "oracle": "Exact GPIF Trill=7, public policy and Go reparse, and TestAlphaTabTrillSpeeds raw target fret7/duration16.",
         "limitations": [
-          "GPIF stores the target and native period in ticks. Pinned AlphaTab fixes trillSpeed to16.",
+          "GPIF stores a MIDI target from 0 through 127 and an integral half-cycle period. TestGP8TrillPeriodRoundTrip covers dotted, tuplet and implicit 1:1 durations. TestTrillValueBoundaries rejects malformed values. AlphaTab 1.9.0 reads a sixteenth (CoderLine/alphaTab#3204).",
           "Non-sixteenth speeds require gp8.normalize.trill-duration; beat rhythm and other techniques cannot substitute for speed."
         ]
       },
@@ -2689,7 +2689,6 @@
         "M20-SOURCE-AUDIT"
       ],
       "gpifReadStaffStrings:property.Name": ["M04-INSTRUMENT-CONTEXT","M20-SOURCE-AUDIT"],
-      "nativeTrillTicks:d.Value": ["M20-SOURCE-AUDIT","M11-TRILL-SPEED-16","M11-TRILL-SPEED-32","M11-TRILL-SPEED-64"],
       "gpifAuditTrackProperty:property.Name": ["M05-PLAYBACK-ROUTING","M20-SOURCE-AUDIT"],
       "readPlayback:property.Name": ["M05-PLAYBACK-ROUTING","M20-SOURCE-AUDIT"],
       "readNativeStrokeTiming:p.Name": ["M10-BRUSH","M20-SOURCE-AUDIT"],
@@ -5187,7 +5186,7 @@
       {
         "id": "trill-speed-target-limit-16",
         "feature": "note-and-beat-semantics",
-        "construct": "TrillEffect.Duration GP8 fixed sixteenth speed for authored duration16",
+        "construct": "TrillEffect.Duration native GP8 period and pinned consumer speed for duration16",
         "test": "TestConformanceTrillSixteenth",
         "independentTest": "TestAlphaTabTrillSpeeds",
         "reason": "Authored trill duration16 retains target fret7 and unrelated rhythm/effects; pinned consumer speed is16 and the exact policy reflects this boundary."
@@ -5195,7 +5194,7 @@
       {
         "id": "trill-speed-target-limit-32",
         "feature": "note-and-beat-semantics",
-        "construct": "TrillEffect.Duration GP8 fixed sixteenth speed for authored duration32",
+        "construct": "TrillEffect.Duration native GP8 period and pinned consumer speed for duration32",
         "test": "TestConformanceTrillThirtySecond",
         "independentTest": "TestAlphaTabTrillSpeeds",
         "reason": "Authored trill duration32 retains target fret7 and unrelated rhythm/effects; pinned consumer speed is16 and the exact policy reflects this boundary."
@@ -5203,7 +5202,7 @@
       {
         "id": "trill-speed-target-limit-64",
         "feature": "note-and-beat-semantics",
-        "construct": "TrillEffect.Duration GP8 fixed sixteenth speed for authored duration64",
+        "construct": "TrillEffect.Duration native GP8 period and pinned consumer speed for duration64",
         "test": "TestConformanceTrillSixtyFourth",
         "independentTest": "TestAlphaTabTrillSpeeds",
         "reason": "Authored trill duration64 retains target fret7 and unrelated rhythm/effects; pinned consumer speed is16 and the exact policy reflects this boundary."
@@ -5563,7 +5562,6 @@
       {"function":"readHarmonic","selector":"kind","feature":"harmonics","cases":{"1":"preserved","3":"preserved","4":"preserved","5":"preserved","15":"preserved","17":"preserved","22":"preserved"},"evidence":"harmonic-conversion","defaultDisposition":"unsupported-feature","reason":"The GP3/4 reader maps every supported harmonic discriminator."},
       {"function":"readHarmonicV5ForNote","selector":"kind","feature":"harmonics","cases":{"1":"preserved","2":"preserved","3":"preserved","4":"preserved","5":"preserved"},"evidence":"harmonic-conversion","defaultDisposition":"unsupported-feature","reason":"The GP5 reader maps every supported harmonic discriminator."},
       {"function":"gpifReadStaffStrings","selector":"property.Name","feature":"staff-ownership","cases":{"Tuning":"preserved"},"evidence":"staff-ownership","defaultDisposition":"delegated-to-audit","reason":"The importer maps the classified tuning property."},
-      {"function":"nativeTrillTicks","selector":"d.Value","feature":"note-and-beat-semantics","cases":{"16":"preserved","32":"preserved","64":"preserved"},"evidence":"gpif-property-dispatch","defaultDisposition":"unsupported-feature","reason":"Guitar Pro stores half the trill cycle in 960 PPQ ticks for the three native speeds."},
       {"function":"gpifAuditTrackProperty","selector":"property.Name","feature":"staff-ownership","cases":{"AutoBrush":"preserved"},"evidence":"tuning-label-preservation","defaultDisposition":"delegated-to-audit","reason":"Recognize the enabled GP6 automatic brush property at track scope."},
       {"function":"readPlayback","selector":"property.Name","feature":"staff-ownership","cases":{"AutoBrush":"preserved"},"evidence":"tuning-label-preservation","defaultDisposition":"delegated-to-audit","reason":"GP6 uses a track property for automatic brushing."},
       {"function":"readNativeStrokeTiming","selector":"p.Name","feature":"brush","cases":{"Brush":"preserved"},"evidence":"brush-preservation","defaultDisposition":"delegated-to-audit","reason":"Preserve the timing of the active stroke independently of its alternate stroke setting."},

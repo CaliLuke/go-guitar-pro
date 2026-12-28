@@ -366,7 +366,6 @@ The gate compares these cases with the source switches. Each default has an expl
 | `readHarmonic:kind` | `harmonics` | 7 | `harmonic-conversion` | `unsupported-feature` | The GP3/4 reader maps every supported harmonic discriminator. |
 | `readHarmonicV5ForNote:kind` | `harmonics` | 5 | `harmonic-conversion` | `unsupported-feature` | The GP5 reader maps every supported harmonic discriminator. |
 | `gpifReadStaffStrings:property.Name` | `staff-ownership` | 1 | `staff-ownership` | `delegated-to-audit` | The importer maps the classified tuning property. |
-| `nativeTrillTicks:d.Value` | `note-and-beat-semantics` | 3 | `gpif-property-dispatch` | `unsupported-feature` | Guitar Pro stores half the trill cycle in 960 PPQ ticks for the three native speeds. |
 | `gpifAuditTrackProperty:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | Recognize the enabled GP6 automatic brush property at track scope. |
 | `readPlayback:property.Name` | `staff-ownership` | 1 | `tuning-label-preservation` | `delegated-to-audit` | GP6 uses a track property for automatic brushing. |
 | `readNativeStrokeTiming:p.Name` | `brush` | 1 | `brush-preservation` | `delegated-to-audit` | Preserve the timing of the active stroke independently of its alternate stroke setting. |

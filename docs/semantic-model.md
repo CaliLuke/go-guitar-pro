@@ -845,10 +845,16 @@ AlphaTab exports. GP8 writes the canonical `Normal` spelling.
 GP8 preserves accents, ghost notes, staccato, palm mute, dead notes, let ring,
 hammer origin, tapping flags, slide flags, harmonic kind, and trill fret.
 
-Guitar Pro stores the trill fret and half-cycle duration in GPIF. Note XProperty
-`688062467` holds 120, 60 or 30 ticks for sixteenth, thirty-second or sixty-fourth
-notes. The pinned AlphaTab reader uses a sixteenth for all three. Export reports
-`gp8.normalize.trill-duration` for that consumer on the two faster subdivisions.
+`TrillEffect.Fret` is the target MIDI pitch (0–127). GP4 and GP5 store a
+relative fret, so import adds the open string tuning. GPIF stores the pitch
+directly. Note XProperty `688062467` stores half the trill cycle in ticks.
+An absent period defaults to 120 ticks. Import rejects malformed, nonpositive,
+duplicate or unrepresentable periods. It selects a plain or dotted duration
+when possible, otherwise an exact tuplet. Both 0:0 and 1:1 mean straight time.
+GP8 preserves integral half-cycles and reports `gp8.normalize.trill-duration`
+for fractional periods or when the [pinned consumer](https://github.com/CoderLine/alphaTab/issues/3204)
+would replace a different speed with a sixteenth.
+
 `NoteEffect.Accent` is authoritative when it is nonzero and emits the exact
 normal, heavy, or tenuto GPIF flag; tenuto uses `0x10`. When `Accent` is
 `NoteAccentNone`, `AccentuatedNote` and `HeavyAccentuatedNote` are compatibility

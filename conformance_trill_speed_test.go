@@ -35,7 +35,6 @@ func runConformanceTrillSpeed(run *conformanceRun, speed uint16) {
 	wire := extractGPIFLeafText(t, data)
 	run.Wire("gpifNote.Trill", wire["GPIF/Notes/Note/Trill"], "7")
 	run.Wire("gpifNote.XProperties", wire["GPIF/Notes/Note/XProperties/XProperty/Int"], map[uint16]string{16: "120", 32: "60", 64: "30"}[speed])
-	run.Dispatch("nativeTrillTicks:d.Value", nativeTrillTicks(authored.Notes[0].Effect.Trill.Duration), int64(1920/speed))
 	run.Wire("gpifTrill.Fret", wire["GPIF/Notes/Note/Trill"], "7")
 	assertNoteTargetRhythmWire(run, data)
 	parsed, err := Parse(data)

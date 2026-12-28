@@ -715,11 +715,14 @@ func gpifNoteToNote(n *gpifNote, stringCount int, percussion bool) (Note, error)
 
 	// Trill
 	if n.Trill != nil {
-		note.Effect.Trill = &TrillEffect{
-			Fret:     int8(n.Trill.Fret),
-			Duration: defaultDuration(),
+		if n.Trill.Fret < 0 || n.Trill.Fret > 127 {
+			return Note{}, fmt.Errorf("trill MIDI pitch %d is outside 0..127", n.Trill.Fret)
 		}
-		note.Effect.Trill.Duration.Value = nativeTrillSpeed(n.XProperties)
+		duration, err := nativeTrillDuration(n.XProperties)
+		if err != nil {
+			return Note{}, err
+		}
+		note.Effect.Trill = &TrillEffect{Fret: int8(n.Trill.Fret), Duration: duration}
 	}
 
 	// Dynamic → velocity

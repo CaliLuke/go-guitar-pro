@@ -484,6 +484,9 @@ func validateScoreVoices(track *Track, staff *Staff, measure *Measure, base Scor
 				percussion := track.PercussionTrack || staff.PercussionTrack
 				validateBendEffect(note.Effect.Bend, "score.note.bend", noteLocation, diagnostics)
 				validateHarmonicEffect(note.Effect.Harmonic, noteLocation, diagnostics)
+				if trill := note.Effect.Trill; trill != nil && trill.Fret < 0 {
+					*diagnostics = append(*diagnostics, ScoreDiagnostic{Code: "score.note.trill-pitch", Kind: ScoreDiagnosticValue, Location: noteLocation, Reason: fmt.Sprintf("trill MIDI pitch %d is outside 0..127", trill.Fret)})
+				}
 				validateNoteAccidental(staff, measure, beat, &note, percussion, noteLocation, diagnostics)
 				for _, grace := range note.Effect.Graces {
 					if grace.AccidentalMode != NoteAccidentalDefault {
