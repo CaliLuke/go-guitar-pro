@@ -491,10 +491,47 @@ func TestLegacyVariableSystemWidths(t *testing.T) {
 			}
 		})
 	}
-	song := nativeFixture(t, "gp5/nightwish.gp5")
-	wire := publicLayoutWire(t, boundaryExport(t, song))
-	if !strings.HasPrefix(wire.Tracks[0].Systems, "7 5 5 5 5 5 4 5 5 5 7 8 5 4 ") || len(strings.Fields(wire.Tracks[0].Systems)) != 19 || wire.Tracks[1].Default != "3" || wire.Tracks[1].Systems != "" {
-		t.Errorf("opening systems %+v", wire.Tracks[:2])
+}
+
+// Compare every system of the opening part with a desktop GP5 import saved
+// by Guitar Pro 8. Other parts have a default but no automatic break list.
+func TestGP5AutomaticSystems(t *testing.T) {
+	const withTab = "7 5 5 5 5 5 4 5 5 5 7 8 5 4 4 4 4 5 4"
+	const withoutTab = "7 5 5 5 5 5 4 5 5 5 7 8 5 4 5 5 4 6 1"
+	for _, tc := range []struct{ path, want string }{
+		{"gp5/canon.gp5", "9 5 3 4 3 4 5 6 6 6 5 5 4 4 4 4 4 4 4 6 3 6 3 4 3 5 3 4 4 4 3 3 5 5 3 3 3 3 4 4 4 4 4 3 4 4 4 5 7 5 5 2 3"},
+		{"gp5/full-song.gp5", withTab},
+		{"gp5/motherload-percussion-grace.gp5", "5 4 3 4 3 4 3 4 4 4 4 4 4 4 4 3 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 7"},
+		{"gp5/nightwish.gp5", withoutTab},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			song := nativeFixture(t, tc.path)
+			wire := publicLayoutWire(t, boundaryExport(t, song))
+			if wire.Tracks[0].Systems != tc.want {
+				t.Errorf("got %q, want %q", wire.Tracks[0].Systems, tc.want)
+			}
+			if wire.Tracks[1].Default != "3" || wire.Tracks[1].Systems != "" || song.Tracks[0].SystemLayout != nil {
+				t.Error("automatic layout escaped the exported opening part")
+			}
+		})
+	}
+
+	// Toggling only GP5's tablature flag in a control copy changes the breaks.
+	// Verify the same edit through the public API and then restore it.
+	song := nativeFixture(t, "gp5/full-song.gp5")
+	song.Tracks[0].Name = "Layout control"
+	for _, tc := range []struct {
+		show bool
+		want string
+	}{{false, withoutTab}, {true, withTab}} {
+		song.Tracks[0].Settings.Tablature = tc.show
+		if got := publicLayoutWire(t, boundaryExport(t, song)).Tracks[0].Systems; got != tc.want {
+			t.Errorf("tablature %t got %q, want %q", tc.show, got, tc.want)
+		}
+	}
+	song.Tracks[0].SystemLayout = &gp.SystemLayout{BarsPerSystem: []int{2, 3}}
+	if got := publicLayoutWire(t, boundaryExport(t, song)).Tracks[0].Systems; got != "2 3" {
+		t.Errorf("overrode explicit systems %q", got)
 	}
 }
 

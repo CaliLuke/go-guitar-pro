@@ -381,7 +381,7 @@ func (builder *gp8Builder) buildTrack(trackIndex int) gpifTrack {
 		// A desktop import lays out only the opening part. Store the other
 		// parts' own defaults so reopening cannot give them the score default.
 		if trackIndex == 0 {
-			layout = legacyPartLayout(track, builder.song.MeasureHeaders, builder.song.Version.Number[0])
+			layout = legacyPartLayout(track, builder.song)
 		}
 		if layout == nil {
 			layout = &SystemLayout{DefaultBarsPerSystem: 3, BarsPerSystem: []int{}}

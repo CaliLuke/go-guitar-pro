@@ -93,6 +93,24 @@ type layoutConsumerFacts struct {
 	} `json:"tracks"`
 }
 
+func TestAlphaTabGP5AutomaticLayout(t *testing.T) {
+	requireAlphaTabConformance(t)
+	song, err := Parse(pinnedAlphaTabFixture(t, "guitarpro5/chord-name-overflow.gp5"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var part layoutConsumerFacts
+	readAlphaTabOracleFacts(t, "--system-layout", writeConformanceFixture(t, mustStringNumberExport(t, song)), &part)
+	// All 193 bars, including the key changes, as saved from Guitar Pro 8.
+	want := []int{7, 6, 6, 6, 5, 6, 6, 6, 5, 5, 5, 5, 6, 6, 6, 6, 6, 5, 5, 5, 5, 6, 5, 6, 6, 6, 6, 5, 5, 5, 5, 7, 7, 6}
+	if len(part.Tracks) == 0 {
+		t.Fatal("missing opening track")
+	}
+	if !reflect.DeepEqual(part.Tracks[0].Systems, want) {
+		t.Errorf("automatic layout got %v, want %v", part.Tracks[0].Systems, want)
+	}
+}
+
 func TestAlphaTabSystemLayout(t *testing.T) {
 	requireAlphaTabConformance(t)
 	for _, path := range []string{"testdata/gp3/Chords.gp3", "testdata/gp4/Chords.gp4"} {

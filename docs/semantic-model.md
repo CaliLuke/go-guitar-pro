@@ -1444,10 +1444,12 @@ single staff without an authored layout, short GP3 and GP4
 chord charts fit up to eight bars on a system. The legacy estimate fits six
 to eight bars of rests according to meter, key changes and repeat barlines.
 Short monophonic GP5 parts fit four to six bars with up to 24 beat slots.
-For other parts with simple voices the exporter estimates widths from
-meter changes, subdivisions, grace groups, trailing rests, isolated chord names,
-text and strums. Dense runs can share annotation space. This
-estimate can place later breaks differently from the desktop engraver.
+For longer GP5 parts in standard notation, export packs bars using the
+square root of each printed duration, including implicit rests. It reserves
+space for the opening meter, system-start bar numbers, key signatures,
+accidentals in the written octave, techniques and visible tablature. The
+estimate is recalculated on each export. It never sets the parsed layout.
+Parts with annotations or grace groups use the legacy column estimate.
 Explicit layouts and authored bar scales take precedence.
 Within a layout, a zero default count means the source element is absent. A nil array is absent; an empty array remains explicit.
 If both fields are empty, export emits an empty array to retain the explicit scope and reports `gp8.normalize.empty-layout-array`.

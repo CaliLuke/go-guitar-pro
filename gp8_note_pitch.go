@@ -39,16 +39,24 @@ func automaticPitch(midi int64, key KeySignature) (gpifPitch, bool) {
 }
 
 func (builder *gp8Builder) nativeNotePitch(note *Note) ([]gpifProperty, int, error) {
-	staff, measure, beat := builder.spellingStaff, builder.spellingMeasure, builder.spellingBeat
+	concert, written, concertMIDI, err := gp8NotePitches(builder.spellingStaff, builder.spellingMeasure, builder.spellingBeat, note, builder.spellingKey)
+	if err != nil {
+		return nil, 0, err
+	}
+	return []gpifProperty{{Name: "ConcertPitch", Pitch: &concert}, {Name: "TransposedPitch", Pitch: &written}}, concertMIDI, nil
+}
+
+// Use the same written spelling for horizontal spacing and serialization.
+func gp8NotePitches(staff *Staff, measure *Measure, beat *Beat, note *Note, key KeySignature) (gpifPitch, gpifPitch, int, error) {
 	// Sounding transposition has an existing explicit omission. Derive metadata
 	// from the actual exported tuning, capo and fret, never from an omitted offset.
 	concertMIDI := soundingNoteMIDI(staff, note) + int64(staff.TranspositionPitch)
 	if concertMIDI < 0 || concertMIDI > 127 || note.Value < 0 {
-		return nil, 0, fmt.Errorf("native pitch records cannot represent fret or pitch %d with concert MIDI %d", note.Value, concertMIDI)
+		return gpifPitch{}, gpifPitch{}, 0, fmt.Errorf("native pitch records cannot represent fret or pitch %d with concert MIDI %d", note.Value, concertMIDI)
 	}
 	writtenMIDI := concertMIDI - int64(staff.DisplayTranspositionPitch) - octavePitch(measure.ClefOctave) - octavePitch(beat.Octave)
-	concert, concertOK := automaticPitch(concertMIDI, builder.spellingKey)
-	writtenKey := transposeKeySignature(builder.spellingKey, staff.DisplayTranspositionPitch)
+	concert, concertOK := automaticPitch(concertMIDI, key)
+	writtenKey := transposeKeySignature(key, staff.DisplayTranspositionPitch)
 	written, writtenOK := automaticPitch(writtenMIDI, writtenKey)
 	if note.AccidentalMode != NoteAccidentalDefault && accidentalContextLimit(staff, note) == "" {
 		if source := note.sourceAccidental(staff, measure, beat); source != nil {
@@ -75,7 +83,7 @@ func (builder *gp8Builder) nativeNotePitch(note *Note) ([]gpifProperty, int, err
 	// one explicitly forces a natural. Never drop a chromatic alteration
 	// or a cancellation required by the key signature.
 	if note.AccidentalMode == NoteAccidentalDefault {
-		if automaticNatural(concert, builder.spellingKey) {
+		if automaticNatural(concert, key) {
 			concert.Accidental = nil
 		}
 		if automaticNatural(written, writtenKey) {
@@ -83,9 +91,9 @@ func (builder *gp8Builder) nativeNotePitch(note *Note) ([]gpifProperty, int, err
 		}
 	}
 	if !concertOK || !writtenOK {
-		return nil, 0, fmt.Errorf("native pitch records cannot represent concert pitch %d and written pitch %d within GPIF octave bounds", concertMIDI, writtenMIDI)
+		return gpifPitch{}, gpifPitch{}, 0, fmt.Errorf("native pitch records cannot represent concert pitch %d and written pitch %d within GPIF octave bounds", concertMIDI, writtenMIDI)
 	}
-	return []gpifProperty{{Name: "ConcertPitch", Pitch: &concert}, {Name: "TransposedPitch", Pitch: &written}}, int(concertMIDI), nil
+	return concert, written, int(concertMIDI), nil
 }
 
 func automaticNatural(pitch gpifPitch, key KeySignature) bool {

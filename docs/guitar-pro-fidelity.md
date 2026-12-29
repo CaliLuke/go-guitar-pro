@@ -1,9 +1,8 @@
 # Guitar Pro 8 fidelity audit
 
 Guitar Pro 8.1.5 build 31 reopened **410 of 410** GP8 exports. It produced usable
-saves from **401** original files. Of those pairs, **396** have identical system
-layouts. Five GP5 first parts have different automatic line breaks. Every
-compared pair has identical native renderer files, binary stylesheet settings,
+saves from **401** original files. All **401** pairs have identical system
+layouts, native renderer files, binary stylesheet settings,
 part and layout configuration files, sound selections and mixer events.
 
 The [fixture register](guitar-pro-fidelity.csv) gives both SHA-256 digests, the
@@ -25,26 +24,24 @@ Guitar Pro's own imports and saves decide the expected behavior.
 | Family | Original flags | Still flagged from original set | New flags | Native result |
 | --- | ---: | ---: | ---: | --- |
 | Stylesheet | 121 | 121 | 0 | All 121 match |
-| System layout | 17 | 8 | 32 | All 17 original cases match. Five of the new cases differ |
+| System layout | 17 | 8 | 32 | All 49 cases match |
 | Volume automation | 1 | 1 | 0 | Same seven gain points in the affected track |
 | Chord diagram and display | 2 | 0 | 0 | Diagram and display flags cleared |
 | Note vibrato, accidentals, bends and technique | 7 | 0 | 0 | All seven flags cleared |
-| **Total** | **148** | **130** | **32** | **Five first-part layouts differ** |
+| **Total** | **148** | **130** | **32** | **All 148 original cases match** |
 
 The first run covered 130 flagged files. The current comparison has 162 flags
 across 122 files. Of the original 148, 18 cleared and 130 remain visible in the
 secondary reader. Adding explicit desktop-style breaks to 32 more legacy files
 creates 32 new flags because the original files lack a stored system array.
-Removing those arrays would lose 27 exact matches and change the other five
-to the GP8 default of three bars per line. The comparison retains every flag.
+All 32 explicit arrays match desktop imports. The comparison retains every flag.
 
 **Changing only the reference saves** to desktop Save As for GP3–6 leaves
-seven flags in the same comparison. Five are the layouts listed below. The
-other two are a bend on `fade-to-black.gp4` at 6/163/0/0/0 and vibrato on
+two flags in the same comparison. They are a bend on `fade-to-black.gp4` at 6/163/0/0/0 and vibrato on
 `Demo v5.gp5` at 1/45/0/4/0. Each of those values changed in three of six
 source imports. None of the 148 original file and family combinations
 differs in this desktop-based comparison. The register's `native_pair_flags`
-column records the seven flags. Additional raw GPIF differences that this
+column records both flags. Additional raw GPIF differences that this
 reader does not expose are listed separately below.
 
 ### Stylesheet
@@ -92,67 +89,40 @@ tested pairs mapped to zero. The two volume and tone values travel with
 the track's pickups. Changing only the opening bank change's pickup ID
 left the switch unchanged.
 
-## Five remaining automatic layouts
+## Automatic line breaks
 
-Only the opening track's `SystemsLayout` differs. Score-wide counts, default
-counts and the other tracks agree. The table numbers systems from **one**.
-Each vector lists the number of bars per system, left to right, starting at
-the first system. Every vector sums to the source bar count.
+GP5 omits the opening part's system counts. Guitar Pro computes them on
+desktop import. When the GP8 array is empty, reopening the file uses the
+three-bar default. Export therefore computes the breaks before writing GP8.
 
-| Input | Bars | First differing system | Source systems | Export systems |
-| --- | ---: | ---: | ---: | ---: |
-| `testdata/gp5/canon.gp5` | 224 | 3 | 53 | 55 |
-| `testdata/gp5/full-song.gp5` | 96 | 18 | 19 | 19 |
-| `testdata/gp5/motherload-percussion-grace.gp5` | 184 | 3 | 46 | 45 |
-| `testdata/gp5/nightwish.gp5` | 96 | 15 | 19 | 19 |
-| `upstream/guitarpro5/chord-name-overflow.gp5` | 193 | 4 | 34 | 34 |
+On the default page, measured note positions in Guitar Pro PDFs follow a
+square-root rhythm scale. Before justification a quarter takes about
+√2 times the space of an eighth. The estimator uses 3,200 units per usable
+line and 106 per quarter, then adds space for the printed symbols. It packs
+whole bars until the next bar would exceed the line. The advances are
+empirical estimates constrained by which groups of bars fit in desktop
+saves. They can differ from Guitar Pro on other combinations of rhythms
+and symbols.
 
-**canon.gp5**
+The five GP5 parts below cover **793 bars in 171 systems**. Desktop saves
+of the originals and reopened exports agree on every break.
 
-```text
-Source  9 5 3 4 3 4 5 6 6 6 5 5 4 4 4 4 4 4 4 6 3 6 3 4 3 5 3 4 4 4 3 3 5 5 3 3 3 3 4 4 4 4 4 3 4 4 4 5 7 5 5 2 3
-Export  9 5 2 4 4 4 5 6 6 6 5 5 4 4 4 4 4 3 4 5 4 5 4 4 3 3 4 3 4 4 4 3 5 5 3 3 2 3 2 3 4 4 4 4 4 3 4 3 5 5 6 5 4 3 2
-```
+| Input | Bars | Systems |
+| --- | ---: | ---: |
+| `testdata/gp5/canon.gp5` | 224 | 53 |
+| `testdata/gp5/full-song.gp5` | 96 | 19 |
+| `testdata/gp5/motherload-percussion-grace.gp5` | 184 | 46 |
+| `testdata/gp5/nightwish.gp5` | 96 | 19 |
+| `upstream/guitarpro5/chord-name-overflow.gp5` | 193 | 34 |
 
-**full-song.gp5**
-
-```text
-Source  7 5 5 5 5 5 4 5 5 5 7 8 5 4 4 4 4 5 4
-Export  7 5 5 5 5 5 4 5 5 5 7 8 5 4 4 4 4 4 5
-```
-
-**motherload-percussion-grace.gp5**
-
-```text
-Source  5 4 3 4 3 4 3 4 4 4 4 4 4 4 4 3 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 7
-Export  5 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 7
-```
-
-**nightwish.gp5**
-
-```text
-Source  7 5 5 5 5 5 4 5 5 5 7 8 5 4 5 5 4 6 1
-Export  7 5 5 5 5 5 4 5 5 5 7 8 5 4 4 4 4 4 5
-```
-
-**chord-name-overflow.gp5**
-
-```text
-Source  7 6 6 6 5 6 6 6 5 5 5 5 6 6 6 6 6 5 5 5 5 6 5 6 6 6 6 5 5 5 5 7 7 6
-Export  7 6 6 5 6 6 6 6 5 5 5 6 6 5 6 6 6 5 5 5 6 6 5 6 6 6 5 5 5 5 5 6 7 7
-```
-GP5 has no authored bar-count vector for these parts. The desktop engraver
-generates one at import. A GP8 save with an empty vector instead starts with
-three bars per system. The library estimates widths from beat columns, rests,
-graces, annotations, subdivisions and meter changes. The estimate cannot
-recover exact glyph spacing. Each source vector reproduced on a second independent
-desktop import. A single density threshold cannot distinguish
-all of these lines. For example, in `full-song.gp5` the source fits five bars
-at bars 87–91, while the estimate fits four. Reducing the width of all dense
-bars also moves earlier breaks that already match. The two 96-bar inputs
-even require different breaks over the same rhythmic pattern, with different
-notation settings. No fixture identities or filename-specific counts are
-used. An explicit `Track.SystemLayout` takes priority over estimation.
+Changing only the first track's tablature bit in the two 96-bar inputs
+exchanged their system counts in both Guitar Pro and the library.
+Six additional GP5 controls each used 144 bars of 4/4. Three used 24 bars
+each of whole through thirty-second notes at fret 2, fret 12 or rests.
+Three repeated sixteenths on the high E string at frets 0, 2 and 12.
+At fret 2 the opening line fit two bars, subsequent lines fit three,
+and lines starting with a three-digit bar number fit two. Both E pitches
+kept fitting three after the first line. All 300 control systems matched.
 
 ## Additional native observations
 

@@ -323,15 +323,21 @@ func legacyRestWidth(headers []MeasureHeader) int {
 }
 
 // GP8 fills a missing layout with three bars per system. Desktop imports
-// of older files instead pack the opening part by rhythmic density, with
-// room for six four-beat bars or up to eight short ones. Keep authored
-// spacing and leave complex staves to the application.
-func legacyPartLayout(track *Track, headers []MeasureHeader, major byte) *SystemLayout {
+// of older files pack the opening part by rhythmic density. Use optical
+// spacing for GP5 standard notation and retain the column estimate for
+// annotations and other legacy formats.
+func legacyPartLayout(track *Track, song *Song) *SystemLayout {
+	headers, major := song.MeasureHeaders, song.Version.Number[0]
 	if layout := legacySparseLayout(track, headers, major); layout != nil {
 		return layout
 	}
 	if len(headers) <= 3 || len(track.Measures) != len(headers) || len(track.Staves) != 1 {
 		return nil
+	}
+	if major == 5 && !track.PercussionTrack {
+		if layout := gp5AutomaticLayout(track, song); layout != nil {
+			return layout
+		}
 	}
 	// Measured in beat columns. Allow four columns for bar padding
 	// and one extra column of slack across a full six-bar line.
@@ -347,7 +353,7 @@ func legacyPartLayout(track *Track, headers []MeasureHeader, major byte) *System
 		if width == 0 {
 			return nil
 		}
-		if i > 0 && (headers[i-1].TimeSignature.Numerator != h.TimeSignature.Numerator || headers[i-1].TimeSignature.Denominator.Value != h.TimeSignature.Denominator.Value) {
+		if i > 0 && legacyMeterChanged(headers[i-1].TimeSignature, h.TimeSignature) {
 			width += 2
 		}
 		if count == 9 || used+width > capacity && count > 0 {
@@ -359,6 +365,10 @@ func legacyPartLayout(track *Track, headers []MeasureHeader, major byte) *System
 	}
 	layout.BarsPerSystem = append(layout.BarsPerSystem, count)
 	return layout
+}
+
+func legacyMeterChanged(a, b TimeSignature) bool {
+	return a.Numerator != b.Numerator || a.Denominator.Value != b.Denominator.Value
 }
 
 // Estimate horizontal space in beat columns. Grace groups and implicit

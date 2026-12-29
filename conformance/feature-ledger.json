@@ -3,7 +3,7 @@
   "oracle": "@coderline/alphatab@1.9.0",
   "semanticMatrix": {
     "complete": true,
-    "obligationDigest": "5fb4c85e373892883e17337c2179b57a165b2361dbdb275d2bbbc2c588c06e2f",
+    "obligationDigest": "5e5e5e51bfc7de3d33ebad5057a02fd9626dbef2271e133ba4007aa978df7857",
     "families": [
       {"id":"M01","title":"Score identity, metadata, version and clipboard","reason":"Metadata fields need distinct sentinels and explicit GP8 conversion decisions."},
       {"id":"M02","title":"Page, track and beat display metadata","reason":"Display data needs true, false, enum, and target-loss checks."},
@@ -1335,13 +1335,16 @@
           "GP3 to GP5 four-bar score default, three-bar part default, six variable systems of 5 8 6 5 5 3 bars and authored width override",
           "GP5 six to eight bars of whole rests according to meter, repeat barlines and key changes",
           "GP5 compact single-voice part with 23 beat slots fits one six-bar system",
+          "GP5 automatic breaks across 793 bars with tuplets, key and meter changes, printed accidentals and visible or hidden tablature",
+          "GP5 144-bar repeated sixteenths with different fret widths and system-start bar numbers",
           "original multi-track-different and resized source fixtures",
           "explicit track override and normalized score inheritance",
           "positive finite scale and count boundaries"
         ],
-        "oracle": "Guitar Pro 8.1.5 desktop saves establish counts for the GP3 and GP4 chord charts, variable-width effects studies and GP5 rest examples. The GP5 96-bar opening part matches the desktop count of 19 systems and the first 14 row widths. Later breaks are estimates. Guitar Pro 8.1.5 displays the GP5 beaming example and its explicit six-bar GP8 layout on one system. Guitar Pro 8.1.5 GP6 saves establish full score and part counts including 3 2 and 1. The pinned consumer checks native counts, authored GP7 arrays, caller edits and master/bar scales. Float and Double bar payloads, ScoreZoomPolicy, ScoreZoom and MultiVoice are independently exercised.",
+        "oracle": "Guitar Pro 8.1.5 desktop saves establish counts for the GP3 and GP4 chord charts, variable-width effects studies and GP5 rest examples. Desktop GP5 imports establish all 171 system lengths on five opening parts. Toggling tablature alone exchanges the two 96-bar layouts. The pinned consumer reads the 193-bar export with both key changes. Guitar Pro 8.1.5 displays the GP5 beaming example and its explicit six-bar GP8 layout on one system. Guitar Pro 8.1.5 GP6 saves establish full score and part counts including 3 2 and 1. The pinned consumer checks native counts, authored GP7 arrays, caller edits and master/bar scales. Float and Double bar payloads, ScoreZoomPolicy, ScoreZoom and MultiVoice are independently exercised.",
         "limitations": [
           "Pinned AlphaTab chooses track layout in single-track mode and score layout in multitrack mode; it does not inherit missing track fields. Export writes score counts for an unspecified track with an explicit normalization report.",
+          "GP5 spacing estimates use the default desktop page. Custom engraving and arbitrary rhythmic combinations can break differently.",
           "Legacy LineBreak and displayWidth remain outside this layout slice."
         ]
       },
